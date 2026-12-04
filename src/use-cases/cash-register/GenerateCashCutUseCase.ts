@@ -69,7 +69,7 @@ export class GenerateCashCutUseCase {
         const openedDate = register.openedAt ? new Date(register.openedAt) : new Date(0);
 
         // Obtener transacciones desde la apertura
-        const transactions = (register.transactions || []).filter((tx: any) => 
+        const transactions = (register.transactions || []).filter((tx) => 
             new Date(tx.createdAt) >= openedDate
         );
 

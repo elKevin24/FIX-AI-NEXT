@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { notifyPartsApprovalRequired } from '@/lib/ticket-notifications';
@@ -17,7 +18,7 @@ export class AddPartToTicketUseCase {
         const tenantDb = getTenantPrisma(tenantId, userId);
         const superAdmin = isSuperAdmin({ id: userId, email });
 
-        const result = await tenantDb.$transaction(async (tx: any) => {
+        const result = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
             const ticket = await tx.ticket.findUnique({
                 where: { id: ticketId },
                 include: { customer: true },

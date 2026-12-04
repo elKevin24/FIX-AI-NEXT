@@ -80,4 +80,8 @@ public/swe-worker*
 gha-creds-*.json
 /generated/
 src/generated/
+.neon
 *.txt
+!public/*.txt
+.env*
+!.env.example

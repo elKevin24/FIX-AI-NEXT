@@ -31,28 +31,30 @@ export default async function TicketStatusPage({
         }
     }
 
-    try {
-        const tenant = await prisma.tenant.findUnique({
-            where: { slug: 'electrofix' },
-            select: { id: true },
-        });
-
-        if (tenant) {
-            demoTickets = await prisma.ticket.findMany({
-                where: { tenantId: tenant.id },
-                take: 2,
-                orderBy: { createdAt: 'desc' },
-                select: {
-                    id: true,
-                    title: true,
-                    deviceType: true
-                }
+    if (process.env.NODE_ENV !== 'production') {
+        try {
+            const tenant = await prisma.tenant.findUnique({
+                where: { slug: 'electrofix' },
+                select: { id: true },
             });
+
+            if (tenant) {
+                demoTickets = await prisma.ticket.findMany({
+                    where: { tenantId: tenant.id },
+                    take: 2,
+                    orderBy: { createdAt: 'desc' },
+                    select: {
+                        id: true,
+                        title: true,
+                        deviceType: true
+                    }
+                });
+            }
+        } catch (error) {
+            // Safe fallback for static rendering or isolated environments
+            console.warn('[TicketStatusPage] Notice: Could not load demo tickets during render:', error);
+            demoTickets = [];
         }
-    } catch (error) {
-        // Safe fallback for static rendering or isolated environments
-        console.warn('[TicketStatusPage] Notice: Could not load demo tickets during render:', error);
-        demoTickets = [];
     }
 
     return (

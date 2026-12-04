@@ -24,10 +24,13 @@ const CHANGE_PASSWORD_PATH = '/dashboard/profile/change-password';
 let redisRatelimitAuth: Ratelimit | null = null;
 let redisRatelimitSearch: Ratelimit | null = null;
 
-if (process.env['UPSTASH_REDIS_REST_URL'] && process.env['UPSTASH_REDIS_REST_TOKEN']) {
+const redisUrl = process.env['UPSTASH_REDIS_REST_URL'] || process.env['KV_REST_API_URL'];
+const redisToken = process.env['UPSTASH_REDIS_REST_TOKEN'] || process.env['KV_REST_API_TOKEN'];
+
+if (redisUrl && redisToken) {
   const redis = new Redis({
-    url: process.env['UPSTASH_REDIS_REST_URL'],
-    token: process.env['UPSTASH_REDIS_REST_TOKEN'],
+    url: redisUrl,
+    token: redisToken,
   });
   
   // Login limit: 10 requests per 1 minute
@@ -45,10 +48,23 @@ if (process.env['UPSTASH_REDIS_REST_URL'] && process.env['UPSTASH_REDIS_REST_TOK
   });
 }
 
-// Fallback in-memory storage (Not effective against distributed attacks in Serverless)
+// Fallback in-memory storage (bounded and lazily pruned; serverless instances should use Upstash)
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_PROXY_MEMORY_ENTRIES = 1000;
 const RATE_LIMIT_WINDOW = 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 10;
+
+function cleanupRateLimits(now: number) {
+  if (loginAttempts.size < MAX_PROXY_MEMORY_ENTRIES) return;
+  Array.from(loginAttempts.entries()).forEach(([ipKey, record]) => {
+    if (now > record.resetAt) loginAttempts.delete(ipKey);
+  });
+  while (loginAttempts.size >= MAX_PROXY_MEMORY_ENTRIES) {
+    const oldestKey = loginAttempts.keys().next().value;
+    if (oldestKey === undefined) break;
+    loginAttempts.delete(oldestKey);
+  }
+}
 
 async function checkRateLimit(ip: string, type: 'auth' | 'search'): Promise<{ allowed: boolean; retryAfter?: number }> {
   // Use Upstash Redis if configured
@@ -63,11 +79,14 @@ async function checkRateLimit(ip: string, type: 'auth' | 'search'): Promise<{ al
 
   // Fallback memory rate limit
   const now = Date.now();
-  const record = loginAttempts.get(ip + type);
+  cleanupRateLimits(now);
+
+  const key = `${ip}:${type}`;
+  const record = loginAttempts.get(key);
   const maxAttempts = type === 'auth' ? RATE_LIMIT_MAX_ATTEMPTS : 30;
   
   if (!record || now > record.resetAt) {
-    loginAttempts.set(ip + type, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
+    loginAttempts.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
     return { allowed: true };
   }
   if (record.count >= maxAttempts) {
@@ -75,17 +94,6 @@ async function checkRateLimit(ip: string, type: 'auth' | 'search'): Promise<{ al
   }
   record.count++;
   return { allowed: true };
-}
-
-function cleanupRateLimits() {
-  const now = Date.now();
-  Array.from(loginAttempts.entries()).forEach(([ip, record]) => {
-    if (now > record.resetAt) loginAttempts.delete(ip);
-  });
-}
-
-if (typeof setInterval !== 'undefined') {
-  setInterval(cleanupRateLimits, 5 * 60 * 1000);
 }
 
 export async function proxy(request: NextRequest) {

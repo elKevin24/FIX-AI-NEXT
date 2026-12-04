@@ -6,6 +6,7 @@ import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import type { Prisma, TicketStatus } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { canTransitionTo } from '@/lib/ticket-state-machine';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface UpdateTicketStatusParams {
     ticketId: string;
@@ -15,8 +16,10 @@ export interface UpdateTicketStatusParams {
     userId: string;
 }
 
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
+
 export interface UpdateTicketStatusDependencies {
-    db?: any;
+    db?: TenantDb;
     statusNotifier?: typeof notifyTicketStatusChange;
     techNotifier?: typeof createNotification;
 }
@@ -32,7 +35,7 @@ export class UpdateTicketStatusUseCase {
         
         const existingTicket = await tenantDb.ticket.findUnique({
             where: { id: ticketId },
-            include: { partsUsed: true, customer: true, assignedTo: true }
+            include: { partsUsed: true, customer: true, assignedTo: { select: SAFE_USER_SELECT } }
         });
 
         if (!existingTicket) {
@@ -76,7 +79,7 @@ export class UpdateTicketStatusUseCase {
                  }
              }
 
-             const updateData: any = { status, updatedById: userId };
+             const updateData: Prisma.TicketUncheckedUpdateInput = { status, updatedById: userId };
              if (isTerminal && note) {
                  updateData.cancellationReason = note;
              }

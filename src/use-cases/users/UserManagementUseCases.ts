@@ -15,6 +15,16 @@ import { buildUserWhereClause } from '@/lib/user-filters';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
+interface FieldValidationError extends Error {
+  fieldErrors?: Record<string, string[]>;
+}
+
+function createFieldError(message: string, fieldErrors: Record<string, string[]>): FieldValidationError {
+  const error: FieldValidationError = new Error(message);
+  error.fieldErrors = fieldErrors;
+  return error;
+}
+
 export interface CreateManagedUserInput {
   email: string;
   firstName?: string | null;
@@ -48,9 +58,7 @@ export class CreateManagedUserUseCase {
     });
 
     if (existingUser) {
-      const error: any = new Error('El usuario ya existe');
-      error.fieldErrors = { email: ['Email ya registrado'] };
-      throw error;
+      throw createFieldError('El usuario ya existe', { email: ['Email ya registrado'] });
     }
 
     let finalPassword = input.password || undefined;
@@ -59,9 +67,9 @@ export class CreateManagedUserUseCase {
     if (finalPassword) {
       const passwordValidation = validatePassword(finalPassword);
       if (!passwordValidation.valid) {
-        const error: any = new Error('Contraseña no cumple los requisitos');
-        error.fieldErrors = { password: passwordValidation.errors };
-        throw error;
+        throw createFieldError('Contraseña no cumple los requisitos', {
+          password: passwordValidation.errors,
+        });
       }
       passwordMustChange = false;
     } else {
@@ -184,9 +192,9 @@ export class UpdateManagedUserUseCase {
         where: { email: input.email, tenantId, NOT: { id: input.userId } },
       });
       if (existingUser) {
-        const error: any = new Error('Ya existe un usuario con este email');
-        error.fieldErrors = { email: ['Email ya registrado'] };
-        throw error;
+        throw createFieldError('Ya existe un usuario con este email', {
+          email: ['Email ya registrado'],
+        });
       }
     }
 
@@ -205,9 +213,9 @@ export class UpdateManagedUserUseCase {
     if (input.password && input.password.length > 0) {
       const passwordValidation = validatePassword(input.password);
       if (!passwordValidation.valid) {
-        const error: any = new Error('Contraseña no cumple los requisitos');
-        error.fieldErrors = { password: passwordValidation.errors };
-        throw error;
+        throw createFieldError('Contraseña no cumple los requisitos', {
+          password: passwordValidation.errors,
+        });
       }
       updateData['password'] = await bcryptjs.hash(input.password, 12);
     }
@@ -425,9 +433,9 @@ export class ResetPasswordUseCase {
     if (newPassword) {
       const passwordValidation = validatePassword(newPassword);
       if (!passwordValidation.valid) {
-        const error: any = new Error('Contraseña no cumple los requisitos');
-        error.fieldErrors = { newPassword: passwordValidation.errors };
-        throw error;
+        throw createFieldError('Contraseña no cumple los requisitos', {
+          newPassword: passwordValidation.errors,
+        });
       }
       if (!isSelf) {
         passwordMustChange = true;
@@ -494,23 +502,23 @@ export class ChangePasswordUseCase {
 
     const isCurrentPasswordValid = await bcryptjs.compare(currentPassword, user.password);
     if (!isCurrentPasswordValid) {
-      const error: any = new Error('Contraseña actual incorrecta');
-      error.fieldErrors = { currentPassword: ['Contraseña incorrecta'] };
-      throw error;
+      throw createFieldError('Contraseña actual incorrecta', {
+        currentPassword: ['Contraseña incorrecta'],
+      });
     }
 
     const isSamePassword = await bcryptjs.compare(newPassword, user.password);
     if (isSamePassword) {
-      const error: any = new Error('La nueva contraseña debe ser diferente a la actual');
-      error.fieldErrors = { newPassword: ['Debe ser diferente a la actual'] };
-      throw error;
+      throw createFieldError('La nueva contraseña debe ser diferente a la actual', {
+        newPassword: ['Debe ser diferente a la actual'],
+      });
     }
 
     const passwordValidation = validatePassword(newPassword);
     if (!passwordValidation.valid) {
-      const error: any = new Error('Contraseña no cumple los requisitos');
-      error.fieldErrors = { newPassword: passwordValidation.errors };
-      throw error;
+      throw createFieldError('Contraseña no cumple los requisitos', {
+        newPassword: passwordValidation.errors,
+      });
     }
 
     const hashedPassword = await bcryptjs.hash(newPassword, 12);

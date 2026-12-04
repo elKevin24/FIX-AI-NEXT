@@ -65,7 +65,7 @@ export class GenerateInvoiceFromTicketUseCase {
 
     let laborCost = 0;
     if (ticket.services && ticket.services.length > 0) {
-      laborCost = ticket.services.reduce((sum: number, service: any) => sum + Number(service.laborCost), 0);
+      laborCost = ticket.services.reduce((sum: number, service) => sum + Number(service.laborCost), 0);
     } else if (ticket.serviceTemplate?.laborCost) {
       laborCost = Number(ticket.serviceTemplate.laborCost);
     }
@@ -162,7 +162,7 @@ export class GetInvoicesUseCase {
       };
     }
 
-    const invoices: any[] = await db.invoice.findMany({
+    const invoices = await db.invoice.findMany({
       where,
       include: {
         customer: true,
@@ -196,7 +196,7 @@ export class GetInvoicesUseCase {
       taxAmount: Number(invoice.taxAmount),
       discountAmount: Number(invoice.discountAmount),
       total: Number(invoice.total),
-      payments: invoice.payments.map((payment: any) => ({
+      payments: invoice.payments.map((payment) => ({
         ...payment,
         amount: Number(payment.amount),
       })),
@@ -258,7 +258,7 @@ export class RegisterInvoicePaymentUseCase {
     userId: string,
     db: TenantDb
   ) {
-    const invoice: any = await db.invoice.findUnique({
+    const invoice = await db.invoice.findUnique({
       where: { id: data.invoiceId },
       include: { payments: true },
     });
@@ -276,7 +276,7 @@ export class RegisterInvoicePaymentUseCase {
     }
 
     const totalPaid = invoice.payments.reduce(
-      (sum: number, payment: any) => sum + Number(payment.amount),
+      (sum: number, payment) => sum + Number(payment.amount),
       0,
     );
 
@@ -380,7 +380,7 @@ export class GetFinancialStatsUseCase {
       };
     }
 
-    const invoices: any[] = await db.invoice.findMany({
+    const invoices = await db.invoice.findMany({
       where,
       include: {
         payments: true,
@@ -390,7 +390,7 @@ export class GetFinancialStatsUseCase {
     const totalInvoiced = invoices.reduce((sum: number, invoice) => sum + Number(invoice.total), 0);
 
     const totalPaid = invoices.reduce((sum: number, invoice) => {
-      const paid = invoice.payments.reduce((s: number, payment: any) => s + Number(payment.amount), 0);
+      const paid = invoice.payments.reduce((s: number, payment) => s + Number(payment.amount), 0);
       return sum + paid;
     }, 0);
 

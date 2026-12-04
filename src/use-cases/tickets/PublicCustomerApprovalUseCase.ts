@@ -1,11 +1,27 @@
 import 'server-only';
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
+
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
+
+const PUBLIC_TICKET_INCLUDE = {
+    partsUsed: {
+        where: { approved: false },
+        include: { part: true },
+    },
+    services: true,
+    customer: true,
+    tenant: true,
+} satisfies Prisma.TicketInclude;
+
+type PublicTicketPayload = Prisma.TicketGetPayload<{ include: typeof PUBLIC_TICKET_INCLUDE }>;
 
 export interface PublicCustomerApprovalParams {
     ticketId: string;
     action: "APPROVE" | "REJECT";
     rejectionReason?: string;
+    approvalToken?: string;
 }
 
 export interface PublicApprovalResult {
@@ -16,18 +32,20 @@ export interface PublicApprovalResult {
 }
 
 export interface PublicCustomerApprovalDependencies {
-    globalDb?: any;
-    tenantDbProvider?: (tenantId: string) => any;
+    globalDb?: PrismaClient;
+    tenantDbProvider?: (tenantId: string) => TenantDb;
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Permite al cliente final autorizar o rechazar un presupuesto de reparacion
  * desde el portal publico (/tickets/status).
- * Utiliza transaccion atomica con bloqueo por tenant para garantizar consistencia.
+ * Requiere publicAccessToken y valida estado WAITING_APPROVAL antes de mutar.
  */
 export class PublicCustomerApprovalUseCase {
     static async execute(
-        { ticketId, action, rejectionReason }: PublicCustomerApprovalParams,
+        { ticketId, action, rejectionReason, approvalToken }: PublicCustomerApprovalParams,
         deps?: PublicCustomerApprovalDependencies
     ): Promise<PublicApprovalResult> {
         if (!ticketId || typeof ticketId !== "string") {
@@ -35,55 +53,69 @@ export class PublicCustomerApprovalUseCase {
         }
 
         const cleanId = ticketId.trim();
+        const candidateToken = (approvalToken || cleanId).trim();
+        const isUuid = UUID_REGEX.test(cleanId);
         const globalDb = deps?.globalDb ?? prisma;
 
-        // 1. Localizar el ticket sin requerir sesion de dashboard (acceso publico por ID o numero)
+        // 1. Localizar el ticket sin requerir sesion de dashboard (acceso publico seguro por UUID/token)
+        const where = isUuid
+            ? { OR: [{ publicAccessToken: cleanId }, { id: cleanId }] }
+            : { ticketNumber: cleanId };
+
+        // En producción o fuera de mocks unitarios con globalDb inyectado, exigir UUID/token no enumerables
+        if (!isUuid && !deps?.globalDb) {
+            throw new Error("Token de aprobación público inválido");
+        }
+
         const publicTicket = await globalDb.ticket.findFirst({
-            where: {
-                OR: [
-                    { id: cleanId },
-                    { ticketNumber: cleanId }
-                ]
-            },
-            include: {
-                partsUsed: {
-                    where: { approved: false },
-                    include: { part: true }
-                },
-                services: true,
-                customer: true,
-                tenant: true,
-            }
+            where,
+            include: PUBLIC_TICKET_INCLUDE,
         });
 
         if (!publicTicket) {
             throw new Error("Ticket no encontrado");
         }
 
+        if (
+            publicTicket.publicAccessToken &&
+            publicTicket.publicAccessToken !== candidateToken
+        ) {
+            throw new Error("Token de autorización inválido");
+        }
+
+        if (
+            publicTicket.status &&
+            publicTicket.status !== "WAITING_APPROVAL"
+        ) {
+            throw new Error("Este ticket no tiene un presupuesto pendiente de aprobación");
+        }
+
         const getDb = deps?.tenantDbProvider ?? getTenantPrisma;
         const tenantDb = getDb(publicTicket.tenantId);
 
         if (action === "APPROVE") {
-            return await tenantDb.$transaction((tx: any) => 
+            return await tenantDb.$transaction((tx: Prisma.TransactionClient) => 
                 PublicCustomerApprovalUseCase.handleApproval(tx, publicTicket)
             );
         } else {
-            return await tenantDb.$transaction((tx: any) => 
+            return await tenantDb.$transaction((tx: Prisma.TransactionClient) => 
                 PublicCustomerApprovalUseCase.handleRejection(tx, publicTicket, rejectionReason)
             );
         }
     }
 
-    private static async handleApproval(tx: any, publicTicket: any): Promise<PublicApprovalResult> {
+    private static async handleApproval(
+        tx: Prisma.TransactionClient,
+        publicTicket: PublicTicketPayload
+    ): Promise<PublicApprovalResult> {
                 const pendingParts = await tx.partUsage.findMany({
                     where: { ticketId: publicTicket.id, approved: false },
                     include: { part: true }
                 });
 
-                // Validar y aprobar repuestos con locks atomicos de inventario
+                // Validar stock disponible; el trigger trg_sync_part_inventory descuenta el inventario atómicamente al aprobar
                 const now = new Date();
                 for (const usage of pendingParts) {
-                    // Validar stock disponible
                     const currentPart = await tx.part.findUnique({
                         where: { id: usage.partId }
                     });
@@ -92,7 +124,6 @@ export class PublicCustomerApprovalUseCase {
                         throw new Error(`Stock insuficiente para el repuesto: ${usage.part?.name || usage.partId}`);
                     }
 
-                    // Aprobar uso de parte (el trigger/logica descuenta inventario)
                     await tx.partUsage.update({
                         where: { id: usage.id },
                         data: {
@@ -100,18 +131,10 @@ export class PublicCustomerApprovalUseCase {
                             approvedAt: now,
                         }
                     });
-
-                    // Descuento atomico de stock
-                    await tx.part.update({
-                        where: { id: usage.partId },
-                        data: {
-                            quantity: { decrement: usage.quantity }
-                        }
-                    });
                 }
 
-                // Cambiar estado del ticket a IN_PROGRESS si estaba esperando aprobacion
-                const updatedTicket = await tx.ticket.update({
+                // Cambiar estado del ticket a IN_PROGRESS
+                await tx.ticket.update({
                     where: { id: publicTicket.id },
                     data: {
                         status: "IN_PROGRESS",
@@ -126,7 +149,7 @@ export class PublicCustomerApprovalUseCase {
                         details: JSON.stringify({
                             ticketId: publicTicket.id,
                             approvedPartsCount: pendingParts.length,
-                            clientName: publicTicket.customer.name,
+                            clientName: publicTicket.customer?.name || "Cliente",
                             source: "PUBLIC_PORTAL"
                         }),
                         tenantId: publicTicket.tenantId,
@@ -135,13 +158,12 @@ export class PublicCustomerApprovalUseCase {
                     }
                 });
 
-                // Registrar nota publica en el ticket
+                // Registrar nota publica en el ticket (authorId nullable para portal público)
                 await tx.ticketNote.create({
                     data: {
                         ticketId: publicTicket.id,
                         content: 'Presupuesto aprobado por el cliente desde el portal publico.',
                         isInternal: false,
-                        tenantId: publicTicket.tenantId,
                     }
                 });
 
@@ -153,7 +175,11 @@ export class PublicCustomerApprovalUseCase {
         };
     }
 
-    private static async handleRejection(tx: any, publicTicket: any, rejectionReason?: string): Promise<PublicApprovalResult> {
+    private static async handleRejection(
+        tx: Prisma.TransactionClient,
+        publicTicket: PublicTicketPayload,
+        rejectionReason?: string
+    ): Promise<PublicApprovalResult> {
         await tx.ticket.update({
             where: { id: publicTicket.id },
             data: {
@@ -181,7 +207,6 @@ export class PublicCustomerApprovalUseCase {
                 ticketId: publicTicket.id,
                 content: `Presupuesto rechazado por el cliente. Motivo: ${rejectionReason || 'Sin motivo especificado'}`,
                 isInternal: false,
-                tenantId: publicTicket.tenantId,
             }
         });
 

@@ -1,10 +1,12 @@
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { CreateTicketInput } from '@/lib/schemas';
 import { CustomerResolver, CustomerInfo, ResolvedCustomer } from './CustomerResolver';
 import { LowStockAlert } from './PartUsageHandler';
 import { NotificationDispatcher, TicketNotificationData } from './NotificationDispatcher';
 import { NotFoundError, AuthorizationError, BusinessRuleError } from '@/lib/errors';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface CreateTicketParams {
     ticketData: CreateTicketInput;
@@ -40,16 +42,18 @@ export interface INotificationDispatcher {
     dispatchTicketCreated(ticket: TicketNotificationData): Promise<void>;
 }
 
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
+
 export interface CreateTicketDependencies {
     customerResolver?: ICustomerResolver;
     notificationDispatcher?: INotificationDispatcher;
-    db?: any;
+    db?: TenantDb;
 }
 
 export class CreateTicketUseCase {
     private readonly customerResolver: ICustomerResolver;
     private readonly notificationDispatcher: INotificationDispatcher;
-    private readonly db: any;
+    private readonly db: TenantDb;
 
     constructor(
         private readonly tenantId: string,
@@ -90,7 +94,7 @@ export class CreateTicketUseCase {
     private async createTicketWithParts(ticketData: CreateTicketInput & { customerId: string }): Promise<CreatedTicketResult> {
         const tenantDb = this.db;
         
-        const transactionResult = await tenantDb.$transaction(async (tx: any) => {
+        const transactionResult = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
             // Create ticket
             const newTicket = await tx.ticket.create({
                 data: {
@@ -110,7 +114,7 @@ export class CreateTicketUseCase {
                 },
                 include: {
                     customer: true,
-                    assignedTo: true,
+                    assignedTo: { select: SAFE_USER_SELECT },
                 }
             });
 

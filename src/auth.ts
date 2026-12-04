@@ -16,11 +16,12 @@ const DUMMY_HASH = '$2a$12$e8ukB.Wj/Jz5.1EaM4gXzOKlH.vJvO358oK3Nl70rFj5ZzS2q9J2W
 
 async function getUser(email: string) {
     try {
+        const normalizedEmail = email.trim().toLowerCase();
         // Buscar usuario por email (puede haber múltiples en diferentes tenants)
         // En login, el usuario solo provee email, así que buscamos el primero activo
         const user = await prisma.user.findUnique({
             where: {
-                email,
+                email: normalizedEmail,
             },
             include: { tenant: true },
         });
@@ -186,10 +187,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 token.role = user.role;
                 token.tenantId = user.tenantId;
                 token.passwordMustChange = user.passwordMustChange;
+                token['lastValidatedAt'] = Date.now();
             }
 
-            // Si se actualiza la sesión, recargar datos del usuario
-            if (trigger === "update") {
+            const SESSION_REVALIDATION_INTERVAL_MS = 5 * 60 * 1000;
+            const lastValidatedAt = typeof token['lastValidatedAt'] === 'number' ? token['lastValidatedAt'] : 0;
+            const shouldRevalidate =
+                Boolean(token.sub) &&
+                (trigger === "update" || Date.now() - lastValidatedAt >= SESSION_REVALIDATION_INTERVAL_MS);
+
+            // Revalidar periódicamente estado/rol del usuario en BD para revocación activa
+            if (shouldRevalidate && token.sub) {
                 const dbUser = await prisma.user.findUnique({
                     where: { id: token.sub },
                     select: {
@@ -200,16 +208,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     },
                 });
 
-                if (dbUser) {
-                    token.role = dbUser.role;
-                    token.tenantId = dbUser.tenantId;
-                    token.passwordMustChange = dbUser.passwordMustChange;
-
-                    // Si el usuario fue desactivado, invalidar token
-                    if (!dbUser.isActive) {
-                        return null as unknown as typeof token;
-                    }
+                if (!dbUser || !dbUser.isActive) {
+                    return null as unknown as typeof token;
                 }
+
+                token.role = dbUser.role;
+                token.tenantId = dbUser.tenantId;
+                token.passwordMustChange = dbUser.passwordMustChange;
+                token['lastValidatedAt'] = Date.now();
             }
 
             return token;

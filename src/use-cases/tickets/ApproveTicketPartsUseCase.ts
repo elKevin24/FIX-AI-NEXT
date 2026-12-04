@@ -1,7 +1,9 @@
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface ApproveTicketPartsParams {
     ticketId: string;
@@ -21,10 +23,10 @@ export class ApproveTicketPartsUseCase {
         const tenantDb = getTenantPrisma(tenantId, userId);
         const superAdmin = isSuperAdmin({ id: userId, email });
 
-        const result = await tenantDb.$transaction(async (tx: any) => {
+        const result = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
             const ticket = await tx.ticket.findUnique({
                 where: { id: ticketId },
-                include: { customer: true, assignedTo: true },
+                include: { customer: true, assignedTo: { select: SAFE_USER_SELECT } },
             });
 
             if (!ticket) {
@@ -65,7 +67,7 @@ export class ApproveTicketPartsUseCase {
                     module: 'TICKETS',
                     details: JSON.stringify({
                         ticketId,
-                        parts: pending.map((p: any) => ({
+                        parts: pending.map((p) => ({
                             partId: p.partId,
                             name: p.part?.name,
                             quantity: p.quantity,

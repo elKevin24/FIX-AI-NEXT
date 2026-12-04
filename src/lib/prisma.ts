@@ -1,55 +1,71 @@
 import 'server-only';
 import { PrismaClient } from '@prisma/client';
 import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-function createFallbackClient(): PrismaClient {
-  console.warn('[AI Studio] DATABASE_URL is not defined or unreachable — using fallback client');
-  const noOp = {
-    findMany: async () => [],
-    findFirst: async () => null,
-    findUnique: async () => null,
-    create: async (d: any) => d?.data ?? {},
-    createMany: async () => ({ count: 0 }),
-    update: async (d: any) => d?.data ?? {},
-    updateMany: async () => ({ count: 0 }),
-    delete: async () => ({}),
-    deleteMany: async () => ({ count: 0 }),
-    count: async () => 0,
-    aggregate: async () => ({}),
-    groupBy: async () => [],
+function createDatabaseAdapter(connectionString: string) {
+  if (
+    connectionString.includes('neon.tech') ||
+    connectionString.includes('neon.build') ||
+    process.env['PRISMA_ADAPTER'] === 'neon'
+  ) {
+    return new PrismaNeon({ connectionString });
+  }
+  return new PrismaPg({ connectionString });
+}
+
+function createUnconfiguredClient(): PrismaClient {
+  const throwMissingDb = async () => {
+    throw new Error('DATABASE_URL is not defined or database client failed to initialize');
   };
 
-  const fallbackClient: any = new Proxy({}, {
-    get: (_target, prop) => {
-      if (prop === '$extends' || prop === '$transaction') {
-        return () => fallbackClient;
-      }
-      if (prop === '$connect' || prop === '$disconnect') {
-        return async () => {};
-      }
-      return noOp;
-    },
-  });
+  const noOpModel = new Proxy(
+    {},
+    {
+      get: () => throwMissingDb,
+    }
+  );
 
-  return fallbackClient as unknown as PrismaClient;
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => {
+        if (prop === '$queryRaw' || prop === '$executeRaw') {
+          return throwMissingDb;
+        }
+        if (prop === '$connect' || prop === '$disconnect') {
+          return async () => {};
+        }
+        if (prop === '$extends' || prop === '$transaction') {
+          return () => createUnconfiguredClient();
+        }
+        return noOpModel;
+      },
+    }
+  ) as unknown as PrismaClient;
 }
 
 const prismaClientSingleton = () => {
   const connectionString = process.env['DATABASE_URL'];
+  const isBuildPhase = process.env['NEXT_PHASE'] === 'phase-production-build';
+  const isProductionRuntime = process.env['NODE_ENV'] === 'production' && !isBuildPhase;
+
   if (!connectionString) {
-    return createFallbackClient();
+    if (isProductionRuntime) {
+      throw new Error('DATABASE_URL is required in production');
+    }
+    return createUnconfiguredClient();
   }
-  
+
   try {
-    const adapter = new PrismaNeon({ connectionString });
+    const adapter = createDatabaseAdapter(connectionString);
     return new PrismaClient({ adapter });
   } catch (err) {
-    console.warn('[AI Studio] Failed to initialize PrismaNeon adapter:', err);
-    try {
-      return new PrismaClient();
-    } catch {
-      return createFallbackClient();
+    if (isProductionRuntime) {
+      throw err;
     }
+    console.warn('[Prisma] Failed to initialize Prisma adapter in non-production:', err);
+    return createUnconfiguredClient();
   }
 };
 

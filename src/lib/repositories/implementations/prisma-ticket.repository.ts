@@ -3,6 +3,31 @@ import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { ITicketRepository, TicketFilters, TicketCreateInput, TicketUpdateInput, TicketWithRelations } from '../interfaces/ticket.repository.interface';
 import { TicketStatus, TicketPriority } from '@prisma/client';
+import { SAFE_USER_SELECT, PUBLIC_USER_SELECT } from '@/lib/prisma-selects';
+
+const PUBLIC_TICKET_SELECT = {
+    id: true,
+    ticketNumber: true,
+    title: true,
+    description: true,
+    status: true,
+    priority: true,
+    deviceType: true,
+    deviceModel: true,
+    accessories: true,
+    checkInNotes: true,
+    createdAt: true,
+    updatedAt: true,
+    tenant: {
+        select: {
+            id: true,
+            name: true,
+        },
+    },
+    assignedTo: {
+        select: PUBLIC_USER_SELECT,
+    },
+} as const;
 
 export class PrismaTicketRepository implements ITicketRepository {
     constructor(
@@ -15,30 +40,26 @@ export class PrismaTicketRepository implements ITicketRepository {
     }
 
     /**
-     * Public lookup for ticket by UUID or short ID/number
+     * Public lookup for ticket by non-enumerable UUID (ticket id or publicAccessToken).
+     * Sequential ticket numbers are rejected to prevent anonymous enumeration.
      */
     static async findPublicByIdOrNumber(rawId: string) {
         if (typeof rawId !== 'string') return null;
         const id = rawId.trim();
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+        if (!isUuid) return null;
 
-        let ticket = isUuid ? await prisma.ticket.findUnique({
+        let ticket = await prisma.ticket.findUnique({
             where: { id },
-            include: {
-                tenant: true,
-                assignedTo: true,
-            },
-        }) : null;
+            select: PUBLIC_TICKET_SELECT,
+        });
 
         if (!ticket) {
             ticket = await prisma.ticket.findFirst({
                 where: {
-                    ticketNumber: id,
+                    publicAccessToken: id,
                 },
-                include: {
-                    tenant: true,
-                    assignedTo: true,
-                },
+                select: PUBLIC_TICKET_SELECT,
             });
         }
 
@@ -54,7 +75,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             where: { id },
             include: {
                 customer: true,
-                assignedTo: true,
+                assignedTo: { select: SAFE_USER_SELECT },
                 partsUsed: {
                     include: { part: true }
                 }
@@ -67,7 +88,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             where: { ticketNumber, tenantId },
             include: {
                 customer: true,
-                assignedTo: true,
+                assignedTo: { select: SAFE_USER_SELECT },
                 tenant: true
             }
         }) as Promise<TicketWithRelations | null>;
@@ -93,7 +114,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             where,
             include: {
                 customer: true,
-                assignedTo: true,
+                assignedTo: { select: SAFE_USER_SELECT },
                 partsUsed: { include: { part: true } }
             },
             orderBy: { [sortBy]: sortOrder },
@@ -107,7 +128,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             data,
             include: {
                 customer: true,
-                assignedTo: true
+                assignedTo: { select: SAFE_USER_SELECT }
             }
         }) as Promise<TicketWithRelations>;
     }
@@ -118,7 +139,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             data,
             include: {
                 customer: true,
-                assignedTo: true
+                assignedTo: { select: SAFE_USER_SELECT }
             }
         }) as Promise<TicketWithRelations>;
     }
@@ -129,7 +150,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             data: { status, updatedById: userId },
             include: {
                 customer: true,
-                assignedTo: true
+                assignedTo: { select: SAFE_USER_SELECT }
             }
         }) as Promise<TicketWithRelations>;
     }
@@ -139,7 +160,7 @@ export class PrismaTicketRepository implements ITicketRepository {
             where: { id },
             include: {
                 customer: true,
-                assignedTo: true
+                assignedTo: { select: SAFE_USER_SELECT }
             }
         }) as Promise<TicketWithRelations>;
     }

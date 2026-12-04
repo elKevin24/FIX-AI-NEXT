@@ -68,7 +68,7 @@ export default function LoginPage() {
             onMouseEnter={(e) => e.currentTarget.style.color = 'var(--color-primary-600)'}
             onMouseLeave={(e) => e.currentTarget.style.color = 'var(--color-text-secondary)'}
           >
-            <ArrowLeft size={16} aria-hidden="true" /> Back to Home
+            <ArrowLeft size={16} aria-hidden="true" /> Volver al inicio
           </Link>
         </div>
         {/* Card */}
@@ -174,9 +174,12 @@ export default function LoginPage() {
           {/* Footer */}
           <p className={`${styles['footer']} ${styles['animatedItem']}`}>
             ¿Problemas para acceder?{' '}
-            <Link href="#" className={styles['footerLink']}>
+            <a
+              href={`mailto:${process.env['NEXT_PUBLIC_SUPPORT_EMAIL'] || 'soporte@fixworkshop.app'}`}
+              className={styles['footerLink']}
+            >
               Contacta soporte
-            </Link>
+            </a>
           </p>
         </div>
       </div>

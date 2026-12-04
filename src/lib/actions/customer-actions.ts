@@ -25,7 +25,7 @@ export async function createCustomer(prevState: ActionState, formData: FormData)
     const validatedFields = CreateCustomerSchema.safeParse(formDataObj);
 
     if (!validatedFields.success) {
-        return { success: false, message: validatedFields.error.errors[0]?.message ?? 'Datos inválidos' };
+        return { success: false, message: validatedFields.error.issues[0]?.message ?? 'Datos inválidos' };
     }
 
     try {
@@ -54,7 +54,7 @@ export async function updateCustomer(prevState: ActionState, formData: FormData)
     const validatedFields = UpdateCustomerSchema.safeParse(formDataObj);
 
     if (!validatedFields.success) {
-        return { success: false, message: validatedFields.error.errors[0]?.message ?? 'Datos inválidos' };
+        return { success: false, message: validatedFields.error.issues[0]?.message ?? 'Datos inválidos' };
     }
 
     try {

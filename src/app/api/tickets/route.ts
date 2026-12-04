@@ -6,6 +6,7 @@ import { hasPermission, UserRole } from '@/lib/auth-utils';
 import { CreateTicketSchema } from '@/lib/schemas';
 import { CreateTicketUseCase } from '@/use-cases/tickets/CreateTicketUseCase';
 import { toClientMessage } from '@/lib/errors';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export async function GET(request: Request) {
     const session = await auth();
@@ -15,15 +16,26 @@ export async function GET(request: Request) {
     }
 
     try {
+        const { searchParams } = new URL(request.url);
+        const page = Math.max(1, Number(searchParams.get('page')) || 1);
+        const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit')) || 50));
+        const skip = (page - 1) * limit;
+
+        const canViewAll = hasPermission(session.user.role as UserRole, 'canViewAllTickets');
+        const where = canViewAll ? {} : { assignedToId: session.user.id };
+
         const db = getTenantPrisma(session.user.tenantId, session.user.id);
         const tickets = await db.ticket.findMany({
+            where,
             include: {
                 customer: true,
-                assignedTo: true,
+                assignedTo: { select: SAFE_USER_SELECT },
             },
             orderBy: {
                 updatedAt: 'desc',
             },
+            take: limit,
+            skip,
         });
 
         return NextResponse.json(tickets);
@@ -51,7 +63,7 @@ export async function POST(request: Request) {
         const validationResult = CreateTicketSchema.safeParse(ticketFields);
         if (!validationResult.success) {
             return NextResponse.json(
-                { error: 'Validation failed', details: validationResult.error.errors },
+                { error: 'Validation failed', details: validationResult.error.issues },
                 { status: 400 }
             );
         }

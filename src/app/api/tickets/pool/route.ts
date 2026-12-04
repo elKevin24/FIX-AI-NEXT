@@ -33,8 +33,13 @@ export async function GET(req: NextRequest) {
     }
 
     const searchParams = req.nextUrl.searchParams;
-    const priority = searchParams.get('priority') as TicketPriority | null;
-    const limit = parseInt(searchParams.get('limit') || '50');
+    const rawPriority = searchParams.get('priority');
+    const priority =
+      rawPriority && Object.values(TicketPriority).includes(rawPriority as TicketPriority)
+        ? (rawPriority as TicketPriority)
+        : null;
+    const parsedLimit = Number.parseInt(searchParams.get('limit') || '50', 10);
+    const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 50;
 
     const db = getTenantPrisma(session.user.tenantId, session.user.id);
 
@@ -103,7 +108,7 @@ export async function GET(req: NextRequest) {
 
     // Calculate age in hours for each ticket
     const now = new Date();
-    const ticketsWithAge = tickets.map((ticket: any) => {
+    const ticketsWithAge = tickets.map((ticket) => {
       const ageInHours = Math.floor(
         (now.getTime() - ticket.createdAt.getTime()) / (1000 * 60 * 60)
       );
@@ -126,12 +131,12 @@ export async function GET(req: NextRequest) {
     });
 
     const stats = {
-      total: poolStats.reduce((acc: number, stat: any) => acc + stat._count, 0),
+      total: poolStats.reduce((acc: number, stat) => acc + stat._count, 0),
       byPriority: {
-        URGENT: poolStats.find((s: any) => s.priority === 'URGENT')?._count || 0,
-        HIGH: poolStats.find((s: any) => s.priority === 'HIGH')?._count || 0,
-        MEDIUM: poolStats.find((s: any) => s.priority === 'MEDIUM')?._count || 0,
-        LOW: poolStats.find((s: any) => s.priority === 'LOW')?._count || 0,
+        URGENT: poolStats.find((s) => s.priority === 'URGENT')?._count || 0,
+        HIGH: poolStats.find((s) => s.priority === 'HIGH')?._count || 0,
+        MEDIUM: poolStats.find((s) => s.priority === 'MEDIUM')?._count || 0,
+        LOW: poolStats.find((s) => s.priority === 'LOW')?._count || 0,
       },
     };
 
@@ -147,7 +152,7 @@ export async function GET(req: NextRequest) {
         canTakeMore,
         status: currentUser.status,
         specializations: currentUser.specializations.map(
-          (s: any) => s.specialization
+          (s) => s.specialization
         ),
       },
     });

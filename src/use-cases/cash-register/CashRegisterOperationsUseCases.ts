@@ -87,12 +87,13 @@ export class GetCashRegistersUseCase {
     tenantId: string,
     db: TenantDb
   ) {
-    const where: any = { tenantId };
+    const where: Prisma.CashRegisterWhereInput = { tenantId };
 
     if (filters?.from || filters?.to) {
-      where.openedAt = {};
-      if (filters.from) where.openedAt.gte = filters.from;
-      if (filters.to) where.openedAt.lte = filters.to;
+      where.openedAt = {
+        ...(filters.from ? { gte: filters.from } : {}),
+        ...(filters.to ? { lte: filters.to } : {}),
+      };
     }
 
     return await db.cashRegister.findMany({
@@ -182,12 +183,12 @@ export class CloseCashRegisterActionUseCase {
     const openingBalance = Number(cashRegister.openingBalance);
 
     const totalIncome = cashRegister.transactions
-      .filter((t: any) => t.type === 'INCOME')
-      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
+      .filter((t) => t.type === 'INCOME')
+      .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
     const totalExpenses = cashRegister.transactions
-      .filter((t: any) => t.type === 'EXPENSE' || t.type === 'WITHDRAWAL')
-      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
+      .filter((t) => t.type === 'EXPENSE' || t.type === 'WITHDRAWAL')
+      .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
     const expectedBalance = openingBalance + totalIncome - totalExpenses;
     const difference = data.closingBalance - expectedBalance;
@@ -243,16 +244,16 @@ export class GetCashRegisterStatsUseCase {
     }
 
     const totalIncome = cashRegister.transactions
-      .filter((t: any) => t.type === 'INCOME')
-      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
+      .filter((t) => t.type === 'INCOME')
+      .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
     const totalExpenses = cashRegister.transactions
-      .filter((t: any) => t.type === 'EXPENSE')
-      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
+      .filter((t) => t.type === 'EXPENSE')
+      .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
     const totalWithdrawals = cashRegister.transactions
-      .filter((t: any) => t.type === 'WITHDRAWAL')
-      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
+      .filter((t) => t.type === 'WITHDRAWAL')
+      .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
     const currentBalance = cashRegister.isOpen
       ? Number(cashRegister.openingBalance) + totalIncome - totalExpenses - totalWithdrawals

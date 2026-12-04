@@ -3,7 +3,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { logAction } from '@/lib/audit-actions';
-import { TechnicianStatus } from '@prisma/client';
+import { TechnicianStatus, type UserRole } from '@prisma/client';
+import { isAdmin, isManager } from '@/lib/auth-utils';
+import { TechnicianUnavailabilitySchema } from '@/lib/schemas';
+import { z } from 'zod';
+
+const UpdateAvailabilitySchema = z.object({
+  status: z.nativeEnum(TechnicianStatus).optional(),
+  statusReason: z.string().max(500).optional().nullable(),
+  maxConcurrentTickets: z.number().int().min(1).max(50).optional(),
+});
 
 export async function GET(
   req: NextRequest,
@@ -93,8 +102,31 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const body = await req.json();
-    const { status, statusReason, maxConcurrentTickets } = body;
+    const role = session.user.role as UserRole;
+    const isAdminOrMgr = isAdmin(role) || isManager(role);
+    const isSelf = session.user.id === id;
+
+    if (!isAdminOrMgr && (!isSelf || role === 'VIEWER')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const rawBody = await req.json();
+    const parsed = UpdateAvailabilitySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: parsed.error.issues },
+        { status: 400 }
+      );
+    }
+
+    const { status, statusReason, maxConcurrentTickets } = parsed.data;
+    if (maxConcurrentTickets !== undefined && !isAdminOrMgr) {
+      return NextResponse.json(
+        { error: 'Forbidden: only admin or manager can change maxConcurrentTickets' },
+        { status: 403 }
+      );
+    }
+
     const db = getTenantPrisma(session.user.tenantId, session.user.id);
 
     const technician = await db.user.findFirst({
@@ -159,15 +191,26 @@ export async function POST(
     }
 
     const { id } = await params;
-    const body = await req.json();
-    const { startDate, endDate, reason, notes } = body;
+    const role = session.user.role as UserRole;
+    const isAdminOrMgr = isAdmin(role) || isManager(role);
+    const isSelf = session.user.id === id;
 
-    if (!startDate || !endDate || !reason) {
+    if (!isAdminOrMgr && (!isSelf || role === 'VIEWER')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const rawBody = await req.json();
+    const parsed = TechnicianUnavailabilitySchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'startDate, endDate, and reason are required' },
+        { error: parsed.error.issues[0]?.message || 'Validation failed' },
         { status: 400 }
       );
     }
+
+    const { startDate, endDate, reason, notes } = parsed.data;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
 
     const db = getTenantPrisma(session.user.tenantId, session.user.id);
 
@@ -187,16 +230,14 @@ export async function POST(
     const unavailability = await db.technicianUnavailability.create({
       data: {
         userId: id,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
+        startDate: start,
+        endDate: end,
         reason: reason as TechnicianStatus,
         notes,
       },
     });
 
     const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
 
     if (start <= now && end >= now) {
       await db.user.update({

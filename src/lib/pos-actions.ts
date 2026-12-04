@@ -47,7 +47,7 @@ export async function createPOSSale(rawData: CreatePOSSaleData) {
 
   const validatedFields = CreatePOSSaleSchema.safeParse(rawData);
   if (!validatedFields.success) {
-    throw new Error(`Datos inválidos: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const taxRate = await getTaxRate();

@@ -4,6 +4,7 @@ import { createNotification } from '@/lib/notifications';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { UpdateTicketStatusUseCase } from './UpdateTicketStatusUseCase';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 vi.mock('@/lib/tenant-prisma');
 vi.mock('@/lib/notifications');
@@ -196,7 +197,7 @@ describe('UpdateTicketStatusUseCase', () => {
     expect(result).toBe(true);
     expect(customDb.ticket.findUnique).toHaveBeenCalledWith({
       where: { id: 'ticket-1' },
-      include: { partsUsed: true, customer: true, assignedTo: true },
+      include: { partsUsed: true, customer: true, assignedTo: { select: SAFE_USER_SELECT } },
     });
     expect(customStatusNotifier).toHaveBeenCalled();
     expect(customTechNotifier).toHaveBeenCalledWith(expect.objectContaining({

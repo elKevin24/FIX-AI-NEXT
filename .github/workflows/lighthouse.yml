@@ -90,9 +90,11 @@ jobs:
 
       - name: Comment PR with Lighthouse results
         uses: actions/github-script@v7
+        env:
+          LIGHTHOUSE_COMMENT: ${{ steps.format_score.outputs.comment }}
         with:
           script: |
-            const comment = `${{ steps.format_score.outputs.comment }}`;
+            const comment = process.env.LIGHTHOUSE_COMMENT || '';
 
             // Find existing Lighthouse comment
             const { data: comments } = await github.rest.issues.listComments({

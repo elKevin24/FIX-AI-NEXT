@@ -1,12 +1,33 @@
 import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 
+const redisUrl = process.env['UPSTASH_REDIS_REST_URL'] || process.env['KV_REST_API_URL'];
+const redisToken = process.env['UPSTASH_REDIS_REST_TOKEN'] || process.env['KV_REST_API_TOKEN'];
+
 let redisClient: Redis | null = null;
-if (process.env['UPSTASH_REDIS_REST_URL'] && process.env['UPSTASH_REDIS_REST_TOKEN']) {
+if (redisUrl && redisToken) {
   redisClient = new Redis({
-    url: process.env['UPSTASH_REDIS_REST_URL'],
-    token: process.env['UPSTASH_REDIS_REST_TOKEN'],
+    url: redisUrl,
+    token: redisToken,
   });
+}
+
+const limiterCache = new Map<string, Ratelimit>();
+
+function getRedisLimiter(maxAttempts: number, windowSeconds: number): Ratelimit | null {
+  if (!redisClient) return null;
+  const cacheKey = `${maxAttempts}:${windowSeconds}`;
+  let cached = limiterCache.get(cacheKey);
+  if (!cached) {
+    cached = new Ratelimit({
+      redis: redisClient,
+      limiter: Ratelimit.slidingWindow(maxAttempts, `${windowSeconds} s`),
+      analytics: true,
+      prefix: '@fix/ratelimit',
+    });
+    limiterCache.set(cacheKey, cached);
+  }
+  return cached;
 }
 
 interface MemoryRecord {
@@ -14,10 +35,25 @@ interface MemoryRecord {
   resetAt: number;
 }
 
+const MAX_MEMORY_ENTRIES = 1000;
 const memoryStore = new Map<string, MemoryRecord>();
 
+function pruneMemoryStore(now: number): void {
+  if (memoryStore.size < MAX_MEMORY_ENTRIES) return;
+  Array.from(memoryStore.entries()).forEach(([key, entry]) => {
+    if (now > entry.resetAt) {
+      memoryStore.delete(key);
+    }
+  });
+  while (memoryStore.size >= MAX_MEMORY_ENTRIES) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryStore.delete(oldestKey);
+  }
+}
+
 /**
- * Universal rate-limiting helper with Upstash Redis and in-memory fallback.
+ * Universal rate-limiting helper with Upstash Redis and bounded in-memory fallback.
  */
 export async function checkActionRateLimit(
   identifier: string,
@@ -26,19 +62,14 @@ export async function checkActionRateLimit(
   windowSeconds: number = 900 // Default: 15 minutes
 ): Promise<{ success: boolean; retryAfter?: number }> {
   const key = `${prefix}:${identifier}`;
+  const limiter = getRedisLimiter(maxAttempts, windowSeconds);
 
-  if (redisClient) {
+  if (limiter) {
     try {
-      const limiter = new Ratelimit({
-        redis: redisClient,
-        limiter: Ratelimit.slidingWindow(maxAttempts, `${windowSeconds} s` as any),
-        analytics: true,
-        prefix: '@fix/ratelimit',
-      });
       const result = await limiter.limit(key);
       return {
         success: result.success,
-        retryAfter: result.success ? undefined : Math.ceil((result.reset - Date.now()) / 1000),
+        retryAfter: result.success ? undefined : Math.max(1, Math.ceil((result.reset - Date.now()) / 1000)),
       };
     } catch (e) {
       console.warn('[RateLimit] Upstash error, falling back to memory:', e);
@@ -46,6 +77,8 @@ export async function checkActionRateLimit(
   }
 
   const now = Date.now();
+  pruneMemoryStore(now);
+
   const windowMs = windowSeconds * 1000;
   const record = memoryStore.get(key);
 

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { TenantPrismaClient, TemplateWithParts } from './types';
 import { convertPriorityToEnum } from './template-serialization';
 import { notifyLowStock, notifyTicketCreated } from '@/lib/ticket-notifications';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface CreateTicketFromTemplateDTO {
   templateId: string;
@@ -78,7 +79,7 @@ export class CreateTicketFromTemplateUseCase {
 
     const ticketWithRelations = await db.ticket.findUnique({
       where: { id: ticket.id },
-      include: { customer: true, assignedTo: true },
+      include: { customer: true, assignedTo: { select: SAFE_USER_SELECT } },
     });
 
     if (ticketWithRelations) {

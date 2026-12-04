@@ -4,7 +4,7 @@ import { auth } from '@/auth';
 import { UserRole } from '@prisma/client';
 import { TicketAction, AuthorizationError } from '@/lib/auth-utils';
 import { ExecuteTicketActionUseCase } from '@/use-cases/tickets/ExecuteTicketActionUseCase';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError, ValidationError, toClientMessage } from '@/lib/errors';
 
 /**
  * @swagger
@@ -93,8 +93,8 @@ export async function POST(
 
     console.error('Error performing ticket action:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal Server Error' },
-      { status: 400 }
+      { error: toClientMessage(error, 'Internal Server Error') },
+      { status: 500 }
     );
   }
 }

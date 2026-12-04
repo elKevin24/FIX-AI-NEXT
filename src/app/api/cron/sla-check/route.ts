@@ -42,7 +42,7 @@ export async function GET(request: Request) {
                     dueDate: { not: null },
                     assignedToId: { not: null },
                 },
-                include: { assignedTo: true },
+                include: { assignedTo: { select: { id: true, name: true, email: true } } },
             });
 
             for (const ticket of overdueTickets) {

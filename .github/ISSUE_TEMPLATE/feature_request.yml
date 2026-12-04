@@ -1,0 +1,44 @@
+name: Feature Request
+description: Propose a new capability or improvement for FIX-AI-NEXT
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing a new feature! Please describe the workshop problem it solves and any multi-tenant/RBAC considerations.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workshop workflow pain point or missing capability does this address?
+      placeholder: As a workshop administrator / technician, I need...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: How should this feature work from a user and technical perspective?
+    validations:
+      required: true
+  - type: textarea
+    id: multi_tenant_rbac
+    attributes:
+      label: Multi-Tenant & RBAC Impact
+      description: Which tenant models and roles (`SUPER_ADMIN`, `ADMIN`, `TECHNICIAN`, `RECEPTIONIST`) are affected? Does it require new Prisma models or migrations?
+      placeholder: Scoped by tenantId via getTenantPrisma; accessible to ADMIN and TECHNICIAN...
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds or alternative designs you evaluated.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I would be interested in submitting a Pull Request for this feature.
+          required: false

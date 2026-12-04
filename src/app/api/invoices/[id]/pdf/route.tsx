@@ -58,7 +58,7 @@ export async function GET(
             total: Number(invoice.total),
             ticket: {
                 ...invoice.ticket,
-                ticketNumber: (invoice.ticket as any).ticketNumber || invoice.ticket.id.slice(0, 8),
+                ticketNumber: invoice.ticket.ticketNumber || invoice.ticket.id.slice(0, 8),
                 partsUsed: invoice.ticket.partsUsed.map(pu => ({
                     partName: pu.part.name,
                     quantity: pu.quantity,
@@ -69,7 +69,7 @@ export async function GET(
         };
 
         // Generar el PDF
-        const stream = await renderToStream(<InvoicePDF invoice={serializedInvoice as any} />);
+        const stream = await renderToStream(<InvoicePDF invoice={serializedInvoice} />);
 
         // Convertir el stream a buffer
         const chunks: Buffer[] = [];

@@ -4,8 +4,8 @@ test.describe('Ticket Flows', () => {
   // Configurar sesión de administrador para todas las pruebas
   test.beforeEach(async ({ page }) => {
     await page.goto('/login');
-    await page.fill('input[name="email"]', 'adminkev@example.com');
-    await page.fill('input[name="password"]', 'password123');
+    await page.fill('input[name="email"]', process.env['E2E_ADMIN_EMAIL'] || 'admin@electrofix.com');
+    await page.fill('input[name="password"]', process.env['E2E_ADMIN_PASSWORD'] || 'DevAdmin#2026!');
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
   });

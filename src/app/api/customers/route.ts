@@ -6,7 +6,7 @@ import { CreateCustomerSchema } from '@/lib/schemas';
 import { CreateCustomerUseCase } from '@/use-cases/customers/CustomerUseCases';
 import { toClientMessage } from '@/lib/errors';
 import { hasPermission } from '@/lib/auth-utils';
-import type { UserRole } from '@prisma/client';
+import type { Prisma, UserRole } from '@prisma/client';
 
 // GET /api/customers - List all customers in tenant
 export async function GET(request: NextRequest) {
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
         customers = await db.$queryRaw`
           SELECT id, name, email, phone, address, dpi, nit, "createdAt"
           FROM "customers"
-          WHERE "tenantId" = ${tenantId}
+          WHERE "tenantId" = ${tenantId}::uuid
           AND (
             unaccent(name) ILIKE unaccent(${searchPattern}) OR
             unaccent(email) ILIKE unaccent(${searchPattern}) OR
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(customers);
     } catch (error) {
       // Fallback to standard prisma if raw fails (e.g. unaccent not available)
-      const where: any = {};
+      const where: Prisma.CustomerWhereInput = {};
       if (search) {
          // Simple split search fallback
          const terms = search.split(/\s+/).filter(t => t.length > 0);
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
     const validationResult = CreateCustomerSchema.safeParse(body);
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Validation failed', details: validationResult.error.errors },
+        { error: 'Validation failed', details: validationResult.error.issues },
         { status: 400 }
       );
     }

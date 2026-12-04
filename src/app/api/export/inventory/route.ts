@@ -3,8 +3,9 @@ import { NextRequest } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { hasPermission, UserRole } from '@/lib/auth-utils';
+import { formatCsvCell, iteratorToStream } from '@/lib/export-utils';
 
-async function* makeInventoryIterator(tenantId: string, userId: string) {
+async function* makeInventoryIterator(tenantId: string, userId: string): AsyncGenerator<string> {
   const db = getTenantPrisma(tenantId, userId);
   const BATCH_SIZE = 1000;
   let cursorId: string | undefined = undefined;
@@ -12,7 +13,15 @@ async function* makeInventoryIterator(tenantId: string, userId: string) {
   yield 'ID,Nombre,SKU,Stock Actual,Stock Mínimo,Costo,Precio,Total Valorizado\n';
 
   while (true) {
-    const batch: any[] = await db.part.findMany({
+    const batch: Array<{
+      id: string;
+      name: string;
+      sku: string | null;
+      quantity: number;
+      minStock: number;
+      cost: unknown;
+      price: unknown;
+    }> = await db.part.findMany({
       take: BATCH_SIZE,
       skip: cursorId ? 1 : 0,
       cursor: cursorId ? { id: cursorId } : undefined,
@@ -32,34 +41,29 @@ async function* makeInventoryIterator(tenantId: string, userId: string) {
 
     let chunk = '';
     for (const part of batch) {
-      const cleanName = part.name.replace(/"/g, '""').replace(/\n/g, ' ');
-      const sku = part.sku || '';
       const cost = Number(part.cost);
       const price = Number(part.price);
       const totalValue = cost * part.quantity;
 
-      chunk += `"${part.id}","${cleanName}","${sku}",${part.quantity},${part.minStock},${cost.toFixed(2)},${price.toFixed(2)},${totalValue.toFixed(2)}\n`;
+      chunk += `${[
+        formatCsvCell(part.id),
+        formatCsvCell(part.name),
+        formatCsvCell(part.sku || ''),
+        part.quantity,
+        part.minStock,
+        cost.toFixed(2),
+        price.toFixed(2),
+        totalValue.toFixed(2),
+      ].join(',')}\n`;
     }
 
     yield chunk;
-    cursorId = batch[batch.length - 1].id;
+    cursorId = batch[batch.length - 1]?.id;
+    if (!cursorId) break;
   }
 }
 
-function iteratorToStream(iterator: any) {
-  return new ReadableStream({
-    async pull(controller) {
-      const { value, done } = await iterator.next();
-      if (done) {
-        controller.close();
-      } else {
-        controller.enqueue(new TextEncoder().encode(value));
-      }
-    },
-  });
-}
-
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   const session = await auth();
   if (!session?.user?.tenantId) {
     return new Response('Unauthorized', { status: 401 });
@@ -78,6 +82,7 @@ export async function GET(req: NextRequest) {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="inventario-${fecha}.csv"`,
       'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

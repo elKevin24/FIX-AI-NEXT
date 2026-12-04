@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from "@/lib/prisma";
-import { AuditAction, AuditModule } from "@prisma/client";
+import { AuditAction, AuditModule, Prisma } from "@prisma/client";
 
 export class LogActionUseCase {
   static async execute(
@@ -9,7 +9,7 @@ export class LogActionUseCase {
     details: {
       entityType?: string;
       entityId?: string;
-      metadata?: any;
+      metadata?: Prisma.InputJsonValue;
       success?: boolean;
       tenantId: string;
       userId?: string;
@@ -94,14 +94,15 @@ export class GetAuditLogsUseCase {
       endDate?: Date;
     }
   ) {
-    const whereClause: any = { tenantId };
+    const whereClause: Prisma.AuditLogWhereInput = { tenantId };
     if (filters?.userId) whereClause.userId = filters.userId;
     if (filters?.action) whereClause.action = filters.action;
     if (filters?.module) whereClause.module = filters.module;
     if (filters?.startDate || filters?.endDate) {
-      whereClause.createdAt = {};
-      if (filters.startDate) whereClause.createdAt.gte = filters.startDate;
-      if (filters.endDate) whereClause.createdAt.lte = filters.endDate;
+      const createdAtFilter: Prisma.DateTimeFilter = {};
+      if (filters.startDate) createdAtFilter.gte = filters.startDate;
+      if (filters.endDate) createdAtFilter.lte = filters.endDate;
+      whereClause.createdAt = createdAtFilter;
     }
 
     const [logs, total] = await Promise.all([

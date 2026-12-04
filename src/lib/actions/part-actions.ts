@@ -33,7 +33,7 @@ export async function createPart(prevState: ActionState, formData: FormData) {
     const validatedFields = CreatePartSchema.safeParse(data);
 
     if (!validatedFields.success) {
-        return { success: false, message: validatedFields.error.errors[0]?.message ?? 'Datos inválidos' };
+        return { success: false, message: validatedFields.error.issues[0]?.message ?? 'Datos inválidos' };
     }
 
     try {
@@ -67,7 +67,7 @@ export async function updatePart(prevState: ActionState, formData: FormData) {
     const validatedFields = UpdatePartSchema.safeParse(data);
 
     if (!validatedFields.success) {
-        return { success: false, message: validatedFields.error.errors[0]?.message ?? 'Datos inválidos' };
+        return { success: false, message: validatedFields.error.issues[0]?.message ?? 'Datos inválidos' };
     }
 
     const superAdmin = isSuperAdmin(session.user);

@@ -2,13 +2,16 @@ import { z } from 'zod';
 import { ServiceCategory } from '@prisma/client';
 import { passwordSchema } from '@/lib/password-utils';
 
+// Postgres UUID columns accept any 8-4-4-4-12 hex GUID (including seeded/legacy non-RFC-v4 IDs).
+const uuidField = (message: string = 'UUID inválido') => z.guid({ error: message });
+
 // ============================================================================
 // TICKET SCHEMAS
 // ============================================================================
 
 // Esquema para uso de partes iniciales
 const InitialPartSchema = z.object({
-    partId: z.string().uuid('ID de repuesto inválido'),
+    partId: uuidField('ID de repuesto inválido'),
     quantity: z.number().int().positive('La cantidad debe ser positiva')
 });
 
@@ -20,10 +23,10 @@ export const CreateTicketSchema = z.object({
   
   // Campos opcionales de estado y prioridad
   status: z.enum(['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'], {
-    errorMap: () => ({ message: 'Estado inicial inválido.' })
+    error: 'Estado inicial inválido.'
   }).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT'], {
-    errorMap: () => ({ message: 'Prioridad inválida.' })
+    error: 'Prioridad inválida.'
   }).optional(),
 
   // Consumo inicial de inventario
@@ -44,14 +47,14 @@ export const CreateBatchTicketsSchema = z.array(CreateTicketSchema);
 
 // Esquema para la actualización de un ticket (se podría expandir)
 export const UpdateTicketSchema = z.object({
-  ticketId: z.string().uuid('ID de ticket inválido.').min(1),
+  ticketId: uuidField('ID de ticket inválido.'),
   title: z.string().min(1, 'El título es requerido.').max(255, 'El título es demasiado largo.').optional(),
   description: z.string().min(1, 'La descripción es requerida.').max(1000, 'La descripción es demasiado larga.').optional(),
   status: z.enum(['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS', 'RESOLVED', 'CLOSED', 'CANCELLED', 'DELETED'], {
-    errorMap: () => ({ message: 'Estado de ticket inválido.' })
+    error: 'Estado de ticket inválido.'
   }).optional(),
   priority: z.string().max(50, 'La prioridad es demasiado larga.').optional().nullable(),
-  assignedToId: z.string().uuid('ID de usuario asignado inválido.').optional().nullable(),
+  assignedToId: uuidField('ID de usuario asignado inválido.').optional().nullable(),
   // Nuevos campos que pueden ser actualizados
   deviceType: z.string().max(50, 'El tipo de dispositivo es demasiado largo.').optional().nullable(),
   deviceModel: z.string().max(255, 'El modelo del dispositivo es demasiado largo.').optional().nullable(),
@@ -64,7 +67,7 @@ export const UpdateTicketSchema = z.object({
 export const UpdateTicketStatusSchema = z.object({
   ticketId: z.string().min(1, 'ID de ticket requerido'),
   status: z.enum(['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS', 'RESOLVED', 'CLOSED', 'CANCELLED', 'DELETED'], {
-    errorMap: () => ({ message: 'Estado de ticket inválido.' })
+    error: 'Estado de ticket inválido.'
   }),
   note: z.string().optional().nullable(),
 }).superRefine((data, ctx) => {
@@ -100,7 +103,7 @@ export const DeleteTicketSchema = z.object({
 export const CreateUserSchema = z.object({
   email: z.string().email('Formato de email inválido'),
   role: z.enum(['ADMIN', 'MANAGER', 'TECHNICIAN', 'VIEWER'], {
-    errorMap: () => ({ message: 'Rol inválido' })
+    error: 'Rol inválido'
   }),
   name: z.string().optional(),
   firstName: z.string().optional(),
@@ -132,13 +135,13 @@ export const CreateUserSchema = z.object({
 });
 
 export const UpdateUserSchema = z.object({
-  userId: z.string().uuid('ID de usuario inválido'),
+  userId: uuidField('ID de usuario inválido'),
   email: z.string().email('Formato de email inválido').optional(),
   name: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   role: z.enum(['ADMIN', 'MANAGER', 'TECHNICIAN', 'VIEWER'], {
-    errorMap: () => ({ message: 'Rol inválido' })
+    error: 'Rol inválido'
   }).optional(),
   password: z.union([passwordSchema, z.literal('')]).optional(),
 }).transform((data) => {
@@ -158,7 +161,7 @@ export const UserActionCreateSchema = CreateUserSchema;
 export const UserActionUpdateSchema = UpdateUserSchema;
 
 export const ResetPasswordSchema = z.object({
-  userId: z.string().uuid('ID de usuario inválido'),
+  userId: uuidField('ID de usuario inválido'),
   newPassword: z.string().optional(),
 });
 
@@ -176,7 +179,7 @@ export const CreateCustomerSchema = z.object({
 });
 
 export const UpdateCustomerSchema = CreateCustomerSchema.extend({
-  customerId: z.string().uuid('ID de cliente inválido'),
+  customerId: uuidField('ID de cliente inválido'),
 });
 
 // ============================================================================
@@ -186,13 +189,13 @@ export const UpdateCustomerSchema = CreateCustomerSchema.extend({
 export const CreatePartSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido'),
   sku: z.string().optional().nullable(),
-  quantity: z.number({ invalid_type_error: 'Cantidad inválida' }).int('La cantidad debe ser un entero').nonnegative('La cantidad no puede ser negativa'),
-  cost: z.number({ invalid_type_error: 'Costo inválido' }).nonnegative('El costo no puede ser negativo'),
-  price: z.number({ invalid_type_error: 'Precio inválido' }).nonnegative('El precio no puede ser negativo'),
+  quantity: z.number({ error: 'Cantidad inválida' }).int('La cantidad debe ser un entero').nonnegative('La cantidad no puede ser negativa'),
+  cost: z.number({ error: 'Costo inválido' }).nonnegative('El costo no puede ser negativo'),
+  price: z.number({ error: 'Precio inválido' }).nonnegative('El precio no puede ser negativo'),
 });
 
 export const UpdatePartSchema = CreatePartSchema.extend({
-  partId: z.string().uuid('ID de repuesto inválido'),
+  partId: uuidField('ID de repuesto inválido'),
 });
 
 // ============================================================================
@@ -202,12 +205,12 @@ export const UpdatePartSchema = CreatePartSchema.extend({
 export const ServiceTemplateSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido').max(100, 'El nombre es demasiado largo'),
   category: z.nativeEnum(ServiceCategory, {
-    errorMap: () => ({ message: 'Categoría inválida' }),
+    error: 'Categoría inválida',
   }),
   defaultTitle: z.string().min(1, 'El título default es requerido').max(255, 'El título es demasiado largo'),
   defaultDescription: z.string().min(1, 'La descripción es requerida'),
   defaultPriority: z.enum(['Low', 'Medium', 'High', 'URGENT'], {
-    errorMap: () => ({ message: 'Prioridad inválida' }),
+    error: 'Prioridad inválida',
   }),
   estimatedDuration: z.number().int().positive('La duración debe ser positiva').optional(),
   laborCost: z.number().nonnegative('El costo debe ser positivo o cero').optional(),
@@ -226,16 +229,16 @@ export const UpdateServiceTemplateSchema = ServiceTemplateSchema.partial().requi
 });
 
 export const CreateTicketFromTemplateSchema = z.object({
-  templateId: z.string().uuid('ID de plantilla inválido'),
+  templateId: uuidField('ID de plantilla inválido'),
   deviceType: z.string().max(50, 'El tipo de dispositivo es demasiado largo.').optional().nullable(),
   deviceModel: z.string().max(255, 'El modelo del dispositivo es demasiado largo.').optional().nullable(),
-  customerId: z.string().uuid('ID de cliente inválido'),
-  optionalParts: z.array(z.string().uuid()).optional(),
+  customerId: uuidField('ID de cliente inválido'),
+  optionalParts: z.array(uuidField()).optional(),
 });
 
 export const AddPartToTemplateSchema = z.object({
-  templateId: z.string().uuid('ID de plantilla inválido'),
-  partId: z.string().uuid('ID de repuesto inválido'),
+  templateId: uuidField('ID de plantilla inválido'),
+  partId: uuidField('ID de repuesto inválido'),
   quantity: z.number().int('La cantidad debe ser un entero').positive('La cantidad debe ser positiva'),
   required: z.boolean(),
 });
@@ -243,7 +246,7 @@ export const AddPartToTemplateSchema = z.object({
 // ... (existing code)
 
 export const UpdateTemplateDefaultPartSchema = z.object({
-  id: z.string().uuid('ID de parte por defecto inválido'),
+  id: uuidField('ID de parte por defecto inválido'),
   quantity: z.number().int('La cantidad debe ser un entero').positive('La cantidad debe ser positiva'),
   required: z.boolean(),
 });
@@ -253,11 +256,11 @@ export const UpdateTemplateDefaultPartSchema = z.object({
 // ============================================================================
 
 export const TechnicianUnavailabilitySchema = z.object({
-  userId: z.string().uuid('ID de usuario inválido').optional(), // Optional if checking current user
+  userId: uuidField('ID de usuario inválido').optional(), // Optional if checking current user
   startDate: z.string().transform((str) => new Date(str)),
   endDate: z.string().transform((str) => new Date(str)),
   reason: z.enum(['AVAILABLE', 'UNAVAILABLE', 'ON_VACATION', 'ON_LEAVE', 'IN_TRAINING', 'SICK_LEAVE'], {
-    errorMap: () => ({ message: 'Razón inválida' })
+    error: 'Razón inválida'
   }),
   notes: z.string().optional().nullable(),
 }).refine((data) => data.endDate >= data.startDate, {
@@ -277,15 +280,15 @@ export const OpenCashRegisterSchema = z.object({
 });
 
 export const CashTransactionSchema = z.object({
-  cashRegisterId: z.string().uuid('ID de caja inválido'),
-  type: z.enum(['INCOME', 'EXPENSE', 'WITHDRAWAL'], { errorMap: () => ({ message: 'Tipo de transacción inválido' }) }),
+  cashRegisterId: uuidField('ID de caja inválido'),
+  type: z.enum(['INCOME', 'EXPENSE', 'WITHDRAWAL'], { error: 'Tipo de transacción inválido' }),
   amount: z.number().positive('El monto debe ser positivo'),
   description: z.string().min(1, 'La descripción es requerida').max(255),
   reference: z.string().max(100).optional().nullable(),
 });
 
 export const CloseCashRegisterSchema = z.object({
-  cashRegisterId: z.string().uuid('ID de caja inválido'),
+  cashRegisterId: uuidField('ID de caja inválido'),
   closingBalance: z.number().nonnegative('El saldo final no puede ser negativo'),
   notes: z.string().max(500).optional().nullable(),
 });
@@ -295,13 +298,13 @@ export const CloseCashRegisterSchema = z.object({
 // ============================================================================
 
 export const POSCartItemSchema = z.object({
-  partId: z.string().uuid('ID de producto inválido'),
+  partId: uuidField('ID de producto inválido'),
   quantity: z.number().int().positive('La cantidad debe ser positiva'),
 });
 
 export const POSPaymentItemSchema = z.object({
   amount: z.number().positive('El monto debe ser positivo'),
-  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER'], { errorMap: () => ({ message: 'Método de pago inválido' }) }),
+  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER'], { error: 'Método de pago inválido' }),
   transactionRef: z.string().max(100).optional().nullable(),
 });
 
@@ -320,7 +323,7 @@ export const CreatePOSSaleSchema = z.object({
 // ============================================================================
 
 export const GenerateInvoiceSchema = z.object({
-  ticketId: z.string().uuid('ID de ticket inválido'),
+  ticketId: uuidField('ID de ticket inválido'),
   taxRate: z.number().nonnegative().optional(),
   discountAmount: z.number().nonnegative('El descuento no puede ser negativo').optional(),
   notes: z.string().max(500).optional().nullable(),
@@ -328,9 +331,9 @@ export const GenerateInvoiceSchema = z.object({
 });
 
 export const RegisterPaymentSchema = z.object({
-  invoiceId: z.string().uuid('ID de factura inválido'),
+  invoiceId: uuidField('ID de factura inválido'),
   amount: z.number().positive('El monto debe ser positivo'),
-  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER'], { errorMap: () => ({ message: 'Método de pago inválido' }) }),
+  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER'], { error: 'Método de pago inválido' }),
   transactionRef: z.string().max(100).optional().nullable(),
   notes: z.string().max(500).optional().nullable(),
 });
@@ -386,7 +389,7 @@ export const NotificationFilterSchema = z.object({
 });
 
 export const NotificationIdSchema = z.object({
-  id: z.string().uuid('ID de notificación inválido'),
+  id: uuidField('ID de notificación inválido'),
 });
 
 // ============================================================================
@@ -394,7 +397,7 @@ export const NotificationIdSchema = z.object({
 // ============================================================================
 
 export const SLACheckSchema = z.object({
-  tenantId: z.string().uuid('ID de tenant inválido').optional(), // Opcional para correr el SLA limitadamente
+  tenantId: uuidField('ID de tenant inválido').optional(), // Opcional para correr el SLA limitadamente
 });
 
 export const UpdateSLASettingsSchema = z.object({

@@ -5,6 +5,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { hasPermission, UserRole } from '@/lib/auth-utils';
 import { QuotationExportSchema } from '@/lib/schemas';
 import { QuotationStatus } from '@prisma/client';
+import { formatCsvCell, iteratorToStream } from '@/lib/export-utils';
 
 async function* makeQuotationsIterator(
   tenantId: string,
@@ -12,7 +13,7 @@ async function* makeQuotationsIterator(
   startDate?: string,
   endDate?: string,
   status?: QuotationStatus
-) {
+): AsyncGenerator<string> {
   const db = getTenantPrisma(tenantId, userId);
   const BATCH_SIZE = 1000;
   let cursorId: string | undefined = undefined;
@@ -20,7 +21,20 @@ async function* makeQuotationsIterator(
   yield 'ID,Número de Cotización,Cliente,Email,Teléfono,Subtotal,IVA,Descuento,Total,Estado,Válida Hasta,Fecha Creación\n';
 
   while (true) {
-    const batch: any[] = await db.pOSQuotation.findMany({
+    const batch: Array<{
+      id: string;
+      quotationNumber: string;
+      customerName: string;
+      customerEmail: string | null;
+      customerPhone: string | null;
+      subtotal: unknown;
+      taxAmount: unknown;
+      discountAmount: unknown;
+      total: unknown;
+      status: string;
+      validUntil: Date | null;
+      createdAt: Date;
+    }> = await db.pOSQuotation.findMany({
       take: BATCH_SIZE,
       skip: cursorId ? 1 : 0,
       cursor: cursorId ? { id: cursorId } : undefined,
@@ -50,9 +64,6 @@ async function* makeQuotationsIterator(
 
     let chunk = '';
     for (const q of batch) {
-      const cleanName = (q.customerName || 'Consumidor Final').replace(/"/g, '""').replace(/\n/g, ' ');
-      const cleanEmail = (q.customerEmail || '').replace(/"/g, '""');
-      const cleanPhone = (q.customerPhone || '').replace(/"/g, '""');
       const subtotal = Number(q.subtotal);
       const tax = Number(q.taxAmount);
       const discount = Number(q.discountAmount);
@@ -60,25 +71,26 @@ async function* makeQuotationsIterator(
       const validUntil = q.validUntil ? q.validUntil.toISOString().split('T')[0] : '';
       const fecha = q.createdAt.toISOString().split('T')[0];
 
-      chunk += `"${q.id}","${q.quotationNumber}","${cleanName}","${cleanEmail}","${cleanPhone}",${subtotal.toFixed(2)},${tax.toFixed(2)},${discount.toFixed(2)},${total.toFixed(2)},"${q.status}","${validUntil}","${fecha}"\n`;
+      chunk += `${[
+        formatCsvCell(q.id),
+        formatCsvCell(q.quotationNumber),
+        formatCsvCell(q.customerName || 'Consumidor Final'),
+        formatCsvCell(q.customerEmail || ''),
+        formatCsvCell(q.customerPhone || ''),
+        subtotal.toFixed(2),
+        tax.toFixed(2),
+        discount.toFixed(2),
+        total.toFixed(2),
+        formatCsvCell(q.status),
+        formatCsvCell(validUntil),
+        formatCsvCell(fecha),
+      ].join(',')}\n`;
     }
 
     yield chunk;
-    cursorId = batch[batch.length - 1].id;
+    cursorId = batch[batch.length - 1]?.id;
+    if (!cursorId) break;
   }
-}
-
-function iteratorToStream(iterator: AsyncGenerator<string>) {
-  return new ReadableStream({
-    async pull(controller) {
-      const { value, done } = await iterator.next();
-      if (done) {
-        controller.close();
-      } else {
-        controller.enqueue(new TextEncoder().encode(value));
-      }
-    },
-  });
 }
 
 export async function GET(req: NextRequest) {

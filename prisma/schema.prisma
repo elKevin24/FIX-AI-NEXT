@@ -6,7 +6,7 @@ generator client {
 
 datasource db {
   provider   = "postgresql"
-  extensions = [pgcrypto, pg_trgm]
+  extensions = [pgcrypto, pg_trgm, unaccent]
 }
 
 model Tenant {
@@ -33,6 +33,7 @@ model Tenant {
   serviceTemplates ServiceTemplate[]
   settings         TenantSettings?
   ticketSequences  TicketSequence[]
+  posSaleSequences POSSaleSequence[]
   tickets          Ticket[]
   users            User[]
 
@@ -144,6 +145,7 @@ model Customer {
 model Ticket {
   id                      String             @id @default(uuid()) @db.Uuid
   ticketNumber            String?
+  publicAccessToken       String             @unique @default(uuid()) @db.Uuid
   title                   String
   description             String
   status                  TicketStatus       @default(OPEN)
@@ -178,6 +180,10 @@ model Ticket {
   viewedByUsers           UserPresence[]
 
   @@unique([ticketNumber, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([customerId])
   @@index([status, priority])
   @@index([assignedToId, status])
   @@index([serviceTemplateId])
@@ -194,6 +200,16 @@ model TicketSequence {
 
   @@id([tenantId, year])
   @@map("ticket_sequences")
+}
+
+model POSSaleSequence {
+  tenantId  String @map("tenant_id") @db.Uuid
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, year])
+  @@map("pos_sale_sequences")
 }
 
 model TicketAttachment {
@@ -274,6 +290,8 @@ model PurchaseItem {
   part            Part          @relation(fields: [partId], references: [id])
   purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
 
+  @@index([purchaseOrderId])
+  @@index([partId])
   @@map("purchase_items")
 }
 
@@ -292,6 +310,8 @@ model PartUsage {
   ticket          Ticket    @relation(fields: [ticketId], references: [id])
 
   @@index([approved])
+  @@index([ticketId])
+  @@index([partId])
   @@map("part_usages")
 }
 
@@ -326,12 +346,14 @@ model TicketNote {
   content    String
   isInternal Boolean  @default(true)
   ticketId   String   @db.Uuid
-  authorId   String   @db.Uuid
+  authorId   String?  @db.Uuid
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  author     User     @relation(fields: [authorId], references: [id])
+  author     User?    @relation(fields: [authorId], references: [id])
   ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
+  @@index([ticketId])
+  @@index([authorId])
   @@map("ticket_notes")
 }
 
@@ -718,6 +740,8 @@ model POSSale {
   @@unique([saleNumber, tenantId])
   @@index([tenantId, createdAt])
   @@index([status])
+  @@index([customerId])
+  @@index([cashRegisterId])
   @@map("pos_sales")
 }
 
@@ -731,6 +755,8 @@ model POSSaleItem {
   part      Part    @relation(fields: [partId], references: [id])
   sale      POSSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
+  @@index([saleId])
+  @@index([partId])
   @@map("pos_sale_items")
 }
 
@@ -743,6 +769,7 @@ model POSSalePayment {
   createdAt DateTime      @default(now())
   sale      POSSale       @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
+  @@index([saleId])
   @@map("pos_sale_payments")
 }
 
@@ -787,6 +814,8 @@ model POSQuotationItem {
   part        Part         @relation(fields: [partId], references: [id])
   quotation   POSQuotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
 
+  @@index([quotationId])
+  @@index([partId])
   @@map("pos_quotation_items")
 }
 
@@ -820,6 +849,8 @@ model CreditNote {
   @@unique([creditNoteNumber, tenantId])
   @@index([tenantId, createdAt])
   @@index([status])
+  @@index([posSaleId])
+  @@index([customerId])
   @@map("credit_notes")
 }
 
@@ -833,6 +864,8 @@ model CreditNoteItem {
   creditNote   CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
   part         Part       @relation(fields: [partId], references: [id])
 
+  @@index([creditNoteId])
+  @@index([partId])
   @@map("credit_note_items")
 }
 
@@ -879,6 +912,9 @@ enum AuditAction {
   TICKET_ASSIGNED
   PARTS_APPROVED
   PARTS_REJECTED
+  CUSTOMER_BUDGET_APPROVED
+  CUSTOMER_BUDGET_REJECTED
+  TENANT_CREATED
   CONFIG_CHANGED
   TENANT_CONFIG_CHANGED
   EXPORT_DATA
@@ -896,6 +932,7 @@ enum AuditModule {
   INVENTORY
   POS
   BILLING
+  SYSTEM
 }
 
 enum SessionStatus {
@@ -960,6 +997,7 @@ model PasswordResetToken {
   expires DateTime
 
   @@unique([email, token])
+  @@index([expires])
 }
 
 // Trigger database-check workflow after fixing missing DATABASE_URL env var

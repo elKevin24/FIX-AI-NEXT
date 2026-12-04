@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ExecuteTicketActionUseCase } from './ExecuteTicketActionUseCase';
+import {
+  ExecuteTicketActionUseCase,
+  ExecuteTicketActionDependencies,
+} from './ExecuteTicketActionUseCase';
 import { UserRole } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { AuthorizationError } from '@/lib/auth-utils';
@@ -32,6 +35,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     },
     partUsage: {
       findMany: vi.fn().mockResolvedValue([]),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     part: {
       update: vi.fn().mockResolvedValue({}),
@@ -76,7 +80,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     await expect(
       ExecuteTicketActionUseCase.execute(
         { ...baseParams, action: 'take' },
-        { db: mockDb }
+        { db: mockDb as unknown as ExecuteTicketActionDependencies['db'] }
       )
     ).rejects.toBeInstanceOf(NotFoundError);
   });
@@ -88,7 +92,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     await expect(
       ExecuteTicketActionUseCase.execute(
         { ...baseParams, action: 'resolve', note: 'Listo' },
-        { db: mockDb }
+        { db: mockDb as unknown as ExecuteTicketActionDependencies['db'] }
       )
     ).rejects.toThrow('Transición no permitida');
   });
@@ -106,7 +110,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     const result = await ExecuteTicketActionUseCase.execute(
       { ...baseParams, action: 'take' },
       {
-        db: mockDb,
+        db: mockDb as unknown as ExecuteTicketActionDependencies['db'],
         statusNotifier: mockStatusNotifier,
         techNotifier: mockTechNotifier,
       }
@@ -129,10 +133,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     const inProgressTicket = { ...baseTicket, status: 'IN_PROGRESS' };
     mockDb.ticket.findUnique.mockResolvedValueOnce(inProgressTicket);
 
-    mockTx.partUsage.findMany.mockResolvedValueOnce([
-      { partId: 'part-x', quantity: 2 },
-      { partId: 'part-y', quantity: 1 },
-    ]);
+    mockTx.partUsage.deleteMany.mockResolvedValueOnce({ count: 2 });
 
     const result = await ExecuteTicketActionUseCase.execute(
       {
@@ -142,21 +143,17 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
         cancellationReason: 'Cliente solicitó cancelar servicio',
       },
       {
-        db: mockDb,
+        db: mockDb as unknown as ExecuteTicketActionDependencies['db'],
         statusNotifier: mockStatusNotifier,
       }
     );
 
     expect(result.success).toBe(true);
-    // Verifies atomic inventory increment
-    expect(mockTx.part.update).toHaveBeenCalledWith({
-      where: { id: 'part-x' },
-      data: { quantity: { increment: 2 } },
+    // Verifies atomic inventory restoration via partUsage deletion (trigger handles approved stock)
+    expect(mockTx.partUsage.deleteMany).toHaveBeenCalledWith({
+      where: { ticketId: 'ticket-1' },
     });
-    expect(mockTx.part.update).toHaveBeenCalledWith({
-      where: { id: 'part-y' },
-      data: { quantity: { increment: 1 } },
-    });
+    expect(mockTx.part.update).not.toHaveBeenCalled();
     expect(mockTx.ticket.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'ticket-1' },

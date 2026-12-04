@@ -53,7 +53,7 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
     const countResult = await db.$queryRaw<any[]>`
       SELECT COUNT(*)::int as total
       FROM customers c
-      WHERE c."tenantId" = ${tenantId}
+      WHERE c."tenantId" = ${tenantId}::uuid
         AND (
           c.name % ${search} OR 
           c.email % ${search} OR 
@@ -68,7 +68,7 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
       SELECT c.*, 
              (SELECT COUNT(*)::int FROM tickets t WHERE t."customerId" = c.id) as "ticketCount"
       FROM customers c
-      WHERE c."tenantId" = ${tenantId}
+      WHERE c."tenantId" = ${tenantId}::uuid
         AND (
           c.name % ${search} OR 
           c.email % ${search} OR 

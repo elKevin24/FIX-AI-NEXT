@@ -122,12 +122,12 @@ export class GetReportDataUseCase {
     ]);
 
     // Transform Data
-    const technicianMetrics = technicianStats.map((tech: any) => {
-      const closed = tech.assignedTickets.filter((t: any) => 
+    const technicianMetrics = technicianStats.map((tech) => {
+      const closed = tech.assignedTickets.filter((t) => 
         t.status === 'RESOLVED' || t.status === 'CLOSED'
       ).length;
       
-      const active = tech.assignedTickets.filter((t: any) => 
+      const active = tech.assignedTickets.filter((t) => 
         t.status === 'OPEN' || t.status === 'IN_PROGRESS' || t.status === 'WAITING_FOR_PARTS'
       ).length;
 
@@ -157,13 +157,13 @@ export class GetReportDataUseCase {
       entry[type] += amount;
     };
 
-    invoiceHistory.forEach((inv: any) => addToHistory(inv.issuedAt, 'invoice', Number(inv.total)));
-    posHistory.forEach((sale: any) => addToHistory(sale.createdAt, 'pos', Number(sale.total)));
+    invoiceHistory.forEach((inv) => addToHistory(inv.issuedAt, 'invoice', Number(inv.total)));
+    posHistory.forEach((sale) => addToHistory(sale.createdAt, 'pos', Number(sale.total)));
 
     const revenueHistory = Array.from(historyMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
     return {
-      ticketsByStatus: ticketsByStatus.map((s: any) => ({
+      ticketsByStatus: ticketsByStatus.map((s) => ({
         status: s.status,
         count: s._count.id
       })),
@@ -183,7 +183,7 @@ export class GetReportDataUseCase {
         totalStockValue: 0,
         topSelling: (() => {
           const map = new Map<string, { name: string, quantity: number, total: number }>();
-          topParts.forEach((item: any) => {
+          topParts.forEach((item) => {
             const name = item.part?.name || 'Producto Desconocido';
             const qty = item.quantity;
             const total = (Number(item.quantity) * Number(item.unitPrice)) - Number(item.discount);

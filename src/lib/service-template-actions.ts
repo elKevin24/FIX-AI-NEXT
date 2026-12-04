@@ -133,7 +133,7 @@ export async function createServiceTemplate(formData: FormData) {
 
   const validatedFields = CreateServiceTemplateSchema.safeParse(dataToValidate);
   if (!validatedFields.success) {
-    throw new Error(`Error de validación: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Error de validación: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const template = await CreateServiceTemplateUseCase.execute(validatedFields.data, tenantId, userId, db);
@@ -154,7 +154,7 @@ export async function updateServiceTemplate(id: string, formData: FormData) {
 
   const validatedFields = UpdateServiceTemplateSchema.safeParse(dataToValidate);
   if (!validatedFields.success) {
-    throw new Error(`Error de validación: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Error de validación: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const template = await UpdateServiceTemplateUseCase.execute(id, validatedFields.data, tenantId, userId, db);
@@ -205,7 +205,7 @@ export async function createTicketFromTemplate(formData: FormData) {
 
   const validatedFields = CreateTicketFromTemplateSchema.safeParse({ ...formDataObj, optionalParts });
   if (!validatedFields.success) {
-    throw new Error(`Error de validación: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Error de validación: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const { templateId, deviceType, deviceModel, customerId, optionalParts: selectedOptionalPartIds } = validatedFields.data;
@@ -250,7 +250,7 @@ export async function addPartToTemplate(formData: FormData) {
 
   const validatedFields = AddPartToTemplateSchema.safeParse(dataToValidate);
   if (!validatedFields.success) {
-    throw new Error(`Error de validación: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Error de validación: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const defaultPart = await AddPartToTemplateUseCase.execute(validatedFields.data, tenantId, db);
@@ -272,7 +272,7 @@ export async function updateTemplateDefaultPart(formData: FormData) {
 
   const validatedFields = UpdateTemplateDefaultPartSchema.safeParse(dataToValidate);
   if (!validatedFields.success) {
-    throw new Error(`Error de validación: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Error de validación: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const updated = await UpdateTemplateDefaultPartUseCase.execute(validatedFields.data, tenantId, db);

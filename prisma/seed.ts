@@ -1,6 +1,25 @@
-import { UserRole, TicketStatus, ServiceCategory, TicketPriority, AuditAction, AuditModule } from '@prisma/client';
+import { PrismaClient, UserRole, TicketStatus, ServiceCategory, TicketPriority, AuditAction, AuditModule } from '@prisma/client';
+import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaPg } from '@prisma/adapter-pg';
 import bcryptjs from 'bcryptjs';
-import { prisma } from '../src/lib/prisma';
+import 'dotenv/config';
+
+if (process.env.NODE_ENV === 'production') {
+    throw new Error('[SEED] Refusing to run destructive seed in production environment.');
+}
+
+const connectionString = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+if (!connectionString) {
+    throw new Error('[SEED] DATABASE_URL or DIRECT_DATABASE_URL must be defined.');
+}
+
+const adapter =
+  connectionString.includes('neon.tech') ||
+  connectionString.includes('neon.build') ||
+  process.env.PRISMA_ADAPTER === 'neon'
+    ? new PrismaNeon({ connectionString })
+    : new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
 
 console.log('[SEED] Initializing...');
 console.log('[SEED] Prisma Client instantiated.');
@@ -24,10 +43,12 @@ async function main() {
     await prisma.tenant.deleteMany();
     console.log('[SEED] Data cleaned.');
 
-    // Hash passwords
+    // Hash passwords (overrideable via SEED_USER_PASSWORD / SEED_ADMIN_PASSWORD in non-prod)
     console.log('[SEED] Hashing passwords...');
-    const defaultPassword = await bcryptjs.hash('Password123!', 12);
-    const adminPassword = await bcryptjs.hash('Admin@2024!', 12);
+    const seedUserPass = process.env.SEED_USER_PASSWORD || 'DevSeed#2026!';
+    const seedAdminPass = process.env.SEED_ADMIN_PASSWORD || 'DevAdmin#2026!';
+    const defaultPassword = await bcryptjs.hash(seedUserPass, 12);
+    const adminPassword = await bcryptjs.hash(seedAdminPass, 12);
     console.log('[SEED] Passwords hashed successfully.');
 
     // ========================================
@@ -499,23 +520,11 @@ async function main() {
     console.log('[SEED] Seed completed successfully!');
     console.log('');
     console.log('='.repeat(60));
-    console.log('TEST CREDENTIALS');
+    console.log('SEED COMPLETED (Non-Production Dev/Test Data)');
     console.log('='.repeat(60));
-    console.log('');
-    console.log('TENANT 1: ElectroFix Workshop');
-    console.log('  Admin:   admin@electrofix.com / Admin@2024!');
-    console.log('  Manager: manager@electrofix.com / Password123!');
-    console.log('  Agent:   miguel@electrofix.com / Password123!');
-    console.log('  Agent:   lucia@electrofix.com / Password123!');
-    console.log('  Viewer:  recepcion@electrofix.com / Password123!');
-    console.log('');
-    console.log('TENANT 2: TechRepair Pro');
-    console.log('  Admin:   admin@techrepair.com / Admin@2024!');
-    console.log('  Manager: sandra@techrepair.com / Password123!');
-    console.log('  Agent:   pedro@techrepair.com / Password123!');
-    console.log('  Agent:   carmen@techrepair.com / Password123!');
-    console.log('  (Inactive) exemployee@techrepair.com');
-    console.log('');
+    console.log('TENANT 1: ElectroFix Workshop (admin@electrofix.com, manager@electrofix.com, ...)');
+    console.log('TENANT 2: TechRepair Pro (admin@techrepair.com, manager@techrepair.com, ...)');
+    console.log('Passwords set from SEED_ADMIN_PASSWORD / SEED_USER_PASSWORD env vars or dev defaults.');
     console.log('='.repeat(60));
 }
 

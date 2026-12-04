@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
     });
 
     // Calculate workload metrics for each technician
-    const techniciansWithMetrics = technicians.map((tech: any) => {
+    const techniciansWithMetrics = technicians.map((tech) => {
       const currentWorkload = tech._count.assignedTickets;
       const availableSlots = Math.max(
         0,
@@ -105,22 +105,22 @@ export async function GET(req: NextRequest) {
           : 0;
 
       const ticketsByStatus = {
-        OPEN: tech.assignedTickets.filter((t: any) => t.status === 'OPEN').length,
+        OPEN: tech.assignedTickets.filter((t) => t.status === 'OPEN').length,
         IN_PROGRESS: tech.assignedTickets.filter(
-          (t: any) => t.status === 'IN_PROGRESS'
+          (t) => t.status === 'IN_PROGRESS'
         ).length,
         WAITING_FOR_PARTS: tech.assignedTickets.filter(
-          (t: any) => t.status === 'WAITING_FOR_PARTS'
+          (t) => t.status === 'WAITING_FOR_PARTS'
         ).length,
       };
 
       const ticketsByPriority = {
-        URGENT: tech.assignedTickets.filter((t: any) => t.priority === 'URGENT')
+        URGENT: tech.assignedTickets.filter((t) => t.priority === 'URGENT')
           .length,
-        HIGH: tech.assignedTickets.filter((t: any) => t.priority === 'HIGH').length,
-        MEDIUM: tech.assignedTickets.filter((t: any) => t.priority === 'MEDIUM')
+        HIGH: tech.assignedTickets.filter((t) => t.priority === 'HIGH').length,
+        MEDIUM: tech.assignedTickets.filter((t) => t.priority === 'MEDIUM')
           .length,
-        LOW: tech.assignedTickets.filter((t: any) => t.priority === 'LOW').length,
+        LOW: tech.assignedTickets.filter((t) => t.priority === 'LOW').length,
       };
 
       return {
@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
         statusReason: tech.statusReason,
         availableFrom: tech.availableFrom,
         availableUntil: tech.availableUntil,
-        specializations: tech.specializations.map((s: any) => s.specialization),
+        specializations: tech.specializations.map((s) => s.specialization),
         maxConcurrentTickets: tech.maxConcurrentTickets,
         currentWorkload,
         availableSlots,
@@ -147,25 +147,25 @@ export async function GET(req: NextRequest) {
     // Calculate overall statistics
     const totalTechnicians = techniciansWithMetrics.length;
     const availableTechnicians = techniciansWithMetrics.filter(
-      (t: any) => t.isAvailable
+      (t) => t.isAvailable
     ).length;
     const fullyBookedTechnicians = techniciansWithMetrics.filter(
-      (t: any) => t.isFull
+      (t) => t.isFull
     ).length;
     const unavailableTechnicians = techniciansWithMetrics.filter(
-      (t: any) => t.status !== 'AVAILABLE'
+      (t) => t.status !== 'AVAILABLE'
     ).length;
 
     const totalCapacity = techniciansWithMetrics.reduce(
-      (acc: number, t: any) => acc + t.maxConcurrentTickets,
+      (acc: number, t) => acc + t.maxConcurrentTickets,
       0
     );
     const totalAssigned = techniciansWithMetrics.reduce(
-      (acc: number, t: any) => acc + t.currentWorkload,
+      (acc: number, t) => acc + t.currentWorkload,
       0
     );
     const totalAvailableSlots = techniciansWithMetrics.reduce(
-      (acc: number, t: any) => acc + t.availableSlots,
+      (acc: number, t) => acc + t.availableSlots,
       0
     );
 

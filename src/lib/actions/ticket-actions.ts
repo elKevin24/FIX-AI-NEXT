@@ -31,6 +31,17 @@ import { AddServiceToTicketUseCase } from '@/use-cases/tickets/AddServiceToTicke
 import { RemoveServiceFromTicketUseCase } from '@/use-cases/tickets/RemoveServiceFromTicketUseCase';
 import { PublicCustomerApprovalUseCase } from '@/use-cases/tickets/PublicCustomerApprovalUseCase';
 import { hasPermission, type UserRole } from '@/lib/auth-utils';
+import { checkActionRateLimit } from '@/lib/rate-limit';
+import { headers } from 'next/headers';
+
+async function getPublicClientIp(): Promise<string> {
+    try {
+        const headerList = await headers();
+        return headerList.get('x-forwarded-for')?.split(',')[0]?.trim() || headerList.get('x-real-ip') || '127.0.0.1';
+    } catch {
+        return '127.0.0.1';
+    }
+}
 
 /**
  * Get ticket by ID for public status check.
@@ -51,6 +62,14 @@ export async function getTicketById(rawId: string) {
  */
 export async function searchTicket(rawId: string) {
     try {
+        if (typeof rawId !== 'string' || !rawId.trim()) {
+            return null;
+        }
+        const ip = await getPublicClientIp();
+        const rateLimit = await checkActionRateLimit(ip, 'public-ticket-search', 30, 60);
+        if (!rateLimit.success) {
+            return null;
+        }
         return await TicketRepository.findPublicByIdOrNumber(rawId);
     } catch (error) {
         console.error('Error searching ticket:', error);
@@ -65,12 +84,24 @@ export async function publicCustomerApproval(
     ticketId: string,
     action: 'APPROVE' | 'REJECT',
     rejectionReason?: string,
+    approvalToken?: string,
 ) {
     try {
+        const ip = await getPublicClientIp();
+        const rateLimit = await checkActionRateLimit(ip, 'public-customer-approval', 10, 300);
+        if (!rateLimit.success) {
+            return {
+                success: false,
+                message: 'Demasiados intentos. Intenta nuevamente en unos minutos.',
+                ticketId,
+                newStatus: '',
+            };
+        }
         return await PublicCustomerApprovalUseCase.execute({
             ticketId,
             action,
             rejectionReason,
+            approvalToken,
         });
     } catch (error) {
         console.error('Failed public customer approval:', error);
@@ -188,7 +219,7 @@ export async function createBatchTickets(
             return {
                 success: false,
                 message: 'Error de validación de tickets',
-                errors: { tickets: [validated.error?.errors[0]?.message || 'Error de validación'] },
+                errors: { tickets: [validated.error?.issues[0]?.message || 'Error de validación'] },
             };
         }
         ticketsData = validated.data;

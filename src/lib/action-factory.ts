@@ -36,16 +36,16 @@ export interface ActionRepositories {
  * Enables dependency injection and simplified testing without tight coupling to Prisma.
  */
 export function createActionRepositories(tenantId: string, userId?: string): ActionRepositories {
-    const safeUserId = userId ?? '';
+    const safeUserId = userId || undefined;
     return {
-        customerRepo: new PrismaCustomerRepository(tenantId, safeUserId),
-        partRepo: new PrismaPartRepository(tenantId, safeUserId),
-        userRepo: new PrismaUserRepository(tenantId, safeUserId),
-        ticketRepo: new PrismaTicketRepository(tenantId, safeUserId),
-        invoiceRepo: new PrismaInvoiceRepository(tenantId, safeUserId),
-        cashRegisterRepo: new PrismaCashRegisterRepository(tenantId, safeUserId),
+        customerRepo: new PrismaCustomerRepository(tenantId, safeUserId ?? ''),
+        partRepo: new PrismaPartRepository(tenantId, safeUserId ?? ''),
+        userRepo: new PrismaUserRepository(tenantId, safeUserId ?? ''),
+        ticketRepo: new PrismaTicketRepository(tenantId, safeUserId ?? ''),
+        invoiceRepo: new PrismaInvoiceRepository(tenantId, safeUserId ?? ''),
+        cashRegisterRepo: new PrismaCashRegisterRepository(tenantId, safeUserId ?? ''),
         auditLogRepo: new PrismaAuditLogRepository(tenantId),
-        serviceTemplateRepo: new PrismaServiceTemplateRepository(tenantId, safeUserId),
-        tenantSettingsRepo: new PrismaTenantSettingsRepository(tenantId, safeUserId),
+        serviceTemplateRepo: new PrismaServiceTemplateRepository(tenantId, safeUserId ?? ''),
+        tenantSettingsRepo: new PrismaTenantSettingsRepository(tenantId, safeUserId ?? ''),
     };
 }

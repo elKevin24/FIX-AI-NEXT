@@ -2,32 +2,7 @@
 
 import { signIn } from '@/auth';
 import { AuthError } from 'next-auth';
-
-/**
- * Authenticate user with credentials (Server Action)
- */
-export async function authenticate(
-  prevState: string | undefined,
-  formData: FormData,
-) {
-  try {
-    await signIn('credentials', {
-      ...Object.fromEntries(formData),
-      redirectTo: '/dashboard',
-    });
-  } catch (error) {
-    if (error instanceof AuthError) {
-      switch (error.type) {
-        case 'CredentialsSignin':
-          return 'Invalid credentials.';
-        default:
-          return 'Something went wrong.';
-      }
-    }
-    throw error;
-  }
-}
-
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email-service';
 import { ResetPasswordEmail } from '@/emails/ResetPasswordEmail';
@@ -47,6 +22,38 @@ async function getClientIp(): Promise<string> {
   }
 }
 
+/**
+ * Authenticate user with credentials (Server Action)
+ */
+export async function authenticate(
+  prevState: string | undefined,
+  formData: FormData,
+) {
+  try {
+    const email = formData.get('email')?.toString()?.trim()?.toLowerCase() || 'unknown';
+    const ip = await getClientIp();
+    const rateLimit = await checkActionRateLimit(`${ip}:${email}`, 'login', 10, 60);
+    if (!rateLimit.success) {
+      return `Demasiados intentos de inicio de sesión. Espera ${rateLimit.retryAfter || 60} segundos.`;
+    }
+
+    await signIn('credentials', {
+      ...Object.fromEntries(formData),
+      redirectTo: '/dashboard',
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid credentials.';
+        default:
+          return 'Something went wrong.';
+      }
+    }
+    throw error;
+  }
+}
+
 export async function requestPasswordReset(formData: FormData) {
   try {
     const email = formData.get('email')?.toString()?.trim()?.toLowerCase();
@@ -58,18 +65,17 @@ export async function requestPasswordReset(formData: FormData) {
       return { error: `Demasiados intentos. Por favor espera ${rateLimit.retryAfter || 900} segundos antes de intentar nuevamente.` };
     }
 
-    // Siempre retornar éxito para prevenir Timing Attacks (enumeración de usuarios)
-    // Procesamos la lógica en segundo plano (Fire-and-Forget)
-    (async () => {
+    // Siempre retornar éxito para prevenir Timing Attacks (enumeración de usuarios).
+    // Se usa next/server after() para garantizar ejecución en Vercel Serverless tras enviar la respuesta.
+    const processReset = async () => {
       try {
         const user = await prisma.user.findUnique({ where: { email } });
-        
-        if (user && isAdmin(user.role)) {
-          // Generar token criptográfico
+
+        if (user && user.isActive && isAdmin(user.role)) {
           const rawToken = crypto.randomBytes(32).toString('hex');
-          const hashedToken = await hash(rawToken, 10); // Guardamos el Hash en BD
+          const hashedToken = await hash(rawToken, 10);
           const expires = new Date(Date.now() + 3600000); // 1 hora
-          
+
           await prisma.passwordResetToken.create({
             data: {
               email,
@@ -78,22 +84,30 @@ export async function requestPasswordReset(formData: FormData) {
             }
           });
 
-          // Enviamos el Raw Token en el correo
-          const resetUrl = `${process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000'}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
-          
-          // Enviamos el correo sin "await" para no bloquear
-          await sendEmail({
+          const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || process.env['NEXTAUTH_URL'] || 'https://fix-ai-next.vercel.app';
+          const resetUrl = `${appUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
+
+          const emailRes = await sendEmail({
             to: email,
             subject: 'Restablecer contraseña - FIX Workshop',
             react: ResetPasswordEmail({ resetLink: resetUrl, userEmail: email })
           });
+
+          if (!emailRes.success) {
+            console.error('Failed to deliver password reset email:', emailRes);
+          }
         }
       } catch (err) {
         console.error('Background error processing password reset:', err);
       }
-    })();
+    };
 
-    // Retorno inmediato (~10ms siempre)
+    try {
+      after(processReset);
+    } catch {
+      await processReset();
+    }
+
     return { success: 'Si el correo corresponde a un Administrador, recibirás un enlace. Si eres empleado, contacta al dueño del taller.' };
   } catch (error) {
     console.error('Password reset request error:', error);
@@ -151,15 +165,21 @@ export async function resetPassword(formData: FormData) {
 
     const hashedPassword = await hash(password, 12);
 
-    // Actualizar usuario
-    await prisma.user.update({
-      where: { email },
-      data: { password: hashedPassword }
-    });
+    // Actualizar usuario, limpiar bloqueo y eliminar tokens atómicamente
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { email },
+        data: {
+          password: hashedPassword,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          passwordMustChange: false,
+        }
+      });
 
-    // Eliminar todos los tokens asociados a este email para evitar re-uso
-    await prisma.passwordResetToken.deleteMany({
-      where: { email }
+      await tx.passwordResetToken.deleteMany({
+        where: { email }
+      });
     });
 
     return { success: 'Contraseña actualizada exitosamente. Ya puedes iniciar sesión.' };

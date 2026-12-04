@@ -1,8 +1,10 @@
 import 'server-only';
 
+import type { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { notifyTicketStatusChange, notifyTechnicianAssigned } from '@/lib/ticket-notifications';
 import { UpdateTicketInput } from '@/lib/schemas';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface UpdateTicketParams {
     validatedData: UpdateTicketInput;
@@ -22,7 +24,7 @@ export class UpdateTicketUseCase {
 
         const existingTicket = await tenantDb.ticket.findUnique({
             where: { id: ticketId },
-            include: { partsUsed: true, customer: true, assignedTo: true }
+            include: { partsUsed: true, customer: true, assignedTo: { select: SAFE_USER_SELECT } }
         });
 
         if (!existingTicket) {
@@ -44,7 +46,7 @@ export class UpdateTicketUseCase {
              }
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.TicketUncheckedUpdateInput = {};
         if (title) updateData.title = title;
         if (description) updateData.description = description;
         if (status) updateData.status = status;
@@ -62,7 +64,7 @@ export class UpdateTicketUseCase {
 
         updateData.updatedById = userId;
 
-        await tenantDb.$transaction(async (tx: any) => {
+        await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
              // We cannot use getTenantPrisma with tx because tx doesn't support $extends.
              // We must apply the tenant constraint manually.
 
@@ -104,7 +106,7 @@ export class UpdateTicketUseCase {
                     {
                         id: existingTicket.id,
                         ticketNumber: existingTicket.ticketNumber,
-                        title: updateData.title || existingTicket.title,
+                        title: title || existingTicket.title,
                         status: existingTicket.status,
                         tenantId: existingTicket.tenantId,
                         customerId: existingTicket.customerId,
@@ -117,7 +119,7 @@ export class UpdateTicketUseCase {
                     { 
                         oldStatus: existingTicket.status, 
                         newStatus: status,
-                        note: updateData.cancellationReason
+                        note: cancellationReason || undefined
                     }
                  );
              } catch (e) {
@@ -129,7 +131,7 @@ export class UpdateTicketUseCase {
              try {
                  const updatedFullTicket = await tenantDb.ticket.findUnique({
                     where: { id: ticketId },
-                    include: { customer: true, assignedTo: true }
+                    include: { customer: true, assignedTo: { select: SAFE_USER_SELECT } }
                  });
                  
                  if (updatedFullTicket) {

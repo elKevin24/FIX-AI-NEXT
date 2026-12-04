@@ -37,8 +37,8 @@ export class PrismaPartRepository implements IPartRepository {
         if (lowStock) {
             // Use raw SQL for comparing quantity to minStock
             return this.db.$queryRaw`
-                SELECT * FROM "Part" 
-                WHERE "tenantId" = ${tenantId}
+                SELECT * FROM "parts" 
+                WHERE "tenantId" = ${tenantId}::uuid
                 AND "quantity" <= "minStock"
                 ORDER BY "name" ASC
                 LIMIT ${limit} OFFSET ${(page - 1) * limit}
@@ -55,8 +55,8 @@ export class PrismaPartRepository implements IPartRepository {
 
     async findLowStock(tenantId: string) {
         return this.db.$queryRaw`
-            SELECT * FROM "Part" 
-            WHERE "tenantId" = ${tenantId}
+            SELECT * FROM "parts" 
+            WHERE "tenantId" = ${tenantId}::uuid
             AND "quantity" <= "minStock"
             ORDER BY "name" ASC
         ` as Promise<any[]>;

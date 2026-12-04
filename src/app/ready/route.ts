@@ -24,10 +24,8 @@ export async function GET() {
       );
     }
 
-    // 2. Probe database connectivity safely
-    if (typeof (prisma as any).$queryRaw === 'function') {
-      await (prisma as any).$queryRaw`SELECT 1`;
-    }
+    // 2. Probe database connectivity unconditionally (fail-closed)
+    await (prisma as any).$queryRaw`SELECT 1`;
 
     return NextResponse.json(
       {

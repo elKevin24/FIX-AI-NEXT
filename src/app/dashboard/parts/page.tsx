@@ -58,7 +58,7 @@ export default async function PartsPage({ searchParams }: PartsPageProps) {
         const countResult = await db.$queryRaw<any[]>`
             SELECT COUNT(*)::int as total
             FROM parts
-            WHERE "tenantId" = ${tenantId}
+            WHERE "tenantId" = ${tenantId}::uuid
               AND (
                 name % ${search} OR 
                 sku % ${search} OR
@@ -74,7 +74,7 @@ export default async function PartsPage({ searchParams }: PartsPageProps) {
         parts = await db.$queryRaw<any[]>`
             SELECT *
             FROM parts
-            WHERE "tenantId" = ${tenantId}
+            WHERE "tenantId" = ${tenantId}::uuid
               AND (
                 name % ${search} OR 
                 sku % ${search} OR
@@ -93,12 +93,12 @@ export default async function PartsPage({ searchParams }: PartsPageProps) {
         };
         if (onlyLowStock) {
             const lowStockParts = await db.$queryRaw<any[]>`
-                SELECT * FROM parts WHERE "tenantId" = ${tenantId}
+                SELECT * FROM parts WHERE "tenantId" = ${tenantId}::uuid
                 ${category ? Prisma.sql`AND category ILIKE ${'%' + category + '%'}` : Prisma.empty}
                 ${location ? Prisma.sql`AND location ILIKE ${'%' + location + '%'}` : Prisma.empty}
                 AND quantity <= "minStock" ORDER BY "updatedAt" DESC LIMIT ${pageSize} OFFSET ${offset}`;
             const countResult = await db.$queryRaw<any[]>`
-                SELECT COUNT(*)::int as total FROM parts WHERE "tenantId" = ${tenantId}
+                SELECT COUNT(*)::int as total FROM parts WHERE "tenantId" = ${tenantId}::uuid
                 ${category ? Prisma.sql`AND category ILIKE ${'%' + category + '%'}` : Prisma.empty}
                 ${location ? Prisma.sql`AND location ILIKE ${'%' + location + '%'}` : Prisma.empty}
                 AND quantity <= "minStock"`;
@@ -120,7 +120,7 @@ export default async function PartsPage({ searchParams }: PartsPageProps) {
             COUNT(*) FILTER (WHERE quantity <= "minStock")::int as "lowStockCount",
             SUM(cost * quantity)::numeric as "totalValue"
         FROM parts
-        WHERE "tenantId" = ${tenantId}
+        WHERE "tenantId" = ${tenantId}::uuid
     `;
     
     const lowStockCount = stats[0]?.lowStockCount || 0;

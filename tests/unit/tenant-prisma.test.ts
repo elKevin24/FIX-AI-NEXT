@@ -16,9 +16,10 @@ const mockPrisma = vi.hoisted(() => {
       query: ext.query,
     })),
     model,
-    Ticket: { findFirst: vi.fn() },
-    Part: { findFirst: vi.fn() },
-    SomeOtherModel: { findFirst: vi.fn() },
+    ticket: { findFirst: vi.fn(), findFirstOrThrow: vi.fn(), update: vi.fn(), create: vi.fn() },
+    part: { findFirst: vi.fn() },
+    pOSSale: { findFirst: vi.fn() },
+    someOtherModel: { findFirst: vi.fn() },
   };
 });
 
@@ -35,10 +36,13 @@ function getHandlers() {
   return {
     findMany: q.findMany as Handler,
     findFirst: q.findFirst as Handler,
+    findFirstOrThrow: q.findFirstOrThrow as Handler,
     findUnique: q.findUnique as Handler,
+    findUniqueOrThrow: q.findUniqueOrThrow as Handler,
     create: q.create as Handler,
     createMany: q.createMany as Handler,
     update: q.update as Handler,
+    upsert: q.upsert as Handler,
     updateMany: q.updateMany as Handler,
     delete: q.delete as Handler,
     deleteMany: q.deleteMany as Handler,
@@ -124,19 +128,54 @@ describe('scoping de consultas', () => {
 });
 
 describe('findUnique', () => {
-  it('convierte findUnique a findFirst con tenantId en el cliente base', async () => {
+  it('convierte findUnique a findFirst con tenantId en el delegate camelCase del cliente base', async () => {
     const h = getHandlers();
-    mockPrisma.Ticket.findFirst.mockResolvedValue({ id: 't1' });
+    mockPrisma.ticket.findFirst.mockResolvedValue({ id: 't1' });
     const result = await h.findUnique({
       model: 'Ticket',
       args: { where: { id: 't1' }, include: { customer: true } },
       query: vi.fn(),
     });
-    expect(mockPrisma.Ticket.findFirst).toHaveBeenCalledWith({
+    expect(mockPrisma.ticket.findFirst).toHaveBeenCalledWith({
       where: { id: 't1', tenantId: TENANT },
       include: { customer: true },
     });
     expect(result).toEqual({ id: 't1' });
+  });
+
+  it('normaliza acrónimos como POSSale -> pOSSale', async () => {
+    const h = getHandlers();
+    mockPrisma.pOSSale.findFirst.mockResolvedValue({ id: 's1' });
+    const result = await h.findUnique({
+      model: 'POSSale',
+      args: { where: { id: 's1' } },
+      query: vi.fn(),
+    });
+    expect(mockPrisma.pOSSale.findFirst).toHaveBeenCalledWith({
+      where: { id: 's1', tenantId: TENANT },
+    });
+    expect(result).toEqual({ id: 's1' });
+  });
+
+  it('findUniqueOrThrow inyecta tenantId en findFirstOrThrow', async () => {
+    const h = getHandlers();
+    mockPrisma.ticket.findFirstOrThrow.mockResolvedValue({ id: 't1' });
+    const result = await h.findUniqueOrThrow({
+      model: 'Ticket',
+      args: { where: { id: 't1' } },
+      query: vi.fn(),
+    });
+    expect(mockPrisma.ticket.findFirstOrThrow).toHaveBeenCalledWith({
+      where: { id: 't1', tenantId: TENANT },
+    });
+    expect(result).toEqual({ id: 't1' });
+  });
+
+  it('findFirstOrThrow inyecta tenantId', async () => {
+    const h = getHandlers();
+    const fakeQuery = vi.fn().mockResolvedValue({ id: 't1' });
+    await h.findFirstOrThrow({ model: 'Ticket', args: { where: { id: 't1' } }, query: fakeQuery });
+    expect(fakeQuery).toHaveBeenCalledWith({ where: { id: 't1', tenantId: TENANT } });
   });
 
   it('findUnique para modelos sin tenant usa el query normal', async () => {
@@ -144,7 +183,7 @@ describe('findUnique', () => {
     const fakeQuery = vi.fn().mockResolvedValue(null);
     await h.findUnique({ model: 'SomeOtherModel', args: { where: { id: 'x' } }, query: fakeQuery });
     expect(fakeQuery).toHaveBeenCalled();
-    expect(mockPrisma.SomeOtherModel.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.someOtherModel.findFirst).not.toHaveBeenCalled();
   });
 });
 
@@ -220,7 +259,7 @@ describe('createMany', () => {
 describe('update', () => {
   it('lanza P2025 si el registro no pertenece al tenant', async () => {
     const h = getHandlers();
-    mockPrisma.Ticket.findFirst.mockResolvedValue(null);
+    mockPrisma.ticket.findFirst.mockResolvedValue(null);
     const err = await h
       .update({ model: 'Ticket', args: { where: { id: 't1' }, data: {} }, query: vi.fn() })
       .catch((e: any) => e);
@@ -230,16 +269,44 @@ describe('update', () => {
 
   it('verifica propiedad y agrega updatedById', async () => {
     const h = getHandlers();
-    mockPrisma.Ticket.findFirst.mockResolvedValue({ id: 't1' });
+    mockPrisma.ticket.findFirst.mockResolvedValue({ id: 't1' });
     const fakeQuery = vi.fn().mockResolvedValue({ id: 't1' });
     await h.update({ model: 'Ticket', args: { where: { id: 't1' }, data: { title: 'N' } }, query: fakeQuery });
-    expect(mockPrisma.Ticket.findFirst).toHaveBeenCalledWith({
+    expect(mockPrisma.ticket.findFirst).toHaveBeenCalledWith({
       where: { id: 't1', tenantId: TENANT },
       select: { id: true },
     });
     expect(fakeQuery).toHaveBeenCalledWith({
       where: { id: 't1', tenantId: TENANT },
       data: { title: 'N', updatedById: USER },
+    });
+  });
+});
+
+describe('upsert', () => {
+  it('actualiza si pertenece al tenant o crea inyectando tenantId', async () => {
+    const h = getHandlers();
+    mockPrisma.ticket.findFirst.mockResolvedValueOnce({ id: 't1' });
+    mockPrisma.ticket.update.mockResolvedValueOnce({ id: 't1', title: 'Updated' });
+    await h.upsert({
+      model: 'Ticket',
+      args: { where: { id: 't1' }, update: { title: 'Updated' }, create: { title: 'New' } },
+      query: vi.fn(),
+    });
+    expect(mockPrisma.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't1', tenantId: TENANT },
+      data: { title: 'Updated', updatedById: USER },
+    });
+
+    mockPrisma.ticket.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.ticket.create.mockResolvedValueOnce({ id: 't2', title: 'New' });
+    await h.upsert({
+      model: 'Ticket',
+      args: { where: { id: 't2' }, update: { title: 'Updated' }, create: { title: 'New' } },
+      query: vi.fn(),
+    });
+    expect(mockPrisma.ticket.create).toHaveBeenCalledWith({
+      data: { title: 'New', tenantId: TENANT, createdById: USER, updatedById: USER },
     });
   });
 });
@@ -259,7 +326,7 @@ describe('updateMany', () => {
 describe('delete', () => {
   it('lanza P2025 si el registro no pertenece al tenant', async () => {
     const h = getHandlers();
-    mockPrisma.Part.findFirst.mockResolvedValue(null);
+    mockPrisma.part.findFirst.mockResolvedValue(null);
     const err = await h
       .delete({ model: 'Part', args: { where: { id: 'p1' } }, query: vi.fn() })
       .catch((e: any) => e);
@@ -269,7 +336,7 @@ describe('delete', () => {
 
   it('elimina tras verificar propiedad', async () => {
     const h = getHandlers();
-    mockPrisma.Part.findFirst.mockResolvedValue({ id: 'p1' });
+    mockPrisma.part.findFirst.mockResolvedValue({ id: 'p1' });
     const fakeQuery = vi.fn().mockResolvedValue({ id: 'p1' });
     await h.delete({ model: 'Part', args: { where: { id: 'p1' } }, query: fakeQuery });
     expect(fakeQuery).toHaveBeenCalledWith({ where: { id: 'p1', tenantId: TENANT } });

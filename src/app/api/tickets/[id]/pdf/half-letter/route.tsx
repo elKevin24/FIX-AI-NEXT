@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
@@ -21,8 +22,6 @@ export async function GET(
         const isSuperAdminUser = isSuperAdmin(session.user);
         const tenantId = session.user.tenantId;
 
-        let ticket: any;
-
         const ticketInclude = {
             customer: true,
             assignedTo: {
@@ -45,7 +44,11 @@ export async function GET(
                     part: true,
                 },
             },
-        };
+        } satisfies Prisma.TicketInclude;
+
+        type HalfLetterTicket = Prisma.TicketGetPayload<{ include: typeof ticketInclude }>;
+
+        let ticket: HalfLetterTicket | null;
 
         if (isSuperAdminUser) {
             ticket = await prisma.ticket.findUnique({

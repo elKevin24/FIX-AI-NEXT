@@ -31,7 +31,7 @@ describe('LoginPage', () => {
 
   it('has back to home link', () => {
     render(<LoginPage />);
-    expect(screen.getByText(/back to home/i)).toBeDefined();
+    expect(screen.getByText(/volver al inicio/i)).toBeDefined();
   });
 
   it('toggles password visibility on button click', () => {

@@ -9,7 +9,7 @@ interface TicketNote {
     author: {
         name: string | null;
         email: string;
-    };
+    } | null;
 }
 
 interface DeliveryReceiptData {
@@ -337,7 +337,7 @@ export const DeliveryReceiptPDF: React.FC<DeliveryReceiptData> = ({ ticket }) =>
                                 <View key={note.id} style={styles['noteItem']}>
                                     <View style={styles['noteHeader']}>
                                         <Text style={styles['noteAuthor']}>
-                                            {note.author.name || note.author.email}
+                                            {note.author ? (note.author.name || note.author.email) : 'Cliente (Portal Público)'}
                                         </Text>
                                         <Text style={styles['noteDate']}>{noteDate}</Text>
                                     </View>

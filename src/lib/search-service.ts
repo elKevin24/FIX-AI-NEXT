@@ -51,7 +51,7 @@ export async function globalSmartSearch(query: string): Promise<SearchResult[]> 
         END
       ) as score
     FROM customers
-    WHERE "tenantId" = ${tenantId}
+    WHERE "tenantId" = ${tenantId}::uuid
       AND (
         name % ${sanitizedQuery} OR 
         name ILIKE ${'%' + sanitizedQuery + '%'} OR
@@ -84,7 +84,7 @@ export async function globalSmartSearch(query: string): Promise<SearchResult[]> 
         END
       ) as score
     FROM tickets
-    WHERE "tenantId" = ${tenantId}
+    WHERE "tenantId" = ${tenantId}::uuid
     AND (
       title % ${sanitizedQuery} OR 
       title ILIKE ${'%' + sanitizedQuery + '%'} OR
@@ -115,7 +115,7 @@ export async function globalSmartSearch(query: string): Promise<SearchResult[]> 
         END
       ) as score
     FROM parts
-    WHERE "tenantId" = ${tenantId}
+    WHERE "tenantId" = ${tenantId}::uuid
       AND (
         name % ${sanitizedQuery} OR 
         name ILIKE ${'%' + sanitizedQuery + '%'} OR

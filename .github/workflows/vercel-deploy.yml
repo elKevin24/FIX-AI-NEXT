@@ -3,7 +3,7 @@ name: Vercel Deploy
 on:
   # Only trigger after CI workflow completes successfully
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["CI Pipeline"]
     types: [completed]
     branches: [master, main]
 
@@ -15,6 +15,7 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
 
     permissions:
+      contents: read
       issues: write
       pull-requests: write
 
@@ -71,6 +72,14 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
+      # Run migrations BEFORE promoting production deployment so new code never hits an unmigrated schema
+      - name: Run Prisma Migrations
+        if: steps.env.outputs.environment == 'production'
+        run: npm run neon:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL || secrets.DATABASE_URL_DIRECT }}
+          DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL || secrets.DATABASE_URL_DIRECT }}
+
       - name: Deploy to Vercel
         id: deploy
         run: |
@@ -80,14 +89,6 @@ jobs:
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      # Run migrations AFTER successful build (safer - can rollback deploy if migrations fail)
-      # Use the direct (non-pooled) connection for migrations to avoid pooler issues
-      - name: Run Prisma Migrations
-        if: steps.env.outputs.environment == 'production'
-        run: npm run neon:migrate
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
 
       - name: Find associated PR
         id: find-pr

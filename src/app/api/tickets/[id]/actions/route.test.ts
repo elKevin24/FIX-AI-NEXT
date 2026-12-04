@@ -116,15 +116,15 @@ describe('Ticket Actions API', () => {
       expect((res as any).data.error).toBe('Ticket is already assigned to another technician');
     });
 
-    it('should handle database errors and return 400', async () => {
+    it('should handle database errors safely without leaking internals', async () => {
       const ticketId = 'tick-1';
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1' });
       mockDb.$transaction.mockRejectedValue(new Error('DB connection failed'));
 
       const res = await POST(createReq({ action: 'take' }), { params: Promise.resolve({ id: ticketId }) });
 
-      expect(res.status).toBe(400);
-      expect((res as any).data.error).toBe('DB connection failed');
+      expect(res.status).toBe(500);
+      expect((res as any).data.error).toBe('Internal Server Error');
     });
   });
 });

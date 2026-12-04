@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { put, del } from '@vercel/blob';
+import { hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 
 export async function POST(
   request: NextRequest,
@@ -15,9 +17,24 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if (!hasPermission(session.user.role as UserRole, 'canEditTickets')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const resolvedParams = await params;
     const ticketId = resolvedParams.id;
-    
+
+    // Verify ticket exists and belongs to the current tenant before accepting file upload
+    const tenantDb = getTenantPrisma(session.user.tenantId, session.user.id);
+    const ticket = await tenantDb.ticket.findFirst({
+      where: { id: ticketId },
+      select: { id: true },
+    });
+
+    if (!ticket) {
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File;
 
@@ -69,26 +86,31 @@ export async function POST(
         return NextResponse.json({ error: 'Invalid file content (Magic number mismatch)' }, { status: 400 });
     }
 
-    // Upload to Vercel Blob or local fallback
+    // Upload to Vercel Blob or dev-only fallback
+    const safeFilename = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     let blobUrl = '';
     if (process.env['BLOB_READ_WRITE_TOKEN']) {
-      const blob = await put(`tickets/${session.user.tenantId}/${ticketId}/${file.name}`, file, {
+      const blob = await put(`tickets/${session.user.tenantId}/${ticketId}/${safeFilename}`, file, {
         access: 'public',
         token: process.env['BLOB_READ_WRITE_TOKEN'],
       });
       blobUrl = blob.url;
+    } else if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'File storage service is not configured' },
+        { status: 503 }
+      );
     } else {
-      // In-memory data URL mock when Vercel Blob is not configured
+      // Dev/test fallback when Vercel Blob is not configured
       const base64 = Buffer.from(buffer).toString('base64');
       blobUrl = `data:${file.type};base64,${base64}`;
     }
 
     // Save to DB
-    const tenantDb = getTenantPrisma(session.user.tenantId, session.user.id);
     const attachment = await tenantDb.ticketAttachment.create({
       data: {
         ticketId,
-        filename: file.name,
+        filename: safeFilename,
         originalName: file.name,
         mimeType: file.type,
         size: file.size,
@@ -120,28 +142,28 @@ export async function DELETE(
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        if (!hasPermission(session.user.role as UserRole, 'canEditTickets')) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+
+        const { id: ticketId } = await params;
         const { attachmentId } = await request.json();
-        if (!attachmentId) {
+        if (!attachmentId || typeof attachmentId !== 'string') {
             return NextResponse.json({ error: 'Attachment ID required' }, { status: 400 });
         }
 
         const tenantDb = getTenantPrisma(session.user.tenantId, session.user.id);
         
-        // Verify ownership/tenant
+        // Verify ownership/tenant and ticket binding
         const attachment = await tenantDb.ticketAttachment.findUnique({
             where: { id: attachmentId },
             include: { ticket: true }
         });
 
-        if (!attachment) {
+        if (!attachment || attachment.ticketId !== ticketId) {
             return NextResponse.json({ error: 'Attachment not found' }, { status: 404 });
         }
 
-        // Security check: ensure attachment belongs to a ticket in the tenant
-        // (getTenantPrisma implicitly handles this if we query correctly, but findUnique might bypass if not careful with some prisma versions/setups, 
-        // though our lib usually uses middleware/extensions. Explicit check is safer).
-        // Since we are using getTenantPrisma, it SHOULD throw or return null if not in tenant, depending on implementation.
-        // But to be sure:
         if (attachment.ticket.tenantId !== session.user.tenantId) {
              return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }

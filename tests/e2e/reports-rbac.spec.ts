@@ -4,8 +4,8 @@ test.describe('Reports RBAC Flow', () => {
   test('ADMIN should be able to access reports', async ({ page }) => {
     // Login as admin
     await page.goto('/login');
-    await page.fill('input[name="email"]', 'admin@electrofix.com');
-    await page.fill('input[name="password"]', 'Admin@2024!');
+    await page.fill('input[name="email"]', process.env['E2E_ADMIN_EMAIL'] || 'admin@electrofix.com');
+    await page.fill('input[name="password"]', process.env['E2E_ADMIN_PASSWORD'] || 'DevAdmin#2026!');
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 
@@ -20,8 +20,8 @@ test.describe('Reports RBAC Flow', () => {
   test('TECHNICIAN should be denied access to reports', async ({ page }) => {
     // Login as technician
     await page.goto('/login');
-    await page.fill('input[name="email"]', 'miguel@electrofix.com');
-    await page.fill('input[name="password"]', 'Password123!');
+    await page.fill('input[name="email"]', process.env['E2E_TECH_EMAIL'] || 'miguel@electrofix.com');
+    await page.fill('input[name="password"]', process.env['E2E_TECH_PASSWORD'] || 'DevSeed#2026!');
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 

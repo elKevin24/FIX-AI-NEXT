@@ -1,6 +1,6 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { TicketStatus, UserRole } from '@prisma/client';
+import { Prisma, TicketStatus, UserRole } from '@prisma/client';
 import {
   requireTicketActionPermission,
   TicketAction,
@@ -15,6 +15,7 @@ import {
   TicketNotificationData,
 } from '@/lib/ticket-notifications';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface ExecuteTicketActionParams {
   readonly ticketId: string;
@@ -28,56 +29,76 @@ export interface ExecuteTicketActionParams {
   readonly cancellationReason?: string;
 }
 
+type TenantDb = ReturnType<typeof getTenantPrisma>;
+type TransactionClient = Parameters<Parameters<TenantDb['$transaction']>[0]>[0];
+export type TicketWithRelations = Prisma.TicketGetPayload<{
+  include: {
+    customer: true;
+    assignedTo: { select: typeof SAFE_USER_SELECT };
+  };
+}>;
+
 export interface ExecuteTicketActionResult {
   readonly success: boolean;
   readonly message: string;
-  readonly ticket: any;
+  readonly ticket: TicketWithRelations;
 }
 
 export interface ExecuteTicketActionDependencies {
-  readonly db?: any;
+  readonly db?: TenantDb;
   readonly statusNotifier?: typeof notifyTicketStatusChange;
   readonly techNotifier?: typeof notifyTechnicianAssigned;
 }
 
 interface ActionContext {
-  readonly ticket: any;
+  readonly ticket: TicketWithRelations;
   readonly params: ExecuteTicketActionParams;
 }
 
-type ActionStrategy = (tx: any, ctx: ActionContext) => Promise<any>;
+type ActionStrategy = (tx: TransactionClient, ctx: ActionContext) => Promise<TicketWithRelations>;
 
 /**
  * Validates technician availability and workload limits atomically within a transaction.
  */
 async function verifyTechnicianCapacity(
-  tx: any,
+  tx: TransactionClient,
   technicianId: string,
   tenantId: string
 ): Promise<void> {
-  const findTechnician = tx.user?.findUnique
-    ? tx.user.findUnique.bind(tx.user)
-    : tx.user.findFirst.bind(tx.user);
-
-  const technician = await findTechnician({
-    where: {
-      id: technicianId,
-      ...(tx.user?.findUnique ? {} : { tenantId }),
-    },
-    include: {
-      _count: {
-        select: {
-          assignedTickets: {
-            where: {
-              status: {
-                in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
+  const hasFindUnique = typeof tx.user?.findUnique === 'function';
+  const technician = hasFindUnique
+    ? await tx.user.findUnique({
+        where: { id: technicianId },
+        include: {
+          _count: {
+            select: {
+              assignedTickets: {
+                where: {
+                  status: {
+                    in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
+                  },
+                },
               },
             },
           },
         },
-      },
-    },
-  });
+      })
+    : await tx.user.findFirst({
+        where: { id: technicianId, tenantId },
+        include: {
+          _count: {
+            select: {
+              assignedTickets: {
+                where: {
+                  status: {
+                    in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
 
   if (!technician) {
     throw new ValidationError('Technician not found', 'assignedToId');
@@ -102,14 +123,14 @@ async function verifyTechnicianCapacity(
  * Helper to update ticket and optionally create a ticket note within the transaction.
  */
 async function transitionTicket(
-  tx: any,
+  tx: TransactionClient,
   ticketId: string,
   status: TicketStatus,
   userId: string,
   note?: string,
   isInternal: boolean = true,
-  extraData: Record<string, any> = {}
-) {
+  extraData: Prisma.TicketUncheckedUpdateInput = {}
+): Promise<TicketWithRelations> {
   const updated = await tx.ticket.update({
     where: { id: ticketId },
     data: {
@@ -119,7 +140,7 @@ async function transitionTicket(
     },
     include: {
       customer: true,
-      assignedTo: true,
+      assignedTo: { select: SAFE_USER_SELECT },
     },
   });
 
@@ -265,20 +286,10 @@ const ACTION_STRATEGIES: Record<TicketAction, ActionStrategy> = {
       );
     }
 
-    // Atomic restoration of parts back to inventory
-    const partsUsed = await tx.partUsage.findMany({
+    // Atomic restoration of approved parts back to inventory via sync_part_inventory_trigger
+    await tx.partUsage.deleteMany({
       where: { ticketId: ticket.id },
-      select: { partId: true, quantity: true },
     });
-
-    for (const usage of partsUsed) {
-      await tx.part.update({
-        where: { id: usage.partId },
-        data: {
-          quantity: { increment: usage.quantity },
-        },
-      });
-    }
 
     return transitionTicket(
       tx,
@@ -339,7 +350,7 @@ export class ExecuteTicketActionUseCase {
       where: { id: ticketId },
       include: {
         customer: true,
-        assignedTo: true,
+        assignedTo: { select: SAFE_USER_SELECT },
       },
     });
 
@@ -362,7 +373,7 @@ export class ExecuteTicketActionUseCase {
       throw new ValidationError(`Acción no reconocida: ${action}`, 'action');
     }
 
-    const updatedTicket = await db.$transaction(async (tx: any) => {
+    const updatedTicket = await db.$transaction(async (tx) => {
       return await strategy(tx, { ticket, params });
     });
 

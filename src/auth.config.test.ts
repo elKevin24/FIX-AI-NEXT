@@ -10,7 +10,7 @@ describe('auth.config', () => {
     expect(authConfig.cookies?.sessionToken?.options).toEqual(
       expect.objectContaining({
         httpOnly: true,
-        sameSite: 'strict',
+        sameSite: 'lax',
         path: '/',
       })
     );

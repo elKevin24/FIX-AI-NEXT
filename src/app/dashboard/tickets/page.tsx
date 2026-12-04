@@ -3,8 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { auth } from '@/auth';
 import { Suspense } from 'react';
-import { Prisma } from '@prisma/client';
+import { Prisma, TicketPriority, TicketStatus } from '@prisma/client';
 import { isSuperAdmin } from '@/lib/authz';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 import TicketSearchFilters from './TicketSearchFilters';
 import { Button } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
@@ -44,7 +45,11 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
     }
 
     const params = await searchParams;
-    const { search, status, priority, assignedTo, dateFrom, dateTo, deviceType, page } = params;
+    const { search, status: rawStatus, priority: rawPriority, assignedTo, dateFrom, dateTo, deviceType, page } = params;
+    const validStatuses = new Set<string>(Object.values(TicketStatus));
+    const validPriorities = new Set<string>(Object.values(TicketPriority));
+    const status = rawStatus && validStatuses.has(rawStatus) ? (rawStatus as TicketStatus) : undefined;
+    const priority = rawPriority && validPriorities.has(rawPriority) ? (rawPriority as TicketPriority) : undefined;
     const startDate = dateFrom ? new Date(`${dateFrom}T00:00:00`) : undefined;
     const endDate = dateTo ? new Date(`${dateTo}T23:59:59.999`) : undefined;
     
@@ -80,7 +85,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
             LEFT JOIN customers c ON t."customerId" = c.id
             LEFT JOIN users u ON t."assignedToId" = u.id
             WHERE 1=1
-              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}`}
+              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
               ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
               ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
               ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
@@ -107,7 +112,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
             LEFT JOIN customers c ON t."customerId" = c.id
             LEFT JOIN users u ON t."assignedToId" = u.id
             WHERE 1=1
-              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}`}
+              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
               ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
               ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
               ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
@@ -141,7 +146,11 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
              totalItems = await prisma.ticket.count({ where });
              tickets = await prisma.ticket.findMany({
                 where,
-                include: { customer: true, assignedTo: true, tenant: true },
+                include: {
+                    customer: true,
+                    assignedTo: { select: SAFE_USER_SELECT },
+                    tenant: { select: { id: true, name: true, slug: true } },
+                },
                 orderBy: { updatedAt: 'desc' },
                 take: pageSize,
                 skip: offset,
@@ -151,7 +160,11 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
              totalItems = await tenantPrisma.ticket.count({ where });
              tickets = await tenantPrisma.ticket.findMany({
                 where,
-                include: { customer: true, assignedTo: true, tenant: true },
+                include: {
+                    customer: true,
+                    assignedTo: { select: SAFE_USER_SELECT },
+                    tenant: { select: { id: true, name: true, slug: true } },
+                },
                 orderBy: { updatedAt: 'desc' },
                 take: pageSize,
                 skip: offset,

@@ -88,17 +88,12 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
         expect(result.success).toBe(true);
         expect(result.newStatus).toBe('IN_PROGRESS');
 
-        // Verify part usage updated
+        // Verify part usage updated (DB trigger handles atomic decrement without double decrement)
         expect(mockTx.partUsage.update).toHaveBeenCalledWith(expect.objectContaining({
             where: { id: 'usage-1' },
             data: expect.objectContaining({ approved: true }),
         }));
-
-        // Verify atomic inventory decrement
-        expect(mockTx.part.update).toHaveBeenCalledWith({
-            where: { id: 'part-10' },
-            data: { quantity: { decrement: 2 } },
-        });
+        expect(mockTx.part.update).not.toHaveBeenCalled();
 
         // Verify ticket status moved to IN_PROGRESS
         expect(mockTx.ticket.update).toHaveBeenCalledWith({
@@ -163,5 +158,43 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
                 content: expect.stringContaining('Muy costoso'),
             }),
         }));
+    });
+
+    it('rechaza si el token de autorización no coincide con publicAccessToken', async () => {
+        mockGlobalDb.ticket.findFirst.mockResolvedValueOnce({
+            ...mockPublicTicket,
+            publicAccessToken: '11111111-1111-4111-8111-111111111111',
+            status: 'WAITING_APPROVAL',
+        });
+
+        await expect(
+            PublicCustomerApprovalUseCase.execute(
+                {
+                    ticketId: '22222222-2222-4222-8222-222222222222',
+                    action: 'APPROVE',
+                    approvalToken: 'wrong-token',
+                },
+                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+            )
+        ).rejects.toThrow('Token de autorización inválido');
+    });
+
+    it('rechaza si el ticket no está en estado WAITING_APPROVAL', async () => {
+        mockGlobalDb.ticket.findFirst.mockResolvedValueOnce({
+            ...mockPublicTicket,
+            publicAccessToken: '11111111-1111-4111-8111-111111111111',
+            status: 'CLOSED',
+        });
+
+        await expect(
+            PublicCustomerApprovalUseCase.execute(
+                {
+                    ticketId: '11111111-1111-4111-8111-111111111111',
+                    action: 'APPROVE',
+                    approvalToken: '11111111-1111-4111-8111-111111111111',
+                },
+                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+            )
+        ).rejects.toThrow('Este ticket no tiene un presupuesto pendiente de aprobación');
     });
 });

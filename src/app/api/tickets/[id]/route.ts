@@ -8,6 +8,7 @@ import { UpdateTicketStatusUseCase } from '@/use-cases/tickets/UpdateTicketStatu
 import { UpdateTicketUseCase } from '@/use-cases/tickets/UpdateTicketUseCase';
 import { DeleteTicketUseCase } from '@/use-cases/tickets/DeleteTicketUseCase';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 /**
  * Get a single ticket by ID with tenant isolation
@@ -33,7 +34,7 @@ export async function GET(
             },
             include: {
                 customer: true,
-                assignedTo: true,
+                assignedTo: { select: SAFE_USER_SELECT },
                 partsUsed: {
                     include: {
                         part: true,
@@ -124,7 +125,7 @@ export async function PATCH(
         const db = getTenantPrisma(session.user.tenantId, session.user.id);
         const ticket = await db.ticket.findUnique({
             where: { id },
-            include: { customer: true, assignedTo: true },
+            include: { customer: true, assignedTo: { select: SAFE_USER_SELECT } },
         });
 
         if (!ticket) {

@@ -53,7 +53,7 @@ export async function generateInvoiceFromTicket(rawData: InvoiceData) {
 
   const validatedFields = GenerateInvoiceSchema.safeParse(rawData);
   if (!validatedFields.success) {
-    throw new Error(`Datos inválidos: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const defaultTaxRate = await getTaxRate();
@@ -105,7 +105,7 @@ export async function registerPayment(rawData: PaymentData) {
 
   const validatedFields = RegisterPaymentSchema.safeParse(rawData);
   if (!validatedFields.success) {
-    throw new Error(`Datos inválidos: ${validatedFields.error.errors[0]?.message ?? 'Datos inválidos'}`);
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
 
   const result = await RegisterInvoicePaymentUseCase.execute(

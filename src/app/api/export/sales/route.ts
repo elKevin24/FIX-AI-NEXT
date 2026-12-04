@@ -3,13 +3,14 @@ import { NextRequest } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { hasPermission, UserRole } from '@/lib/auth-utils';
+import { formatCsvCell, iteratorToStream } from '@/lib/export-utils';
 
 async function* makeSalesIterator(
   tenantId: string,
   userId: string,
   startDate?: string,
   endDate?: string
-) {
+): AsyncGenerator<string> {
   const db = getTenantPrisma(tenantId, userId);
   const BATCH_SIZE = 1000;
   let cursorId: string | undefined = undefined;
@@ -17,14 +18,23 @@ async function* makeSalesIterator(
   yield 'ID Venta,Número de Ticket,Cliente,Método de Pago,Subtotal,Descuento,Total,Fecha\n';
 
   while (true) {
-    const batch: any[] = await db.pOSSale.findMany({
+    const batch: Array<{
+      id: string;
+      saleNumber: string;
+      customerName: string;
+      subtotal: unknown;
+      discountAmount: unknown;
+      total: unknown;
+      createdAt: Date;
+      payments: Array<{ method: string }>;
+    }> = await db.pOSSale.findMany({
       take: BATCH_SIZE,
       skip: cursorId ? 1 : 0,
       cursor: cursorId ? { id: cursorId } : undefined,
       orderBy: { id: 'asc' },
       where: {
         ...(startDate && { createdAt: { gte: new Date(startDate) } }),
-        ...(endDate && { createdAt: { lte: new Date(endDate + 'T23:59:59.999Z') } }),
+        ...(endDate && { createdAt: { lte: new Date(`${endDate}T23:59:59.999Z`) } }),
       },
       select: {
         id: true,
@@ -45,32 +55,28 @@ async function* makeSalesIterator(
 
     let chunk = '';
     for (const sale of batch) {
-      const cleanCustomer = (sale.customerName || 'Consumidor Final').replace(/"/g, '""').replace(/\n/g, ' ');
       const paymentMethod = sale.payments?.[0]?.method || 'N/A';
       const subtotal = Number(sale.subtotal);
       const discount = Number(sale.discountAmount);
       const total = Number(sale.total);
       const fecha = sale.createdAt.toISOString().split('T')[0];
 
-      chunk += `"${sale.id}","${sale.saleNumber || ''}","${cleanCustomer}","${paymentMethod}",${subtotal.toFixed(2)},${discount.toFixed(2)},${total.toFixed(2)},"${fecha}"\n`;
+      chunk += `${[
+        formatCsvCell(sale.id),
+        formatCsvCell(sale.saleNumber || ''),
+        formatCsvCell(sale.customerName || 'Consumidor Final'),
+        formatCsvCell(paymentMethod),
+        subtotal.toFixed(2),
+        discount.toFixed(2),
+        total.toFixed(2),
+        formatCsvCell(fecha),
+      ].join(',')}\n`;
     }
 
     yield chunk;
-    cursorId = batch[batch.length - 1].id;
+    cursorId = batch[batch.length - 1]?.id;
+    if (!cursorId) break;
   }
-}
-
-function iteratorToStream(iterator: any) {
-  return new ReadableStream({
-    async pull(controller) {
-      const { value, done } = await iterator.next();
-      if (done) {
-        controller.close();
-      } else {
-        controller.enqueue(new TextEncoder().encode(value));
-      }
-    },
-  });
 }
 
 export async function GET(req: NextRequest) {
@@ -84,14 +90,22 @@ export async function GET(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get('startDate') || undefined;
-  const endDate = searchParams.get('endDate') || undefined;
+  const startDateRaw = searchParams.get('startDate');
+  const endDateRaw = searchParams.get('endDate');
+  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+  if ((startDateRaw && !isoDateRegex.test(startDateRaw)) || (endDateRaw && !isoDateRegex.test(endDateRaw))) {
+    return new Response(JSON.stringify({ error: 'Formato de fecha inválido (YYYY-MM-DD)' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
   const iterator = makeSalesIterator(
     session.user.tenantId,
     session.user.id,
-    startDate,
-    endDate
+    startDateRaw || undefined,
+    endDateRaw || undefined
   );
   const stream = iteratorToStream(iterator);
   const fecha = new Date().toISOString().split('T')[0];
@@ -101,6 +115,7 @@ export async function GET(req: NextRequest) {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="ventas-${fecha}.csv"`,
       'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

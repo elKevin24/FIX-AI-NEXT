@@ -14,6 +14,7 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/Button';
 import styles from './page.module.css';
+import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 interface Props {
     params: Promise<{ id: string }>;
@@ -35,8 +36,8 @@ export default async function Ticket80mmPage({ params }: Props) {
         where: { id },
         include: {
             customer: true,
-            tenant: true,
-            assignedTo: true,
+            tenant: { select: { id: true, name: true } },
+            assignedTo: { select: SAFE_USER_SELECT },
             partsUsed: {
                 include: { part: true },
             },

@@ -2,8 +2,9 @@ import 'server-only';
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { CreateTicketInput } from "@/lib/schemas";
 import { CustomerResolver, CustomerInfo } from "./create-ticket/CustomerResolver";
-import { notifyTicketCreated } from "@/lib/ticket-notifications";
+import { notifyTicketCreated, type TicketNotificationData } from "@/lib/ticket-notifications";
 import { Prisma } from "@prisma/client";
+import { SAFE_USER_SELECT } from "@/lib/prisma-selects";
 
 export interface CreateBatchTicketsParams {
     ticketsData: CreateTicketInput[];
@@ -12,16 +13,18 @@ export interface CreateBatchTicketsParams {
     userId: string;
 }
 
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
+
 export interface CreateBatchTicketsDependencies {
     customerResolver?: { resolve(customerInfo: CustomerInfo): Promise<{ id: string; name: string; email?: string | null }> };
-    db?: any;
-    notifier?: (ticket: any) => Promise<void>;
+    db?: TenantDb;
+    notifier?: (ticket: TicketNotificationData) => Promise<void>;
 }
 
 export class CreateBatchTicketsUseCase {
     private readonly customerResolver: { resolve(customerInfo: CustomerInfo): Promise<{ id: string; name: string; email?: string | null }> };
-    private readonly db: any;
-    private readonly notifier: (ticket: any) => Promise<void>;
+    private readonly db: TenantDb;
+    private readonly notifier: (ticket: TicketNotificationData) => Promise<void>;
 
     constructor(
         private readonly tenantId: string,
@@ -80,18 +83,18 @@ export class CreateBatchTicketsUseCase {
     }
 
     private async sendBatchNotifications(
-        db: any,
+        db: TenantDb,
         ticketIds: string[],
     ): Promise<void> {
         try {
             const tickets = await db.ticket.findMany({
                 where: { id: { in: ticketIds } },
-                include: { customer: true, assignedTo: true },
+                include: { customer: true, assignedTo: { select: SAFE_USER_SELECT } },
             });
 
             for (const ticket of tickets) {
                 try {
-                    await notifyTicketCreated({
+                    await this.notifier({
                         id: ticket.id,
                         ticketNumber: ticket.ticketNumber,
                         title: ticket.title,

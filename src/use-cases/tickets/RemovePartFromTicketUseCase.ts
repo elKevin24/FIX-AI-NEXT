@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 
@@ -14,7 +15,7 @@ export class RemovePartFromTicketUseCase {
         const tenantDb = getTenantPrisma(tenantId, userId);
         const superAdmin = isSuperAdmin({ id: userId, email });
 
-        await tenantDb.$transaction(async (tx: any) => {
+        await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
             const usage = await tx.partUsage.findUnique({
                 where: { id: usageId },
                 include: {

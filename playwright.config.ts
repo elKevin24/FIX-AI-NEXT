@@ -49,11 +49,11 @@ export default defineConfig({
     },
   ],
 
-  /* Run your local dev server before starting the tests */
+  /* Run local dev server locally, or production server in CI */
   webServer: {
-    command: 'npm run dev',
+    command: process.env['CI'] ? 'npm run start' : 'npm run dev',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env['CI'],
     timeout: 120 * 1000,
     stdout: 'pipe',
     stderr: 'pipe',

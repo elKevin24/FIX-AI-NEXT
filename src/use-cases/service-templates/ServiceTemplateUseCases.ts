@@ -1,5 +1,5 @@
 import 'server-only';
-import type { TenantPrismaClient } from './types';
+import type { ServiceTemplateFormData, TenantPrismaClient } from './types';
 import { serializeTemplate } from './template-serialization';
 
 export class GetServiceTemplatesUseCase {
@@ -82,7 +82,7 @@ export class GetServiceTemplateByIdUseCase {
 
 export class CreateServiceTemplateUseCase {
   static async execute(
-    data: any,
+    data: ServiceTemplateFormData,
     tenantId: string,
     userId: string,
     db: TenantPrismaClient
@@ -102,7 +102,7 @@ export class CreateServiceTemplateUseCase {
 export class UpdateServiceTemplateUseCase {
   static async execute(
     id: string,
-    data: any,
+    data: Partial<ServiceTemplateFormData>,
     tenantId: string,
     userId: string,
     db: TenantPrismaClient
