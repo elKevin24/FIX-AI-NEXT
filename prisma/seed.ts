@@ -31,14 +31,41 @@ console.log('[SEED] Prisma Client instantiated.');
 async function main() {
     console.log('[SEED] main() started.');
 
-    // Limpiar datos existentes
+    // Limpiar datos existentes (orden leaf -> root para respetar FKs)
     console.log('[SEED] Cleaning existing data...');
+    await prisma.creditNoteItem.deleteMany();
+    await prisma.creditNote.deleteMany();
+    await prisma.pOSSalePayment.deleteMany();
+    await prisma.pOSSaleItem.deleteMany();
+    await prisma.pOSSale.deleteMany();
+    await prisma.pOSQuotationItem.deleteMany();
+    await prisma.pOSQuotation.deleteMany();
+    await prisma.pOSSaleSequence.deleteMany();
+    await prisma.cashTransaction.deleteMany();
+    await prisma.cashRegister.deleteMany();
+    await prisma.invoiceHistory.deleteMany();
+    await prisma.payment.deleteMany();
+    await prisma.invoice.deleteMany();
+    await prisma.purchaseItem.deleteMany();
+    await prisma.purchaseOrder.deleteMany();
+    await prisma.ticketAttachment.deleteMany();
+    await prisma.ticketNote.deleteMany();
+    await prisma.ticketService.deleteMany();
     await prisma.partUsage.deleteMany();
+    await prisma.templateDefaultPart.deleteMany();
     await prisma.ticket.deleteMany();
+    await prisma.ticketSequence.deleteMany();
     await prisma.customer.deleteMany();
     await prisma.part.deleteMany();
     await prisma.serviceTemplate.deleteMany();
+    await prisma.technicianSpecialization.deleteMany();
+    await prisma.technicianUnavailability.deleteMany();
+    await prisma.notification.deleteMany();
+    await prisma.sessionLog.deleteMany();
+    await prisma.userPresence.deleteMany();
+    await prisma.passwordResetToken.deleteMany();
     await prisma.auditLog.deleteMany();
+    await prisma.tenantSettings.deleteMany();
     await prisma.user.deleteMany();
     await prisma.tenant.deleteMany();
     console.log('[SEED] Data cleaned.');
