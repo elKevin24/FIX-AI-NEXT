@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 
-export type TenantDb = ReturnType<typeof getTenantPrisma>;
+type TenantDb = ReturnType<typeof getTenantPrisma>;
 
 const PUBLIC_TICKET_INCLUDE = {
     partsUsed: {

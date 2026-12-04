@@ -125,6 +125,7 @@ export class CreateTicketUseCase {
                     module: 'TICKETS',
                     details: JSON.stringify({ id: newTicket.id, title: newTicket.title }),
                     userId: this.userId,
+                    tenantId: this.tenantId,
                     entityType: 'Ticket',
                     entityId: newTicket.id,
                 }

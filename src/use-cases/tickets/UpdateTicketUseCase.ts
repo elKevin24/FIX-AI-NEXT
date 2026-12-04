@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma, TicketPriority } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { notifyTicketStatusChange, notifyTechnicianAssigned } from '@/lib/ticket-notifications';
 import { UpdateTicketInput } from '@/lib/schemas';
@@ -50,7 +50,7 @@ export class UpdateTicketUseCase {
         if (title) updateData.title = title;
         if (description) updateData.description = description;
         if (status) updateData.status = status;
-        if (priority !== undefined) updateData.priority = priority;
+        if (priority) updateData.priority = priority as TicketPriority;
         if (assignedToId !== undefined) updateData.assignedToId = assignedToId;
         
         const isTerminal = status === 'CANCELLED' || status === 'DELETED';
@@ -94,6 +94,7 @@ export class UpdateTicketUseCase {
                         assignedToId,
                     }),
                     userId,
+                    tenantId: existingTicket.tenantId,
                     entityType: 'Ticket',
                     entityId: existingTicket.id,
                 }

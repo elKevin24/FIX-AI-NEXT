@@ -16,7 +16,7 @@ export interface UpdateTicketStatusParams {
     userId: string;
 }
 
-export type TenantDb = ReturnType<typeof getTenantPrisma>;
+type TenantDb = ReturnType<typeof getTenantPrisma>;
 
 export interface UpdateTicketStatusDependencies {
     db?: TenantDb;

@@ -3,7 +3,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { createNotification } from '@/lib/notifications';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import { NotFoundError, ValidationError } from '@/lib/errors';
-import { UpdateTicketStatusUseCase } from './UpdateTicketStatusUseCase';
+import { UpdateTicketStatusUseCase, type UpdateTicketStatusDependencies } from './UpdateTicketStatusUseCase';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 vi.mock('@/lib/tenant-prisma');
@@ -188,7 +188,7 @@ describe('UpdateTicketStatusUseCase', () => {
     const result = await UpdateTicketStatusUseCase.execute(
       { ...BASE_PARAMS, status: 'IN_PROGRESS' as any },
       {
-        db: customDb,
+        db: customDb as unknown as UpdateTicketStatusDependencies['db'],
         statusNotifier: customStatusNotifier as any,
         techNotifier: customTechNotifier as any,
       }

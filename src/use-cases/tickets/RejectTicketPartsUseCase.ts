@@ -73,6 +73,7 @@ export class RejectTicketPartsUseCase {
                         })),
                     }),
                     userId,
+                    tenantId: ticket.tenantId,
                     entityType: 'Ticket',
                     entityId: ticketId,
                 }

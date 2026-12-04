@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { CreateTicketUseCase } from './CreateTicketUseCase';
+import { CreateTicketUseCase, type CreateTicketDependencies } from './CreateTicketUseCase';
 import { CreateTicketInput } from '@/lib/schemas';
 
 describe('CreateTicketUseCase (Dependency Injection & SOLID DIP)', () => {
@@ -72,7 +72,7 @@ describe('CreateTicketUseCase (Dependency Injection & SOLID DIP)', () => {
         const useCase = new CreateTicketUseCase('tenant-abc', 'user-101', {
             customerResolver: mockCustomerResolver,
             notificationDispatcher: mockNotificationDispatcher,
-            db: mockDb,
+            db: mockDb as unknown as CreateTicketDependencies['db'],
         });
 
         const result = await useCase.execute({
@@ -147,7 +147,7 @@ describe('CreateTicketUseCase (Dependency Injection & SOLID DIP)', () => {
             {
                 customerResolver: mockCustomerResolver,
                 notificationDispatcher: mockNotificationDispatcher,
-                db: mockDb,
+                db: mockDb as unknown as CreateTicketDependencies['db'],
             }
         );
 

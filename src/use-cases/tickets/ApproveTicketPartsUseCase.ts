@@ -75,6 +75,7 @@ export class ApproveTicketPartsUseCase {
                         })),
                     }),
                     userId,
+                    tenantId: ticket.tenantId,
                     entityType: 'Ticket',
                     entityId: ticketId,
                 }

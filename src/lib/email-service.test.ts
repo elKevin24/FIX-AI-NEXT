@@ -47,7 +47,7 @@ describe('email-service provider resolution', () => {
     delete process.env['SMTP_HOST'];
     delete process.env['SMTP_USER'];
     delete process.env['EMAIL_PROVIDER'];
-    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    (process.env as Record<string, string | undefined>)['NODE_ENV'] = 'production';
 
     const { sendEmail: prodSend } = await import('@/lib/email-service');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

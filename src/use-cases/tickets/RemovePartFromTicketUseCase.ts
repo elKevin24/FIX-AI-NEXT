@@ -42,6 +42,7 @@ export class RemovePartFromTicketUseCase {
                     module: 'TICKETS',
                     details: JSON.stringify({ usageId, partId: usage.partId, quantity: usage.quantity, type: 'PART_REMOVED' }),
                     userId,
+                    tenantId: usage.ticket.tenantId,
                     entityType: 'Ticket',
                     entityId: usage.ticketId,
                 }

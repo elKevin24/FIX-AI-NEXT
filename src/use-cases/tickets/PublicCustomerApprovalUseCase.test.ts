@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { PublicCustomerApprovalUseCase } from './PublicCustomerApprovalUseCase';
+import {
+    PublicCustomerApprovalUseCase,
+    type PublicCustomerApprovalDependencies,
+} from './PublicCustomerApprovalUseCase';
 
 describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)', () => {
     const mockPublicTicket = {
@@ -66,7 +69,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
         await expect(
             PublicCustomerApprovalUseCase.execute(
                 { ticketId: 'inexistente', action: 'APPROVE' },
-                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+                { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
             )
         ).rejects.toThrow('Ticket no encontrado');
     });
@@ -82,7 +85,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
 
         const result = await PublicCustomerApprovalUseCase.execute(
             { ticketId: 'TK-PUB-01', action: 'APPROVE' },
-            { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+            { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
         );
 
         expect(result.success).toBe(true);
@@ -122,7 +125,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
         await expect(
             PublicCustomerApprovalUseCase.execute(
                 { ticketId: 'TK-PUB-01', action: 'APPROVE' },
-                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+                { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
             )
         ).rejects.toThrow('Stock insuficiente para el repuesto: Batería 5000mAh');
     });
@@ -132,7 +135,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
 
         const result = await PublicCustomerApprovalUseCase.execute(
             { ticketId: 'TK-PUB-01', action: 'REJECT', rejectionReason: 'Muy costoso' },
-            { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+            { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
         );
 
         expect(result.success).toBe(true);
@@ -174,7 +177,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
                     action: 'APPROVE',
                     approvalToken: 'wrong-token',
                 },
-                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+                { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
             )
         ).rejects.toThrow('Token de autorización inválido');
     });
@@ -193,7 +196,7 @@ describe('PublicCustomerApprovalUseCase (Dependency Injection & SOLID SRP/DIP)',
                     action: 'APPROVE',
                     approvalToken: '11111111-1111-4111-8111-111111111111',
                 },
-                { globalDb: mockGlobalDb, tenantDbProvider: mockTenantDbProvider }
+                { globalDb: mockGlobalDb as unknown as PublicCustomerApprovalDependencies['globalDb'], tenantDbProvider: mockTenantDbProvider }
             )
         ).rejects.toThrow('Este ticket no tiene un presupuesto pendiente de aprobación');
     });

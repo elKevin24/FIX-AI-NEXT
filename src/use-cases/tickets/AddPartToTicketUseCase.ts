@@ -60,6 +60,7 @@ export class AddPartToTicketUseCase {
                     module: 'TICKETS',
                     details: JSON.stringify({ ticketId, partId, quantity, type: 'PART_ADDED', approved: false, priceAtProposal: Number(part.price) }),
                     userId,
+                    tenantId: ticket.tenantId,
                     entityType: 'Ticket',
                     entityId: ticketId,
                 }

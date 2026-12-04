@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { CreateBatchTicketsUseCase } from './CreateBatchTicketsUseCase';
+import { CreateBatchTicketsUseCase, type CreateBatchTicketsDependencies } from './CreateBatchTicketsUseCase';
 import { CreateTicketInput } from '@/lib/schemas';
 
 describe('CreateBatchTicketsUseCase (Dependency Injection & SOLID DIP)', () => {
@@ -59,7 +59,7 @@ describe('CreateBatchTicketsUseCase (Dependency Injection & SOLID DIP)', () => {
             },
             {
                 customerResolver: mockCustomerResolver,
-                db: mockDb,
+                db: mockDb as unknown as CreateBatchTicketsDependencies['db'],
                 notifier: mockNotifier,
             }
         );
