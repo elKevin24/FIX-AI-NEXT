@@ -4,7 +4,7 @@ import styles from './offline.module.css';
 
 export default function OfflinePage() {
     return (
-        <main className={styles['container']}>
+        <main id="main-content" tabIndex={-1} className={styles['container']}>
             <div className={styles['card']}>
                 <div
                     aria-hidden="true"

@@ -4,6 +4,7 @@
    ======================================== */
 
 :root {
+  color-scheme: light dark;
   /* ========== COLOR PALETTE ========== */
   /* Optimized for WCAG AA/AAA Contrast */
 
@@ -103,23 +104,23 @@
   --color-gray-800: hsl(210, 25%, 15%);
   --color-gray-900: hsl(210, 30%, 10%);
 
-  /* Background & Surface */
-  --color-bg-primary: var(--color-gray-50);
-  --color-bg-secondary: var(--color-gray-100);
-  --color-surface: hsl(0, 0%, 100%);
-  --color-surface-hover: var(--color-gray-50);
-  --color-surface-active: var(--color-gray-100);
+  /* Background & Surface (adaptables automáticamente en modo auto con light-dark()) */
+  --color-bg-primary: light-dark(var(--color-gray-50), hsl(210, 30%, 8%));
+  --color-bg-secondary: light-dark(var(--color-gray-100), hsl(210, 25%, 12%));
+  --color-surface: light-dark(hsl(0, 0%, 100%), hsl(210, 20%, 15%));
+  --color-surface-hover: light-dark(var(--color-gray-50), hsl(210, 20%, 18%));
+  --color-surface-active: light-dark(var(--color-gray-100), hsl(210, 20%, 22%));
 
   /* Text Colors - High Contrast */
-  --color-text-primary: var(--color-gray-900);
+  --color-text-primary: light-dark(var(--color-gray-900), hsl(210, 20%, 98%));
   /* Ratio > 15:1 */
-  --color-text-secondary: var(--color-gray-800);
+  --color-text-secondary: light-dark(var(--color-gray-800), hsl(210, 15%, 88%));
   /* Ratio > 10:1 */
-  --color-text-tertiary: var(--color-gray-700);
+  --color-text-tertiary: light-dark(var(--color-gray-700), hsl(210, 10%, 75%));
   /* Ratio > 7:1 (WCAG AAA) */
-  --color-text-muted: var(--color-gray-600);
-  --color-text-inverse: hsl(0, 0%, 100%);
-  --color-text-link: var(--color-primary-600);
+  --color-text-muted: light-dark(var(--color-gray-600), hsl(210, 10%, 72%));
+  --color-text-inverse: light-dark(hsl(0, 0%, 100%), hsl(210, 30%, 10%));
+  --color-text-link: light-dark(var(--color-primary-600), hsl(220, 85%, 70%));
   /* Ratio > 4.5:1 */
 
   /* Semantic foregrounds for filled actions. Themes may change the inverse
@@ -133,11 +134,11 @@
   --color-on-progress-high: var(--color-text-inverse);
 
   /* Border Colors - UI Boundaries (Sutiles y minimalistas) */
-  --color-border-light: var(--color-gray-200);
+  --color-border-light: light-dark(var(--color-gray-200), hsl(210, 15%, 20%));
   /* Dividers muy sutiles */
-  --color-border-medium: var(--color-gray-300);
+  --color-border-medium: light-dark(var(--color-gray-300), hsl(210, 15%, 25%));
   /* Inputs, Cards - Más suave */
-  --color-border-strong: var(--color-gray-400);
+  --color-border-strong: light-dark(var(--color-gray-400), hsl(210, 15%, 35%));
   /* Active states - Moderado */
 
   /* ========== TYPOGRAPHY ========== */
@@ -289,7 +290,12 @@
    Modern dark mode with high contrast
    ======================================== */
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
 [data-theme="dark"] {
+  color-scheme: dark;
   /* Backgrounds - Dark grays */
   --color-bg-primary: hsl(210, 30%, 8%);
   --color-bg-secondary: hsl(210, 25%, 12%);
@@ -442,6 +448,7 @@
    ======================================== */
 
 [data-theme="dark-colorblind"] {
+  color-scheme: dark;
   /* Backgrounds - GitHub Dark Dimmed inspired */
   --color-bg-primary: hsl(220, 14%, 11%);
   --color-bg-secondary: hsl(220, 13%, 14%);

@@ -42,7 +42,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className={styles['container']}>
+    <main id="main-content" tabIndex={-1} className={styles['container']}>
       {/* Elementos decorativos */}
       <div className={styles['decorativeBlobs']}>
         <div className={`${styles['blob']} ${styles['blob1']}`} />

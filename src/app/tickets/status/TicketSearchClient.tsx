@@ -62,7 +62,7 @@ export default function TicketSearchClient({
     return (
         <>
             <div className={styles['backdrop']}></div>
-            <main className={ticket ? styles['pageContainerCompact'] : styles['pageContainer']}>
+            <main id="main-content" tabIndex={-1} className={ticket ? styles['pageContainerCompact'] : styles['pageContainer']}>
                 {/* Navbar Simple */}
                 <nav className={styles['navbar']}>
                     <div className={styles['logo']}>
