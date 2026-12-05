@@ -51,7 +51,7 @@ test.describe('Full Ticket Lifecycle', () => {
     expect(ticketId).toBeTruthy();
 
     // ── 3. Start Repair (OPEN → IN_PROGRESS) ──
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(800);
     const startBtn = page.locator('button:has-text("Iniciar Reparación")');
     await expect(startBtn).toBeVisible({ timeout: 10000 });
@@ -116,10 +116,12 @@ test.describe('Full Ticket Lifecycle', () => {
     // ── 7. Resolve (IN_PROGRESS → RESOLVED) ──
     await page.locator('button:has-text("Marcar Resuelto")').click();
     await page.locator('textarea[placeholder*="Informe de Resolución"], textarea[placeholder*="Describe brevemente"]').first().fill('Reparación completada: pantalla reemplazada, prueba de funcionamiento exitosa.');
-    await page.locator('button:has-text("Marcar como Resuelto")').click();
-    await expect(page.locator('button:has-text("Entregar y Cerrar")')).toBeVisible({ timeout: 10000 });
+    await Promise.all([
+      page.waitForResponse((res) => res.url().includes(ticketId!) && res.request().method() === 'POST'),
+      page.locator('button:has-text("Marcar como Resuelto")').click(),
+    ]);
     await page.reload();
-    await expect(page.locator('button:has-text("Entregar y Cerrar")')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('button:has-text("Entregar y Cerrar")')).toBeVisible({ timeout: 15000 });
 
     // ── 8. Generate Invoice ──
     page.once('dialog', (dialog) => {

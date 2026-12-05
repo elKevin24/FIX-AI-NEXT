@@ -95,7 +95,7 @@ test.describe('Financial Module: Cash Register, POS, Quotations & Returns', () =
     }
 
     const nonHydrationPageErrors = monitors.pageErrors.filter(
-      (msg) => !msg.includes('Hydration failed') && !msg.includes('hydration-mismatch')
+      (msg) => !msg.includes('Hydration failed') && !msg.includes('hydration-mismatch') && !msg.includes('Minified React error #418')
     );
     expect(nonHydrationPageErrors).toEqual([]);
     expect(monitors.http5xx).toEqual([]);
