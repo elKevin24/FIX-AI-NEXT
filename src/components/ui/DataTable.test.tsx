@@ -82,5 +82,32 @@ describe('DataTable component', () => {
     const row = screen.getByText('Screen iPhone 13');
     fireEvent.click(row);
     expect(handleRowClick).toHaveBeenCalledWith(mockData[0]);
+
+    const tr = row.closest('tr');
+    expect(tr).not.toBeNull();
+    if (tr) {
+      fireEvent.keyDown(tr, { key: 'Enter' });
+      fireEvent.keyDown(tr, { key: ' ' });
+      expect(handleRowClick).toHaveBeenCalledTimes(3);
+    }
+  });
+
+  it('supports keyboard-accessible sorting via header button and updates aria-sort', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={mockData}
+      />
+    );
+
+    const sortBtn = screen.getByRole('button', { name: /product name/i });
+    const headerCell = sortBtn.closest('th');
+    expect(headerCell?.getAttribute('aria-sort')).toBe('none');
+
+    fireEvent.click(sortBtn);
+    expect(headerCell?.getAttribute('aria-sort')).toBe('ascending');
+
+    fireEvent.click(sortBtn);
+    expect(headerCell?.getAttribute('aria-sort')).toBe('descending');
   });
 });

@@ -50,4 +50,34 @@ describe('Modal component', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it('uses unique aria-labelledby id and restores focus to trigger on close', () => {
+    function TriggerHarness() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir Dialogo
+          </button>
+          <Modal isOpen={open} onClose={() => setOpen(false)} title="Ventana Accesible">
+            <input aria-label="Campo interno" />
+          </Modal>
+        </div>
+      );
+    }
+
+    render(<TriggerHarness />);
+    const trigger = screen.getByRole('button', { name: /abrir dialogo/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog');
+    const labelledBy = dialog.getAttribute('aria-labelledby');
+    expect(labelledBy).toBeTruthy();
+    expect(document.getElementById(labelledBy!)?.textContent).toBe('Ventana Accesible');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
 });
