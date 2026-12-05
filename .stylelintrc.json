@@ -1,0 +1,49 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "rules": {
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "keyframes-name-pattern": null,
+    "no-descending-specificity": null,
+    "alpha-value-notation": null,
+    "color-function-notation": null,
+    "color-function-alias-notation": null,
+    "hue-degree-notation": null,
+    "media-feature-range-notation": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "value-keyword-case": null,
+    "property-no-vendor-prefix": null,
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global", "local"]
+      }
+    ],
+    "color-no-hex": true,
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla"]
+  },
+  "overrides": [
+    {
+      "files": ["src/app/globals.css", "src/components/tickets/Ticket80mm.module.css"],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null,
+        "no-duplicate-selectors": null,
+        "at-rule-empty-line-before": null,
+        "rule-empty-line-before": null,
+        "comment-empty-line-before": null,
+        "custom-property-empty-line-before": null,
+        "property-no-vendor-prefix": null,
+        "declaration-block-no-duplicate-custom-properties": null,
+        "declaration-block-no-duplicate-properties": null,
+        "length-zero-no-unit": null,
+        "font-family-name-quotes": null,
+        "color-hex-length": null,
+        "comment-whitespace-inside": null,
+        "shorthand-property-no-redundant-values": null,
+        "media-feature-name-no-vendor-prefix": null,
+        "selector-attribute-quotes": null
+      }
+    }
+  ]
+}

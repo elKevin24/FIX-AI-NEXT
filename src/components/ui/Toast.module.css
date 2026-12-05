@@ -9,9 +9,7 @@
   background: var(--color-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.15),
-    0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-toast-light);
   border: 1px solid var(--color-border-medium);
   width: calc(100vw - 2rem);
   max-width: 400px;
@@ -40,6 +38,7 @@
     transform: translateX(100%);
     opacity: 0;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -51,6 +50,7 @@
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(100%);
     opacity: 0;
@@ -120,8 +120,7 @@
 /* Dark mode support */
 :global(.dark) .toast,
 [data-theme="dark"] .toast {
-  /* Dark Mode: 95% opacity dark bg */
-  background: rgba(30, 41, 59, 0.95);
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  background: var(--color-surface);
+  border-color: var(--color-border-medium);
+  box-shadow: var(--shadow-toast-dark);
 }

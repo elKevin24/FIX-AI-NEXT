@@ -3,6 +3,9 @@
    Professional Multi-Tenant Workshop Management
    ======================================== */
 
+@layer reset, tokens, base, components, utilities;
+
+@layer tokens {
 :root {
   color-scheme: light dark;
   /* ========== COLOR PALETTE ========== */
@@ -140,6 +143,13 @@
   /* Inputs, Cards - Más suave */
   --color-border-strong: light-dark(var(--color-gray-400), hsl(210, 15%, 35%));
   /* Active states - Moderado */
+  --color-glass-sheen: rgba(255, 255, 255, 0.2);
+  --color-backdrop: rgba(0, 0, 0, 0.5);
+  --shadow-focus-ring: 0 0 0 3px var(--color-primary-100);
+  --shadow-card-dark: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+  --shadow-elevated-dark: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  --shadow-toast-light: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-toast-dark: 0 4px 12px rgba(0, 0, 0, 0.5);
 
   /* ========== TYPOGRAPHY ========== */
   /* --font-inter is injected by next/font (see src/app/layout.tsx) */
@@ -592,11 +602,13 @@
   --color-warning-300: hsl(40, 70%, 35%);
   --color-info-300: hsl(205, 80%, 35%);
 }
+}
 
 /* ========================================
    BASE STYLES
    ======================================== */
 
+@layer reset {
 *,
 *::before,
 *::after {
@@ -604,7 +616,9 @@
   margin: 0;
   padding: 0;
 }
+}
 
+@layer base {
 html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
@@ -691,11 +705,13 @@ a {
   outline-offset: 2px;
   border-radius: 2px;
 }
+}
 
 /* ========================================
    LAYOUT UTILITIES
    ======================================== */
 
+@layer utilities {
 .container {
   width: 100%;
   max-width: 1280px;
@@ -716,11 +732,13 @@ a {
 .container-lg {
   max-width: 1024px;
 }
+}
 
 /* ========================================
    COMPONENT: BUTTONS
    ======================================== */
 
+@layer components {
 .btn {
   display: inline-flex;
   align-items: center;
@@ -864,7 +882,6 @@ a {
 /* Pattern para todos los glass elements */
 .glassCard {
   background: var(--color-surface);
-
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--color-border-light);
@@ -1125,6 +1142,9 @@ a {
 /* ========================================
    UTILITY CLASSES
    ======================================== */
+}
+
+@layer utilities {
 
 /* Display */
 .hidden {
@@ -1678,7 +1698,7 @@ a {
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border-width: 0;
 }
@@ -1690,7 +1710,7 @@ a {
   padding: var(--spacing-2) var(--spacing-4);
   margin: 0;
   overflow: visible;
-  clip: auto;
+  clip-path: none;
   white-space: normal;
   background: var(--color-primary-600);
   color: white;
@@ -1731,7 +1751,7 @@ a {
    WCAG 2.1 Level AA - Success Criterion 1.4.3
    ======================================== */
 
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   /* --- Light Theme --- */
   :root {
     /* Borders: Stronger contrast for UI boundaries */
@@ -1871,4 +1891,5 @@ a {
   .glassCard {
     background: var(--color-surface);
   }
+}
 }
