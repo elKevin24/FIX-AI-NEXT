@@ -1,4 +1,5 @@
 import { signOut, auth } from '@/auth';
+import { LogOut } from 'lucide-react';
 import styles from './dashboard.module.css';
 import Sidebar from '@/components/dashboard/Sidebar';
 import TopNav from '@/components/dashboard/TopNav';
@@ -21,15 +22,17 @@ export default async function DashboardLayout({
             }}
             style={{ width: '100%' }}
         >
-            <button 
+            <button
+                type="submit"
                 style={{
                     width: '100%',
+                    minHeight: '2.75rem',
                     padding: '0.75rem 1rem',
                     background: 'var(--color-surface)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    border: '1px solid var(--color-error-300)',
                     borderRadius: '0.75rem',
                     cursor: 'pointer',
-                    color: '#dc2626',
+                    color: 'var(--color-error-700)',
                     fontSize: '0.9rem',
                     fontWeight: 600,
                     transition: 'all 0.2s ease',
@@ -40,11 +43,7 @@ export default async function DashboardLayout({
                     boxSizing: 'border-box'
                 }}
             >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
+                <LogOut size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span className="sidebar-logout-label">Cerrar Sesión</span>
             </button>
         </form>

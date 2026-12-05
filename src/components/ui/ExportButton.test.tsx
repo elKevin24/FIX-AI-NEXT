@@ -6,7 +6,7 @@ import ExportButton from './ExportButton';
 describe('ExportButton component', () => {
   it('renders export button and format options', () => {
     render(<ExportButton type="tickets" />);
-    expect(screen.getByText('📥 Exportar')).toBeDefined();
+    expect(screen.getByRole('button', { name: /exportar/i })).toBeDefined();
     expect(screen.getByText('Excel (.xlsx)')).toBeDefined();
     expect(screen.getByText('CSV (.csv)')).toBeDefined();
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
@@ -30,6 +30,8 @@ interface InvoicesClientProps {
 }
 
 export default function InvoicesClient({ initialInvoices }: InvoicesClientProps) {
+  const searchId = useId();
+  const statusId = useId();
   const [invoices] = useState(initialInvoices);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -151,8 +153,9 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
 
       <div className={styles['filters']}>
         <div className={styles['filterGroup']}>
-          <label>Buscar</label>
+          <label htmlFor={searchId}>Buscar</label>
           <input 
+            id={searchId}
             type="text" 
             placeholder="No. Factura o Cliente..." 
             className={styles['input']}
@@ -161,8 +164,9 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
           />
         </div>
         <div className={styles['filterGroup']}>
-          <label>Estado</label>
+          <label htmlFor={statusId}>Estado</label>
           <select 
+            id={statusId}
             className={styles['select']}
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}

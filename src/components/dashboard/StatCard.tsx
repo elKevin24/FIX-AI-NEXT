@@ -37,7 +37,7 @@ export function StatCard({
           {icon}
         </div>
         <div className={styles['content']}>
-          <h3 className={styles['title']}>{title}</h3>
+          <h2 className={styles['title']}>{title}</h2>
           <p className={styles['value']}>{value}</p>
           <p className={styles['label']}>{label}</p>
         </div>

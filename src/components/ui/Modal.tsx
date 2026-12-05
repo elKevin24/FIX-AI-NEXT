@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
@@ -39,100 +39,118 @@ export function Modal({
   size = 'md',
   closeOnOutsideClick = true,
 }: ModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (!isOpen) return;
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
-    // Guardar el elemento que abrió el modal para devolverle el foco al cerrar
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
 
-    // Enfocar el primer elemento enfocable (o el propio diálogo)
-    const focusables = modalRef.current ? getFocusableElements(modalRef.current) : [];
-    (focusables[0] ?? modalRef.current)?.focus();
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else {
+      dialog.setAttribute('open', '');
+    }
+
+    const panel = panelRef.current;
+    const focusables = panel ? getFocusableElements(panel) : [];
+    (focusables[0] ?? panel)?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        event.preventDefault();
+        onCloseRef.current();
         return;
       }
 
-      if (event.key !== 'Tab') return;
+      if (event.key !== 'Tab' || !panel) return;
 
-      // Focus trap: el ciclo de Tab nunca sale del diálogo
-      const container = modalRef.current;
-      if (!container) return;
-
-      const items = getFocusableElements(container);
+      const items = getFocusableElements(panel);
       if (items.length === 0) {
         event.preventDefault();
-        container.focus();
+        panel.focus();
         return;
       }
 
       const firstEl = items[0];
       const lastEl = items[items.length - 1];
-
       if (!firstEl || !lastEl) {
         event.preventDefault();
-        container.focus();
+        panel.focus();
         return;
       }
 
       if (event.shiftKey) {
-        if (document.activeElement === firstEl || !container.contains(document.activeElement)) {
+        if (document.activeElement === firstEl || !panel.contains(document.activeElement)) {
           event.preventDefault();
           lastEl.focus();
         }
-      } else {
-        if (document.activeElement === lastEl || !container.contains(document.activeElement)) {
-          event.preventDefault();
-          firstEl.focus();
-        }
+      } else if (document.activeElement === lastEl || !panel.contains(document.activeElement)) {
+        event.preventDefault();
+        firstEl.focus();
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    // Lock scroll on body
     document.body.style.overflow = 'hidden';
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
-      // Devolver el foco al elemento disparador al cerrar (Escape, cancelar o click fuera)
+      if (typeof dialog.close === 'function') {
+        if (dialog.open) dialog.close();
+      } else {
+        dialog.removeAttribute('open');
+      }
       previouslyFocusedRef.current?.focus();
       previouslyFocusedRef.current = null;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
-  // Handle outside click
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (closeOnOutsideClick && modalRef.current && !modalRef.current.contains(e.target as Node)) {
-      onClose();
+  const handleDialogCancel = (event: React.SyntheticEvent<HTMLDialogElement>) => {
+    event.preventDefault();
+    onCloseRef.current();
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (closeOnOutsideClick && e.target === dialogRef.current) {
+      onCloseRef.current();
     }
   };
 
   if (!isOpen) return null;
+  if (typeof document === 'undefined') return null;
 
   const modalContent = (
-    <div className={styles['backdrop']} onClick={handleBackdropClick}>
-      <div
-        className={`${styles['modal']} ${styles[size]}`}
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
-        tabIndex={-1}
-      >
+    <dialog
+      ref={dialogRef}
+      className={`${styles['dialog']} ${styles[size]}`}
+      aria-labelledby={titleId}
+      aria-modal="true"
+      onCancel={handleDialogCancel}
+      onClick={handleBackdropClick}
+    >
+      <div className={styles['modal']} ref={panelRef} tabIndex={-1}>
         <div className={styles['header']}>
-          <h2 id="modal-title" className={styles['title']}>{title}</h2>
+          <h2 id={titleId} className={styles['title']}>{title}</h2>
           <button
+            type="button"
             onClick={onClose}
             className={styles['closeButton']}
             aria-label="Cerrar modal"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
@@ -146,12 +164,8 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
-
-  // Render to body using portal to ensure it stays on top of everything
-  // We need to check if document is defined (for SSR safety)
-  if (typeof document === 'undefined') return null;
 
   return createPortal(modalContent, document.body);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { searchTicket } from '@/lib/actions';
 import TicketStatusCard from '@/components/tickets/TicketStatusCard';
@@ -24,6 +24,8 @@ export default function TicketSearchClient({
     initialTicket = null,
     initialQuery = ''
 }: TicketSearchClientProps) {
+    const searchInputId = useId();
+    const errorId = useId();
     const [ticketId, setTicketId] = useState(initialQuery);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(initialQuery && !initialTicket ? 'ID o código de ticket no encontrado.' : '');
@@ -60,7 +62,7 @@ export default function TicketSearchClient({
     return (
         <>
             <div className={styles['backdrop']}></div>
-            <div className={ticket ? styles['pageContainerCompact'] : styles['pageContainer']}>
+            <main className={ticket ? styles['pageContainerCompact'] : styles['pageContainer']}>
                 {/* Navbar Simple */}
                 <nav className={styles['navbar']}>
                     <div className={styles['logo']}>
@@ -87,12 +89,18 @@ export default function TicketSearchClient({
                     </div>
 
                     <form onSubmit={handleSubmit} style={{ position: 'relative' }}>
+                        <label htmlFor={searchInputId} className="sr-only">
+                            ID o código de ticket
+                        </label>
                         <div className={`${styles['searchContainer']} ${error ? styles['searchContainerError'] : ''}`}>
                             <input
+                                id={searchInputId}
                                 type="text"
                                 value={ticketId}
                                 onChange={(e) => { setTicketId(e.target.value); setError(''); }}
                                 placeholder="Ingresa tu ID de Ticket (ej: 90287b37)"
+                                aria-invalid={!!error}
+                                aria-describedby={error ? errorId : undefined}
                                 className={styles['searchInput']}
                             />
                             <button
@@ -104,7 +112,7 @@ export default function TicketSearchClient({
                             </button>
                         </div>
                         {error && (
-                            <p className={styles['errorMessage']}>
+                            <p id={errorId} role="alert" className={styles['errorMessage']}>
                                 {error}
                             </p>
                         )}
@@ -115,6 +123,7 @@ export default function TicketSearchClient({
                         <div className={styles['demoContainer']}>
                             {demoTickets.map((demo) => (
                                 <button
+                                    type="button"
                                     key={demo.id}
                                     onClick={() => {
                                         const id = demo.id.slice(0, 8);
@@ -136,7 +145,7 @@ export default function TicketSearchClient({
                         <TicketStatusCard ticket={ticket} />
                     </div>
                 )}
-            </div>
+            </main>
         </>
     );
 }

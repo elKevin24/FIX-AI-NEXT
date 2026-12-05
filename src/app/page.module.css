@@ -131,10 +131,10 @@
   }
 }
 
-/* Hero Section */
+/* Hero Section - superficie oscura fija para mantener contraste >= 7:1 en tema claro y oscuro */
 .hero {
-  background: linear-gradient(135deg, var(--color-text-primary) 0%, var(--color-text-primary) 50%, var(--color-text-primary) 100%);
-  color: var(--color-surface);
+  background: linear-gradient(135deg, hsl(210, 30%, 10%) 0%, hsl(220, 40%, 14%) 50%, hsl(210, 30%, 10%) 100%);
+  color: #f8fafc;
   padding: 4.5rem 1.5rem 5.5rem 1.5rem;
   position: relative;
   overflow: hidden;
@@ -166,7 +166,7 @@
   line-height: 1.18;
   letter-spacing: -0.03em;
   margin-bottom: 1.5rem;
-  color: var(--color-surface);
+  color: #f8fafc;
 }
 
 .highlightText {
@@ -176,7 +176,7 @@
 .subtitle {
   font-size: 1.15rem;
   line-height: 1.6;
-  color: var(--color-border-strong);
+  color: #cbd5e1;
   max-width: 760px;
   margin: 0 auto 2rem auto;
 }
@@ -232,10 +232,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 44px;
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   background: #38bdf8;
-  color: var(--color-text-primary);
+  color: #0f172a;
   font-weight: 700;
   font-size: 0.95rem;
   border: none;
@@ -620,10 +621,10 @@
 .bannerCard {
   max-width: 1000px;
   margin: 0 auto;
-  background: linear-gradient(135deg, var(--color-primary-800) 0%, var(--color-text-primary) 100%);
+  background: linear-gradient(135deg, hsl(220, 70%, 20%) 0%, hsl(210, 30%, 10%) 100%);
   border-radius: 20px;
   padding: 3rem;
-  color: var(--color-surface);
+  color: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -639,12 +640,12 @@
   font-size: 1.85rem;
   font-weight: 800;
   margin-bottom: 0.75rem;
-  color: var(--color-surface);
+  color: #f8fafc;
 }
 
 .bannerText {
   font-size: 1.05rem;
-  color: var(--color-border-strong);
+  color: #cbd5e1;
   line-height: 1.6;
 }
 
@@ -652,8 +653,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 44px;
   background: #38bdf8;
-  color: var(--color-text-primary);
+  color: #0f172a;
   font-weight: 700;
   padding: 0.875rem 1.75rem;
   border-radius: 10px;
@@ -673,10 +675,10 @@
 
 /* Footer */
 .footer {
-  background: var(--color-text-primary);
-  color: var(--color-gray-400);
+  background: hsl(210, 30%, 10%);
+  color: #cbd5e1;
   padding: 3.5rem 1.5rem 2rem 1.5rem;
-  border-top: 1px solid var(--color-text-primary);
+  border-top: 1px solid hsl(210, 25%, 18%);
 }
 
 .footerContent {
@@ -702,13 +704,13 @@
 .footerBrandName {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--color-surface);
+  color: #f8fafc;
   margin-bottom: 0.5rem;
 }
 
 .footerBrandDesc {
   font-size: 0.875rem;
-  color: var(--color-gray-400);
+  color: #cbd5e1;
   line-height: 1.5;
 }
 
@@ -721,14 +723,14 @@
 .footerLinksTitle {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-bg-secondary);
+  color: #f1f5f9;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 0.25rem;
 }
 
 .footerLink {
-  color: var(--color-border-strong);
+  color: #cbd5e1;
   text-decoration: none;
   font-size: 0.875rem;
   transition: color 0.2s ease;

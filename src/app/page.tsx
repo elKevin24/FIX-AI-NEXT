@@ -63,6 +63,7 @@ export default function Home() {
       </header>
 
       {/* Hero Section */}
+      <main id="main-content">
       <section className={styles['hero']}>
         <div className={styles['heroContent']}>
           <div className={styles['heroBadge']}>
@@ -417,6 +418,7 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className={styles['footer']}>

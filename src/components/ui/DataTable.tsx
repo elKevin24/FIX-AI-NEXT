@@ -60,25 +60,38 @@ export function DataTable<TData, TValue>({
                                         <th scope="col" 
                                             key={header.id} 
                                             className={`${styles['headerCell']} ${meta?.className || ''}`}
-                                            onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                                            style={{ cursor: canSort ? 'pointer' : 'default' }}
                                             aria-sort={ariaSortValue}
                                         >
-                                            <div className={styles['headerContent']}>
-                                                {flexRender(
-                                                    header.column.columnDef.header,
-                                                    header.getContext()
-                                                )}
-                                                {isSorted === 'asc' && (
-                                                    <ArrowUp size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
-                                                )}
-                                                {isSorted === 'desc' && (
-                                                    <ArrowDown size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
-                                                )}
-                                                {!isSorted && canSort && (
-                                                    <ArrowUpDown size={12} className={styles['sortPlaceholderIcon'] || ''} aria-hidden="true" />
-                                                )}
-                                            </div>
+                                            {canSort ? (
+                                                <button
+                                                    type="button"
+                                                    className={styles['sortButton']}
+                                                    onClick={header.column.getToggleSortingHandler()}
+                                                >
+                                                    <span className={styles['headerContent']}>
+                                                        {flexRender(
+                                                            header.column.columnDef.header,
+                                                            header.getContext()
+                                                        )}
+                                                        {isSorted === 'asc' && (
+                                                            <ArrowUp size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                        {isSorted === 'desc' && (
+                                                            <ArrowDown size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                        {!isSorted && (
+                                                            <ArrowUpDown size={12} className={styles['sortPlaceholderIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <div className={styles['headerContent']}>
+                                                    {flexRender(
+                                                        header.column.columnDef.header,
+                                                        header.getContext()
+                                                    )}
+                                                </div>
+                                            )}
                                         </th>
                                     );
                                 })}
@@ -98,6 +111,13 @@ export function DataTable<TData, TValue>({
                                     key={row.id} 
                                     className={`${styles['row']} ${onRowClick ? styles['clickableRow'] : ''}`}
                                     onClick={() => onRowClick?.(row.original)}
+                                    tabIndex={onRowClick ? 0 : undefined}
+                                    onKeyDown={onRowClick ? (e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            onRowClick(row.original);
+                                        }
+                                    } : undefined}
                                 >
                                     {row.getVisibleCells().map((cell) => {
                                         const meta = cell.column.columnDef.meta as any;

@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Download } from 'lucide-react';
 import { Button } from '@/components/ui';
 import styles from './ExportButton.module.css';
 
@@ -30,17 +31,25 @@ export default function ExportButton({ type, className = '' }: Props) {
 
     return (
         <div className={`${styles['wrapper']} ${className}`}>
-            <Button variant="secondary" disabled={loading} isLoading={loading}>
-                📥 Exportar
+            <Button
+                type="button"
+                variant="secondary"
+                disabled={loading}
+                isLoading={loading}
+                leftIcon={<Download size={16} aria-hidden="true" />}
+            >
+                Exportar
             </Button>
             <div className={styles['dropdown']}>
                 <button
+                    type="button"
                     onClick={() => handleExport('xlsx')}
                     className={styles['dropdownItem']}
                 >
                     Excel (.xlsx)
                 </button>
                 <button
+                    type="button"
                     onClick={() => handleExport('csv')}
                     className={styles['dropdownItem']}
                 >

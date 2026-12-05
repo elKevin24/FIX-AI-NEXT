@@ -70,6 +70,26 @@
   gap: 0.5rem;
 }
 
+.sortButton {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+}
+
 .sortIcon {
   color: var(--color-primary-600);
   flex-shrink: 0;
@@ -120,6 +140,11 @@
 
 .clickableRow {
   cursor: pointer;
+}
+
+.clickableRow:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: -2px;
 }
 
 /* ========== STATES ========== */
