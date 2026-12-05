@@ -11,10 +11,11 @@
  * - VIEWER: Solo lectura (Visualizador)
  */
 
-import { UserRole } from '@prisma/client';
+import type { UserRole } from '@prisma/client';
 import { AuthorizationError } from '@/lib/errors/domain-errors';
 
-export { UserRole, AuthorizationError };
+export type { UserRole };
+export { AuthorizationError };
 
 /**
  * Permisos definidos para cada rol

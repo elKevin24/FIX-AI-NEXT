@@ -3,9 +3,11 @@ import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { isSuperAdmin } from "@/lib/authz";
 import { redirect } from "next/navigation";
 import styles from './page.module.css';
-import TicketsByStatusChart from '@/components/dashboard/TicketsByStatusChart';
+import {
+  TicketsByStatusChartLazy as TicketsByStatusChart,
+  TechnicianMetricsLazy as TechnicianMetrics,
+} from '@/components/dashboard/DashboardChartsLazy';
 import UrgentTicketsWidget from '@/components/dashboard/UrgentTicketsWidget';
-import TechnicianMetrics from '@/components/dashboard/TechnicianMetrics';
 import PageHeader from '@/components/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { getFinancialStats } from "@/lib/invoice-actions";

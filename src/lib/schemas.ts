@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { ServiceCategory } from '@prisma/client';
-import { passwordSchema } from '@/lib/password-utils';
+import type { ServiceCategory } from '@prisma/client';
+import { passwordSchema } from '@/lib/password-policy';
 
 // Postgres UUID columns accept any 8-4-4-4-12 hex GUID (including seeded/legacy non-RFC-v4 IDs).
 const uuidField = (message: string = 'UUID inválido') => z.guid({ error: message });
@@ -204,7 +204,7 @@ export const UpdatePartSchema = CreatePartSchema.extend({
 
 export const ServiceTemplateSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido').max(100, 'El nombre es demasiado largo'),
-  category: z.nativeEnum(ServiceCategory, {
+  category: z.enum(['MAINTENANCE', 'REPAIR', 'UPGRADE', 'DIAGNOSTIC', 'INSTALLATION', 'CONSULTATION'] as const satisfies readonly ServiceCategory[], {
     error: 'Categoría inválida',
   }),
   defaultTitle: z.string().min(1, 'El título default es requerido').max(255, 'El título es demasiado largo'),

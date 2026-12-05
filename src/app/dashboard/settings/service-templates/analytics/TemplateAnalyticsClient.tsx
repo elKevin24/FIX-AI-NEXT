@@ -1,26 +1,25 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getTemplateAnalytics, TemplateAnalytics } from '@/lib/service-template-actions';
 import { formatCurrency, formatDate, formatMonthYear } from '@/lib/utils';
-import {
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-} from 'recharts';
 import styles from './analytics.module.css';
 import PageHeader from '@/components/PageHeader';
+
+const TemplateCategoryPieChart = dynamic(
+  () => import('./TemplateAnalyticsCharts').then((m) => m.TemplateCategoryPieChart),
+  { ssr: false, loading: () => <div style={{ height: 300 }} aria-busy="true" /> }
+);
+const TemplateMonthlyTrendChart = dynamic(
+  () => import('./TemplateAnalyticsCharts').then((m) => m.TemplateMonthlyTrendChart),
+  { ssr: false, loading: () => <div style={{ height: 300 }} aria-busy="true" /> }
+);
+const TemplateRevenueBarChart = dynamic(
+  () => import('./TemplateAnalyticsCharts').then((m) => m.TemplateRevenueBarChart),
+  { ssr: false, loading: () => <div style={{ height: 300 }} aria-busy="true" /> }
+);
 
 interface Props {
   initialData: TemplateAnalytics;
@@ -175,32 +174,7 @@ export default function TemplateAnalyticsClient({ initialData }: Props) {
           <h2 className={styles['cardTitle']}>Tickets por Categoría</h2>
           <div className={styles['chartContainer']}>
             {categoryChartData.length > 0 ? (
-              <ResponsiveContainer width="99%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryChartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey="tickets"
-                    label={({ name, value }) => `${name}: ${value}`}
-                    labelLine={false}
-                  >
-                    {categoryChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value: any, name: any) => {
-                      if (name === 'tickets') return [value, 'Tickets'];
-                      return [formatCurrency(Number(value)), 'Ingresos'];
-                    }}
-                  />
-                  <Legend verticalAlign="bottom" height={36} />
-                </PieChart>
-              </ResponsiveContainer>
+              <TemplateCategoryPieChart data={categoryChartData} />
             ) : (
               <div className={styles['emptyChart']}>
                 <span>Sin datos en este período</span>
@@ -214,39 +188,7 @@ export default function TemplateAnalyticsClient({ initialData }: Props) {
           <h2 className={styles['cardTitle']}>Tendencia Mensual</h2>
           <div className={styles['chartContainer']}>
             {trendChartData.length > 0 ? (
-              <ResponsiveContainer width="99%" height="100%">
-                <LineChart data={trendChartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" />
-                  <YAxis yAxisId="left" />
-                  <YAxis yAxisId="right" orientation="right" />
-                  <Tooltip
-                    formatter={(value: any, name: any) => {
-                      if (name === 'ticketCount') return [value, 'Tickets'];
-                      return [formatCurrency(Number(value)), 'Ingresos'];
-                    }}
-                  />
-                  <Legend />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="ticketCount"
-                    name="Tickets"
-                    stroke="var(--color-primary-500)"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="revenue"
-                    name="Ingresos"
-                    stroke="var(--color-success-500)"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <TemplateMonthlyTrendChart data={trendChartData} />
             ) : (
               <div className={styles['emptyChart']}>
                 <span>Sin datos en este período</span>
@@ -260,19 +202,7 @@ export default function TemplateAnalyticsClient({ initialData }: Props) {
           <h2 className={styles['cardTitle']}>Ingresos por Categoría</h2>
           <div className={styles['chartContainer']}>
             {categoryChartData.length > 0 ? (
-              <ResponsiveContainer width="99%" height="100%">
-                <BarChart data={categoryChartData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v) => `Q${v}`} />
-                  <YAxis dataKey="name" type="category" width={100} />
-                  <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-                  <Bar dataKey="revenue" name="Ingresos" radius={[0, 4, 4, 0]}>
-                    {categoryChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <TemplateRevenueBarChart data={categoryChartData} />
             ) : (
               <div className={styles['emptyChart']}>
                 <span>Sin datos en este período</span>

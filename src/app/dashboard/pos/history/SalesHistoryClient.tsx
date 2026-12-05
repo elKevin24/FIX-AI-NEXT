@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { POSSaleStatus, PaymentMethod } from '@prisma/client';
+import type { POSSaleStatus, PaymentMethod } from '@prisma/client';
 import { voidPOSSale, getPOSSales } from '@/lib/pos-actions';
 import { formatCurrency, formatDateTime as formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -191,7 +191,7 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                     >
                         Ver
                     </Button>
-                    {row.original.status === POSSaleStatus.COMPLETED && (
+                    {row.original.status === 'COMPLETED' && (
                         <Button
                             variant="ghost"
                             size="sm"
@@ -261,10 +261,10 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                     className={styles['select']}
                 >
                     <option value="">Todos los estados</option>
-                    <option value={POSSaleStatus.COMPLETED}>Completadas</option>
-                    <option value={POSSaleStatus.VOIDED}>Anuladas</option>
-                    <option value={POSSaleStatus.PARTIALLY_REFUNDED}>Reembolso Parcial</option>
-                    <option value={POSSaleStatus.FULLY_REFUNDED}>Reembolso Total</option>
+                    <option value="COMPLETED">Completadas</option>
+                    <option value="VOIDED">Anuladas</option>
+                    <option value="PARTIALLY_REFUNDED">Reembolso Parcial</option>
+                    <option value="FULLY_REFUNDED">Reembolso Total</option>
                 </select>
             </div>
 

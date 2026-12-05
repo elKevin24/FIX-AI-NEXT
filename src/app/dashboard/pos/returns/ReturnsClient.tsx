@@ -14,7 +14,7 @@ import {
     searchSalesForReturn,
     getPOSSaleForReturn,
 } from '@/lib/credit-note-actions';
-import { CreditNoteStatus, PaymentMethod } from '@prisma/client';
+import type { CreditNoteStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './returns.module.css';
 import PageHeader from '@/components/PageHeader';

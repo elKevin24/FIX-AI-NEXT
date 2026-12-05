@@ -14,7 +14,7 @@ import {
     deleteQuotation,
     getQuotationById,
 } from '@/lib/quotation-actions';
-import { QuotationStatus, PaymentMethod } from '@prisma/client';
+import type { QuotationStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './quotations.module.css';
 import PageHeader from '@/components/PageHeader';

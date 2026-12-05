@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PaymentMethod } from '@prisma/client';
+import type { PaymentMethod } from '@prisma/client';
 import { registerPayment } from '@/lib/invoice-actions';
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -21,7 +21,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
 
   // Form State
   const [amount, setAmount] = useState<string>('');
-  const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
+  const [method, setMethod] = useState<PaymentMethod>('CASH');
   const [reference, setReference] = useState('');
 
 

@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { changePassword } from '@/lib/user-actions';
-import { PASSWORD_POLICY } from '@/lib/password-utils';
+import { PASSWORD_POLICY } from '@/lib/password-policy';
 import { Input, Button, Alert } from '@/components/ui';
 import styles from './change-password.module.css';
 

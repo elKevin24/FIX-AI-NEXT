@@ -3,7 +3,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { CreditNoteStatus, PaymentMethod } from '@prisma/client';
+import type { CreditNoteStatus, PaymentMethod } from '@prisma/client';
 import { CreditNoteDetail } from '../types';
 import styles from '../returns.module.css';
 
