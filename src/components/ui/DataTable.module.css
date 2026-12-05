@@ -7,11 +7,18 @@
   width: 100%;
   background: var(--color-surface);
   backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
   border: 1px solid var(--color-border-light);
   border-radius: 1.25rem;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition: box-shadow 0.3s ease;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .wrapper {
+    background: var(--color-surface);
+  }
 }
 
 @media (hover: hover) {
@@ -121,8 +128,6 @@
 @media (hover: hover) {
   .row:hover {
     background: var(--color-surface-hover);
-    /* Efecto Liquid Glass */
-    backdrop-filter: brightness(0.98);
   }
 }
 

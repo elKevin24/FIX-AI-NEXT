@@ -13,7 +13,6 @@
   line-height: 1;
   letter-spacing: 0.025em;
   text-transform: uppercase;
-  backdrop-filter: blur(8px);
   border: 1px solid transparent;
   transition: all 0.2s ease;
 }

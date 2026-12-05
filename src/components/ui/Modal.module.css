@@ -13,7 +13,14 @@
 .dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   animation: fadeIn 0.2s ease-out;
+}
+
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.72);
+  }
 }
 
 .modal {
@@ -75,18 +82,24 @@
 
 [data-theme="dark"] .modal,
 :global([data-theme="dark"]) .modal,
-:global(.dark) .modal {
+:global(.dark) .modal,
+[data-theme="dark-colorblind"] .modal,
+:global([data-theme="dark-colorblind"]) .modal {
   border-color: var(--color-border-medium);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
 }
 
 [data-theme="dark"] .header,
-:global([data-theme="dark"]) .header {
+:global([data-theme="dark"]) .header,
+[data-theme="dark-colorblind"] .header,
+:global([data-theme="dark-colorblind"]) .header {
   border-bottom-color: var(--color-border-medium);
 }
 
 [data-theme="dark"] .footer,
-:global([data-theme="dark"]) .footer {
+:global([data-theme="dark"]) .footer,
+[data-theme="dark-colorblind"] .footer,
+:global([data-theme="dark-colorblind"]) .footer {
   border-top-color: var(--color-border-medium);
 }
 

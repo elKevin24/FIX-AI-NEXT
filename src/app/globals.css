@@ -117,6 +117,7 @@
   /* Ratio > 10:1 */
   --color-text-tertiary: var(--color-gray-700);
   /* Ratio > 7:1 (WCAG AAA) */
+  --color-text-muted: var(--color-gray-600);
   --color-text-inverse: hsl(0, 0%, 100%);
   --color-text-link: var(--color-primary-600);
   /* Ratio > 4.5:1 */
@@ -300,6 +301,7 @@
   --color-text-primary: hsl(210, 20%, 98%);
   --color-text-secondary: hsl(210, 15%, 88%);
   --color-text-tertiary: hsl(210, 10%, 75%);
+  --color-text-muted: hsl(210, 10%, 72%);
   --color-text-inverse: hsl(210, 30%, 10%);
   --color-text-link: hsl(220, 85%, 70%);
 
@@ -451,6 +453,7 @@
   --color-text-primary: hsl(213, 12%, 92%);
   --color-text-secondary: hsl(215, 10%, 80%);
   --color-text-tertiary: hsl(215, 8%, 70%);
+  --color-text-muted: hsl(215, 8%, 72%);
   --color-text-inverse: hsl(220, 14%, 11%);
   --color-text-link: hsl(212, 92%, 68%);
 
@@ -823,7 +826,7 @@ a {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-light);
   color: var(--color-gray-800);
   /* Gris oscuro para contraste WCAG AA */
   font-weight: var(--font-weight-semibold);
@@ -831,6 +834,12 @@ a {
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-sm);
   text-decoration: none;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .btn-glass {
+    background: var(--color-surface);
+  }
 }
 
 @media (hover: hover) {
@@ -849,21 +858,23 @@ a {
 .glassCard {
   background: var(--color-surface);
 
-  /* Fallback para navegadores sin backdrop-filter */
-  @supports not (backdrop-filter: blur(8px)) {
-    background: rgba(255, 255, 255, 0.95);
-  }
-
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
 }
 
-/* Para dark theme */
-[data-theme="dark"] .glassCard {
-  @supports not (backdrop-filter: blur(8px)) {
-    background: rgba(30, 30, 35, 0.95);
+@supports not ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  .glassCard {
+    background: hsl(0, 0%, 98%);
+  }
+
+  [data-theme="dark"] .glassCard {
+    background: hsl(210, 20%, 15%);
+  }
+
+  [data-theme="dark-colorblind"] .glassCard {
+    background: hsl(220, 13%, 18%);
   }
 }
 
@@ -1738,7 +1749,8 @@ a {
   }
 
   /* --- Dark Theme --- */
-  [data-theme="dark"] {
+  [data-theme="dark"],
+  [data-theme="dark-colorblind"] {
     --color-text-primary: hsl(0, 0%, 100%);
     --color-text-secondary: hsl(0, 0%, 93%);
     --color-text-tertiary: hsl(0, 0%, 85%);
@@ -1813,5 +1825,43 @@ a {
   [class*="divider"],
   [class*="separator"] {
     border-color: var(--separator-color) !important;
+  }
+}
+
+/* ========================================
+   ACCESSIBILITY: REDUCED TRANSPARENCY
+   Respaldo sólido cuando el sistema solicita transparencia reducida
+   ======================================== */
+
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root {
+    --color-surface: hsl(0, 0%, 100%);
+    --color-surface-hover: hsl(210, 20%, 96%);
+    --color-surface-active: hsl(210, 20%, 92%);
+  }
+
+  [data-theme="dark"] {
+    --color-surface: hsl(210, 20%, 14%);
+    --color-surface-hover: hsl(210, 20%, 18%);
+    --color-surface-active: hsl(210, 20%, 22%);
+  }
+
+  [data-theme="dark-colorblind"] {
+    --color-surface: hsl(220, 13%, 17%);
+    --color-surface-hover: hsl(220, 13%, 21%);
+    --color-surface-active: hsl(220, 13%, 25%);
+  }
+
+  .btn-glass,
+  .glassCard {
+    background: var(--color-surface);
   }
 }
