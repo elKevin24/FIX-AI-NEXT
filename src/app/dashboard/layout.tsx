@@ -17,7 +17,7 @@ export default async function DashboardLayout({
         <form
             action={async () => {
                 'use server';
-                await signOut();
+                await signOut({ redirectTo: '/login' });
             }}
             style={{ width: '100%' }}
         >
@@ -40,7 +40,7 @@ export default async function DashboardLayout({
                     boxSizing: 'border-box'
                 }}
             >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                     <polyline points="16 17 21 12 16 7"></polyline>
                     <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -54,7 +54,7 @@ export default async function DashboardLayout({
         <ToastProvider>
             <div className={styles['container']}>
                 <Sidebar logoutButton={logoutButton} userRole={session?.user?.role} />
-                <main className={styles['mainContent']}>
+                <main id="main-content" tabIndex={-1} className={styles['mainContent']}>
                     <TopNav />
                     {children}
                 </main>

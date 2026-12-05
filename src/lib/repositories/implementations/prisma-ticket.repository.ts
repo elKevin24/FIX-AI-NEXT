@@ -40,30 +40,62 @@ export class PrismaTicketRepository implements ITicketRepository {
     }
 
     /**
-     * Public lookup for ticket by non-enumerable UUID (ticket id or publicAccessToken).
-     * Sequential ticket numbers are rejected to prevent anonymous enumeration.
+     * Public lookup for ticket by full UUID, publicAccessToken, 8-char hex UUID prefix,
+     * or formatted ticketNumber (e.g., SAT-2026-00001). Protected by public action rate-limiting
+     * and returns only non-PII fields via PUBLIC_TICKET_SELECT.
      */
     static async findPublicByIdOrNumber(rawId: string) {
         if (typeof rawId !== 'string') return null;
-        const id = rawId.trim();
+        const id = rawId.trim().replace(/^#/, '');
+        if (!id) return null;
+
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-        if (!isUuid) return null;
+        if (isUuid) {
+            let ticket = await prisma.ticket.findUnique({
+                where: { id },
+                select: PUBLIC_TICKET_SELECT,
+            });
 
-        let ticket = await prisma.ticket.findUnique({
-            where: { id },
-            select: PUBLIC_TICKET_SELECT,
-        });
+            if (!ticket) {
+                ticket = await prisma.ticket.findFirst({
+                    where: {
+                        publicAccessToken: id,
+                    },
+                    select: PUBLIC_TICKET_SELECT,
+                });
+            }
 
-        if (!ticket) {
-            ticket = await prisma.ticket.findFirst({
+            return ticket;
+        }
+
+        const isUuidPrefix = /^[0-9a-f]{8}$/i.test(id);
+        if (isUuidPrefix) {
+            const lowerPrefix = id.toLowerCase();
+            return await prisma.ticket.findFirst({
                 where: {
-                    publicAccessToken: id,
+                    id: {
+                        gte: `${lowerPrefix}-0000-0000-0000-000000000000`,
+                        lte: `${lowerPrefix}-ffff-ffff-ffff-ffffffffffff`,
+                    },
                 },
                 select: PUBLIC_TICKET_SELECT,
             });
         }
 
-        return ticket;
+        const isTicketNumber = /^[A-Z]{2,6}-\d{4}-\d{3,8}$/i.test(id);
+        if (isTicketNumber) {
+            return await prisma.ticket.findFirst({
+                where: {
+                    ticketNumber: {
+                        equals: id.toUpperCase(),
+                        mode: 'insensitive',
+                    },
+                },
+                select: PUBLIC_TICKET_SELECT,
+            });
+        }
+
+        return null;
     }
 
     static getTenantDb(tenantId: string, userId: string) {

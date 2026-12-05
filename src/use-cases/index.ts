@@ -37,6 +37,6 @@ export * from './tickets/RemovePartFromTicketUseCase';
 export * from './tickets/AddServiceToTicketUseCase';
 export * from './tickets/RemoveServiceFromTicketUseCase';
 export * from './tickets/PublicCustomerApprovalUseCase';
-export type { TenantDb } from './tickets/CreateBatchTicketsUseCase';
+export type { TenantDb } from './tickets/create-ticket/CreateTicketUseCase';
 
 

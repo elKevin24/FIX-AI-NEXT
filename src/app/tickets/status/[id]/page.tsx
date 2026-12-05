@@ -28,5 +28,9 @@ export default async function TicketStatusPage({
     const { id } = await params;
     
     const ticket = await getTicketById(id);
-    return <TicketStatusCard ticket={ticket} />;
+    return (
+        <main id="main-content" tabIndex={-1}>
+            <TicketStatusCard ticket={ticket} />
+        </main>
+    );
 }

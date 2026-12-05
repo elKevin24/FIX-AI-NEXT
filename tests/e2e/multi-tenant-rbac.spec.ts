@@ -99,7 +99,7 @@ test.describe('Multi-Tenant Isolation (IDOR) & RBAC Matrix', () => {
     }
   });
 
-  test.fixme('BUG-06: MANAGER and VIEWER should not crash /dashboard/reports (getReportData throws uncaught Error)', async ({ browser }) => {
+  test('BUG-06: MANAGER and VIEWER should not crash /dashboard/reports (getReportData uses canViewReports)', async ({ browser }) => {
     for (const state of [AUTH_STATES.t1Manager, AUTH_STATES.t1Viewer]) {
       const context = await browser.newContext({ storageState: state });
       const page = await context.newPage();
@@ -110,7 +110,7 @@ test.describe('Multi-Tenant Isolation (IDOR) & RBAC Matrix', () => {
     }
   });
 
-  test.fixme('BUG-09: MANAGER, TECHNICIAN, and VIEWER should be denied access to /dashboard/settings/business (missing canManageTenantSettings check)', async ({ browser }) => {
+  test('BUG-09: MANAGER, TECHNICIAN, and VIEWER should be denied access to /dashboard/settings/business (canManageTenantSettings enforced)', async ({ browser }) => {
     for (const state of [AUTH_STATES.t1Manager, AUTH_STATES.t1Tech, AUTH_STATES.t1Viewer]) {
       const context = await browser.newContext({ storageState: state });
       const page = await context.newPage();

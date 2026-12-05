@@ -1,6 +1,6 @@
 # 🗺️ Roadmap Central — FIX-AI-NEXT
 
-**Fecha:** 2026-08-23
+**Fecha:** 2026-12-05
 **Propósito:** Índice único de todos los roadmaps del proyecto, con su estado de cumplimiento verificado contra el código (no solo los checkboxes de cada documento).
 
 ---
@@ -15,7 +15,7 @@
 | 2 | Plantillas de Servicio (Feature 2.5) | [`docs/archived/ROADMAP_SERVICE_TEMPLATES.md`](./archived/ROADMAP_SERVICE_TEMPLATES.md) | Sistema de plantillas de servicio | ✅ Implementado (Fases 1–6) | ~90% |
 | 3 | Triggers y Middleware | [`docs/TRIGGERS_MIDDLEWARE_ROADMAP.md`](./TRIGGERS_MIDDLEWARE_ROADMAP.md) | Integridad de datos en PostgreSQL + Prisma | 🟢 Completo (Triggers en DB, TenantPrisma, Tests y Docs) | ~95% |
 | 4 | Seguridad | [`docs/SECURITY_ROADMAP.md`](./SECURITY_ROADMAP.md) | Hardening P0–P3 | 🟢 Completo (P0-P3, CI/CD y dependencias limpias) | 100% |
-| 5 | Frontend SEO/A11y/Performance | [`docs/ROADMAP_FRONTEND_AUDIT.md`](./ROADMAP_FRONTEND_AUDIT.md) | SEO, accesibilidad WCAG AA, performance | 🟢 Cumplimiento alto (Meta, JSON-LD, H1 únicos, focus trap Modal, lazy charts) | ~90% |
+| 5 | Frontend SEO/A11y/Performance | [`docs/ROADMAP_FRONTEND_AUDIT.md`](./ROADMAP_FRONTEND_AUDIT.md) | SEO, accesibilidad WCAG AA, performance | ✅ Auditoría WCAG 2.1 AA completada (15/15 issues `AUD-001`–`AUD-015` resueltos) | ~96% |
 | 6 | Ticket Workflow UI | [`docs/TICKET_WORKFLOW_ROADMAP.md`](./TICKET_WORKFLOW_ROADMAP.md) | UI del workflow de tickets | 🟢 UI & Backend sincronizados (Diálogos, Workflow, Timeline) | ~95% |
 | 7 | Mejoras del Sistema de Temas | [`docs/THEME_IMPROVEMENTS_ROADMAP.md`](./THEME_IMPROVEMENTS_ROADMAP.md) | Accesibilidad/UX de temas | 🟢 Sprints 1–2 completados + prefers-contrast | ~90% |
 | 8 | Análisis de Alineación | [`docs/ROADMAP_ALIGNMENT_ANALYSIS.md`](./ROADMAP_ALIGNMENT_ANALYSIS.md) | Análisis (no ejecutable) | 📄 Documento histórico | N/A |
@@ -81,14 +81,14 @@ El documento dice "📋 Pendiente de Aprobación" pero está **desactualizado**:
 
 ---
 
-### 5. Frontend SEO / Accesibilidad / Performance 🟢 (~85%)
+### 5. Frontend SEO / Accesibilidad / Performance 🟢 (~96%)
 `docs/ROADMAP_FRONTEND_AUDIT.md`
 
 | Fase | Estado | Progreso |
 |------|--------|----------|
 | 1. SEO Críticos | 🟢 Completo | 10/10 (Meta descriptions, H1 únicos verificados, JSON-LD @graph) |
-| 2. Performance Core | 🟢 Alto | 8/11 (Next/Image, fonts, lazy charts recharts, lazy qrcode/jspdf/html2canvas, Speed Insights + Analytics) |
-| 3. Accesibilidad AA | 🟡 Medio-Alto | 10/14 (skip link, focus-visible, focus trap Modal, aria-labels, toasts, tablas con scope+caption, landmarks verificados) |
+| 2. Performance Core | 🟢 Alto | 9/11 (Next/Image, fonts, lazy charts recharts, lazy qrcode/jspdf/html2canvas, LCP sin fadeInUp bloqueante, Speed Insights + Analytics) |
+| 3. Accesibilidad AA | ✅ Completo | 14/14 (skip link + único `<main>`, focus-visible + HCM, focus trap Modal + `useId`, teclado en DataTable, drawer móvil con `inert`, contraste Dark Mode WCAG AA, `AUD-001`–`AUD-015` resueltos) |
 | 4. Optimización JS/DX | 🟡 Parcial | 2/9 por checklist (error boundaries globales; source maps off) |
 | 5. SEO Avanzado | 🟡 Parcial | 3/5 |
 
@@ -142,4 +142,4 @@ Documento histórico conservado para referencia.
 
 ---
 
-*Última actualización: 2026-08-23 — estados verificados contra el código fuente.*
+*Última actualización: 2026-12-05 — estados verificados contra el código fuente (Auditoría Frontend `AUD-001`–`AUD-015` y bugs QA/E2E `BUG-01`–`BUG-09` resueltos).*

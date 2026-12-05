@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/Button';
 
 export default function NotFound() {
   return (
-    <div
-      role="region"
+    <main
+      id="main-content"
+      tabIndex={-1}
       aria-label="Página no encontrada"
       style={{
         display: 'flex',
@@ -56,6 +57,6 @@ export default function NotFound() {
           Panel de Control
         </Button>
       </div>
-    </div>
+    </main>
   );
 }

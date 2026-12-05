@@ -141,9 +141,7 @@ export default function RootLayout({
                 <ThemeInit />
                 <ThemeProvider>
                     <PWAProvider>
-                        <main id="main-content" tabIndex={-1}>
-                            {children}
-                        </main>
+                        {children}
                     </PWAProvider>
                 </ThemeProvider>
                 <SpeedInsights />

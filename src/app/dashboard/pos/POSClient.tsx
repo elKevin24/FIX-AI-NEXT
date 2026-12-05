@@ -287,6 +287,7 @@ export default function POSClient({
 
                     <div className={styles['searchBar']}>
                         <Input
+                            aria-label="Buscar producto por nombre o SKU"
                             placeholder="Buscar producto por nombre o SKU..."
                             value={searchProduct}
                             onChange={(e) => setSearchProduct(e.target.value)}
@@ -330,8 +331,9 @@ export default function POSClient({
                         {cart.length > 0 && <span>{cart.reduce((s, i) => s + i.quantity, 0)} item{cart.reduce((s, i) => s + i.quantity, 0) !== 1 ? 's' : ''}</span>}
                     </div>
                     <div className={styles['customerSection']}>
-                        <label className={styles['label']}>Cliente</label>
+                        <label htmlFor="pos-customer-search" className={styles['label']}>Cliente</label>
                         <Input
+                            id="pos-customer-search"
                             placeholder="Buscar cliente..."
                             value={searchCustomer}
                             onChange={(e) => setSearchCustomer(e.target.value)}

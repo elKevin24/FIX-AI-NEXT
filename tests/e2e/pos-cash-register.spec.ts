@@ -5,7 +5,7 @@ test.use({ storageState: AUTH_STATES.t1Admin });
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Financial Module: Cash Register, POS, Quotations & Returns', () => {
-  test.fixme('BUG-01: CashRegisterClient should update UI immediately after openCashRegister without full reload or Decimal serialization error', async ({ page }) => {
+  test('BUG-01: CashRegisterClient should update UI immediately after openCashRegister without full reload or Decimal serialization error', async ({ page }) => {
     const monitors = attachRuntimeMonitors(page);
     await page.goto('/dashboard/cash-register');
 
@@ -18,7 +18,7 @@ test.describe('Financial Module: Cash Register, POS, Quotations & Returns', () =
     }
   });
 
-  test.fixme('BUG-08: CashRegisterClient should not throw React hydration mismatch on transaction timestamps (toLocaleTimeString without fixed locale)', async ({ page }) => {
+  test('BUG-08: CashRegisterClient should not throw React hydration mismatch on transaction timestamps (deterministic locale/timezone)', async ({ page }) => {
     const monitors = attachRuntimeMonitors(page);
     await page.goto('/dashboard/cash-register');
     expect(monitors.pageErrors).toEqual([]);

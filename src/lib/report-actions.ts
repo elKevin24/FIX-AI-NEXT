@@ -9,7 +9,7 @@ import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { DateRangeSchema } from '@/lib/schemas';
 import { GetReportDataUseCase } from '@/use-cases/reports';
-import { isAdmin } from '@/lib/auth-utils';
+import { hasPermission } from '@/lib/auth-utils';
 
 export async function getReportData(startDate?: Date, endDate?: Date) {
   const session = await auth();
@@ -17,8 +17,8 @@ export async function getReportData(startDate?: Date, endDate?: Date) {
     throw new Error('No autorizado');
   }
 
-  if (!isAdmin(session.user.role)) {
-    throw new Error('Solo los administradores pueden generar reportes');
+  if (!hasPermission(session.user.role, 'canViewReports')) {
+    throw new Error('No tienes permiso para generar reportes');
   }
 
   // Validación Zod de fechas (convertir Date → ISO string para el schema)

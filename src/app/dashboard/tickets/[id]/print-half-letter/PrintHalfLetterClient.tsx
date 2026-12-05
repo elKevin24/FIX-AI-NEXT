@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import styles from './print-half-letter.module.css';
@@ -118,6 +118,39 @@ const getPriorityLabel = (priority?: string | null) => {
 };
 
 export default function PrintHalfLetterClient({ ticket }: Props) {
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const generateQR = async () => {
+      try {
+        const QRCode = (await import('qrcode')).default;
+        const base = typeof window !== 'undefined' ? window.location.origin : '';
+        const ticketUrl = `${base}/tickets/status/${ticket.id}`;
+        const qrDataUrl = await QRCode.toDataURL(ticketUrl, {
+          width: 96,
+          margin: 1,
+          color: {
+            dark: '#000000',
+            light: '#FFFFFF',
+          },
+          errorCorrectionLevel: 'M',
+        });
+        if (!cancelled) {
+          setQrCodeDataUrl(qrDataUrl);
+        }
+      } catch (error) {
+        console.error('Error generando QR code para media carta:', error);
+      }
+    };
+
+    generateQR();
+    return () => {
+      cancelled = true;
+    };
+  }, [ticket.id]);
+
   const handlePrint = () => {
     window.print();
   };
@@ -364,9 +397,24 @@ export default function PrintHalfLetterClient({ ticket }: Props) {
           </div>
 
           <div className={styles['footer']}>
-            <p className={styles['footerText']}>
-              {'Documento generado por FIX-AI • Formato Media Carta (5.5" x 8.5")'}
-            </p>
+            <div className={styles['footerContent']}>
+              <p className={styles['footerText']}>
+                {'Documento generado por FIX Workshop • Formato Media Carta (5.5" x 8.5")'}
+              </p>
+              {qrCodeDataUrl && (
+                <div className={styles['qrBlock']}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrCodeDataUrl}
+                    alt={`Código QR de seguimiento del ticket ${folio}`}
+                    width={64}
+                    height={64}
+                    className={styles['qrImage']}
+                  />
+                  <span className={styles['qrCaption']}>Seguimiento en línea</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { searchTicket } from '@/lib/actions';
 import TicketStatusCard from '@/components/tickets/TicketStatusCard';
@@ -19,7 +19,7 @@ interface TicketSearchClientProps {
     initialQuery?: string;
 }
 
-export default function TicketSearchClient({ 
+export default function TicketSearchClient({
     demoTickets = [],
     initialTicket = null,
     initialQuery = ''
@@ -28,10 +28,15 @@ export default function TicketSearchClient({
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(initialQuery && !initialTicket ? 'ID o código de ticket no encontrado.' : '');
     const [ticket, setTicket] = useState<any | null>(initialTicket);
+    const inputRef = useRef<HTMLInputElement>(null);
 
     const performSearch = async (query: string) => {
         const cleanQuery = query.trim();
-        if (!cleanQuery) return;
+        if (!cleanQuery) {
+            setError('Por favor ingresa un ID o código de ticket.');
+            inputRef.current?.focus();
+            return;
+        }
 
         setLoading(true);
         setError('');
@@ -59,83 +64,93 @@ export default function TicketSearchClient({
 
     return (
         <>
-            <div className={styles['backdrop']}></div>
+            <div className={styles['backdrop']} aria-hidden="true" />
             <div className={ticket ? styles['pageContainerCompact'] : styles['pageContainer']}>
                 {/* Navbar Simple */}
-                <nav className={styles['navbar']}>
+                <nav className={styles['navbar']} aria-label="Navegación del portal">
                     <div className={styles['logo']}>
-                        <div className={styles['logoSquare']}></div>
-                        FIX-AI
+                        <div className={styles['logoSquare']} aria-hidden="true" />
+                        <span>FIX Workshop</span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <ThemeSwitcher />
-                        <Link href="/" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none', fontSize: '0.875rem' }}>
+                    <div className={styles['navActions']}>
+                        <ThemeSwitcher placement="down" />
+                        <Link href="/" className={styles['homeLink']}>
                             Inicio
                         </Link>
                     </div>
                 </nav>
 
-                {/* Buscador Compacto */}
-                <div className={styles['searchBox']}>
-                    <div className={styles['searchHeader']}>
-                        <h1 className={styles['searchTitle']}>
-                            Estado de Reparación
-                        </h1>
-                        <p className={styles['searchSubtitle']}>
-                            Consulta el progreso de tu equipo
-                        </p>
+                <main id="main-content" tabIndex={-1} className={styles['mainArea']}>
+                    {/* Buscador Compacto */}
+                    <div className={styles['searchBox']}>
+                        <div className={styles['searchHeader']}>
+                            <h1 className={styles['searchTitle']}>
+                                Estado de Reparación
+                            </h1>
+                            <p className={styles['searchSubtitle']}>
+                                Consulta el progreso de tu equipo
+                            </p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className={styles['searchForm']} noValidate>
+                            <label htmlFor="ticket-search-input" className="sr-only">
+                                ID o código de ticket
+                            </label>
+                            <div className={`${styles['searchContainer']} ${error ? styles['searchContainerError'] : ''}`}>
+                                <input
+                                    ref={inputRef}
+                                    id="ticket-search-input"
+                                    type="text"
+                                    value={ticketId}
+                                    onChange={(e) => { setTicketId(e.target.value); setError(''); }}
+                                    placeholder="Ingresa tu código (ej: SAT-2026-00001 o 90287b37)"
+                                    className={styles['searchInput']}
+                                    aria-invalid={Boolean(error)}
+                                    aria-describedby={error ? 'ticket-search-error' : undefined}
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className={styles['searchButton']}
+                                >
+                                    {loading ? '...' : 'Buscar'}
+                                </button>
+                            </div>
+                            {error && (
+                                <p id="ticket-search-error" className={styles['errorMessage']} role="alert">
+                                    {error}
+                                </p>
+                            )}
+                        </form>
+
+                        {/* Ejemplos Dinámicos */}
+                        {!ticket && demoTickets.length > 0 && (
+                            <div className={styles['demoContainer']}>
+                                {demoTickets.map((demo) => (
+                                    <button
+                                        key={demo.id}
+                                        type="button"
+                                        onClick={() => {
+                                            const id = demo.id.slice(0, 8);
+                                            setTicketId(id);
+                                            performSearch(id);
+                                        }}
+                                        className={styles['demoButton']}
+                                    >
+                                        Demo {demo.deviceType || 'Equipo'} ({demo.title})
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
-                    <form onSubmit={handleSubmit} style={{ position: 'relative' }}>
-                        <div className={`${styles['searchContainer']} ${error ? styles['searchContainerError'] : ''}`}>
-                            <input
-                                type="text"
-                                value={ticketId}
-                                onChange={(e) => { setTicketId(e.target.value); setError(''); }}
-                                placeholder="Ingresa tu ID de Ticket (ej: 90287b37)"
-                                className={styles['searchInput']}
-                            />
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className={styles['searchButton']}
-                            >
-                                {loading ? '...' : 'Buscar'}
-                            </button>
-                        </div>
-                        {error && (
-                            <p className={styles['errorMessage']}>
-                                {error}
-                            </p>
-                        )}
-                    </form>
-
-                    {/* Ejemplos Dinámicos */}
-                    {!ticket && demoTickets.length > 0 && (
-                        <div className={styles['demoContainer']}>
-                            {demoTickets.map((demo) => (
-                                <button
-                                    key={demo.id}
-                                    onClick={() => {
-                                        const id = demo.id.slice(0, 8);
-                                        setTicketId(id);
-                                        performSearch(id);
-                                    }}
-                                    className={styles['demoButton']}
-                                >
-                                    Demo {demo.deviceType || 'Equipo'} ({demo.title})
-                                </button>
-                            ))}
+                    {/* Resultado (Card) */}
+                    {ticket && (
+                        <div className={styles['resultContainer']}>
+                            <TicketStatusCard ticket={ticket} />
                         </div>
                     )}
-                </div>
-
-                {/* Resultado (Card) */}
-                {ticket && (
-                    <div className={styles['resultContainer']}>
-                        <TicketStatusCard ticket={ticket} />
-                    </div>
-                )}
+                </main>
             </div>
         </>
     );

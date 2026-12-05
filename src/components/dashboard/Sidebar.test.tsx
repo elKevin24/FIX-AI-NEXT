@@ -70,19 +70,19 @@ describe('Sidebar Component', () => {
     // Or better, checking if the state update triggers re-render with different class.
     
     fireEvent.click(toggleBtn);
-    
-    // After click, the sidebar should have the open class.
-    // Since we can't easily predict the hashed class name without more setup,
-    // we can check if the style attribute or some other indicator changes, 
-    // OR just verify the component logic by mocking the CSS module?
-    // No, let's assume the component adds a class.
-    // Let's debug the class list if needed, but for now let's assume standard behavior.
-    
-    // Actually, checking for 'open' string in className might fail if hashed.
-    // However, I can check if the overlay becomes visible or present.
-    // <div className={`${styles['overlay']} ${isOpen ? styles['open'] : ''}`}
-    
-    // Let's verify the logic by firing click and checking if "open" appears in className *if* mocks aren't hashing aggressively,
-    // OR just trust the interactions.
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('hides restricted links for TECHNICIAN and shows templates for MANAGER/ADMIN', () => {
+    const { rerender } = render(<Sidebar logoutButton={logoutButton} userRole="TECHNICIAN" />);
+    expect(screen.queryByText('Reportes')).toBeNull();
+    expect(screen.queryByText('Plantillas')).toBeNull();
+
+    rerender(<Sidebar logoutButton={logoutButton} userRole="MANAGER" />);
+    expect(screen.getByText('Reportes')).toBeDefined();
+    expect(screen.getByText('Plantillas')).toBeDefined();
   });
 });

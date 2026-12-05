@@ -83,4 +83,34 @@ describe('DataTable component', () => {
     fireEvent.click(row);
     expect(handleRowClick).toHaveBeenCalledWith(mockData[0]);
   });
+
+  it('renders native sort buttons in sortable headers and toggles aria-sort', () => {
+    render(<DataTable columns={columns} data={mockData} />);
+
+    const sortBtn = screen.getByRole('button', { name: /product name/i });
+    const headerCell = sortBtn.closest('th');
+    expect(headerCell?.getAttribute('aria-sort')).toBe('none');
+
+    fireEvent.click(sortBtn);
+    expect(headerCell?.getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('triggers onRowClick when pressing Enter or Space on a clickable row', () => {
+    const handleRowClick = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        data={mockData}
+        onRowClick={handleRowClick}
+      />
+    );
+
+    const row = screen.getByText('Screen iPhone 13').closest('tr')!;
+    expect(row.getAttribute('tabindex')).toBe('0');
+
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(handleRowClick).toHaveBeenCalledTimes(2);
+    expect(handleRowClick).toHaveBeenCalledWith(mockData[0]);
+  });
 });

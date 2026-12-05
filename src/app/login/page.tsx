@@ -42,9 +42,9 @@ export default function LoginPage() {
   };
 
   return (
-    <main className={styles['container']}>
+    <main id="main-content" tabIndex={-1} className={styles['container']}>
       {/* Elementos decorativos */}
-      <div className={styles['decorativeBlobs']}>
+      <div className={styles['decorativeBlobs']} aria-hidden="true">
         <div className={`${styles['blob']} ${styles['blob1']}`} />
         <div className={`${styles['blob']} ${styles['blob2']}`} />
         <div className={`${styles['blob']} ${styles['blob3']}`} />
@@ -53,21 +53,8 @@ export default function LoginPage() {
       {/* Contenedor principal */}
       <div className={styles['cardWrapper']}>
         {/* Back to Home Link */}
-        <div style={{ marginBottom: 'var(--spacing-4)', textAlign: 'center' }}>
-          <Link
-            href="/"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 'var(--spacing-2)',
-              color: 'var(--color-text-secondary)',
-              textDecoration: 'none',
-              fontSize: 'var(--font-size-sm)',
-              transition: 'color 0.2s'
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--color-primary-600)'}
-            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--color-text-secondary)'}
-          >
+        <div className={styles['backNav']}>
+          <Link href="/" className={styles['backLink']}>
             <ArrowLeft size={16} aria-hidden="true" /> Volver al inicio
           </Link>
         </div>

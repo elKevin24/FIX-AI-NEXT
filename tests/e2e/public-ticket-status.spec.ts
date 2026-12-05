@@ -40,7 +40,7 @@ test.describe('Public Ticket Status Portal (Unauthenticated)', () => {
     expect(monitors.http5xx).toEqual([]);
   });
 
-  test.fixme('BUG-05: public search should support ticketNumber (SAT-2026-00001) and 8-char UUID prefix matching input placeholder', async ({ page }) => {
+  test('BUG-05: public search should support ticketNumber (SAT-2026-00001) and 8-char UUID prefix matching input placeholder', async ({ page }) => {
     await page.goto('/tickets/status');
     await page.locator('input').first().fill('SAT-2026-00001');
     await page.getByRole('button', { name: /Buscar|Consultar/i }).click();

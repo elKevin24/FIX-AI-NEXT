@@ -6,5 +6,9 @@ export default function DesignSystemPage() {
     notFound();
   }
 
-  return <DesignSystemClient />;
+  return (
+    <main id="main-content" tabIndex={-1}>
+      <DesignSystemClient />
+    </main>
+  );
 }

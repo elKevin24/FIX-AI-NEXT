@@ -117,6 +117,7 @@
   /* Ratio > 10:1 */
   --color-text-tertiary: var(--color-gray-700);
   /* Ratio > 7:1 (WCAG AAA) */
+  --color-text-muted: var(--color-text-tertiary);
   --color-text-inverse: hsl(0, 0%, 100%);
   --color-text-link: var(--color-primary-600);
   /* Ratio > 4.5:1 */
@@ -300,6 +301,7 @@
   --color-text-primary: hsl(210, 20%, 98%);
   --color-text-secondary: hsl(210, 15%, 88%);
   --color-text-tertiary: hsl(210, 10%, 75%);
+  --color-text-muted: var(--color-text-tertiary);
   --color-text-inverse: hsl(210, 30%, 10%);
   --color-text-link: hsl(220, 85%, 70%);
 
@@ -451,6 +453,7 @@
   --color-text-primary: hsl(213, 12%, 92%);
   --color-text-secondary: hsl(215, 10%, 80%);
   --color-text-tertiary: hsl(215, 8%, 70%);
+  --color-text-muted: var(--color-text-tertiary);
   --color-text-inverse: hsl(220, 14%, 11%);
   --color-text-link: hsl(212, 92%, 68%);
 
@@ -980,7 +983,8 @@ a {
 .form-input:focus,
 .form-textarea:focus,
 .form-select:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--color-primary-600);
   box-shadow: 0 0 0 3px var(--color-primary-100);
 }

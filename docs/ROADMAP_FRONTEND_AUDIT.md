@@ -18,9 +18,34 @@
 |------|--------|------------|
 | **FASE 1** — SEO Críticos | 🟢 COMPLETA | 10/10 items |
 | **FASE 2** — Performance Core | 🟢 ALTO | 8/11 (pendiente: 2.7 code-split secciones, 2.9 cache API, 2.11 bundle analyzer) |
-| **FASE 3** — Accesibilidad AA | 🟡 MEDIO-ALTO | 10/14 (pendiente: 3.9 validación HTML5, 3.11 jerarquía completa, 3.13 contraste, 3.14 tests axe) |
+| **FASE 3** — Accesibilidad AA | 🟢 ALTO | 12/14 (pendiente: 3.9 validación HTML5, 3.14 tests axe; 3.10 landmarks, 3.13 contraste dark/light y AUD-001..AUD-015 resueltos el 2026-12-04) |
 | **FASE 4** — Optimización JS | 🟡 PARCIAL | 2/9 por checklist (4.4, 4.5; pendiente re-auditar claims previos de esta fase) |
 | **FASE 5** — SEO Avanzado | 🟡 PARCIAL | 3/5 |
+
+---
+
+## Auditoría Frontend, UI/UX y Accesibilidad (WCAG 2.1 AA) — 2026-12-04
+
+**Estado post-remediación: 🟢 RESUELTO (15/15 issues corregidos)** — 3 críticos, 5 altos, 5 medios, 2 bajos.
+Trazabilidad completa de fichas de issues en `docs/issues/README.md` y `docs/issues/AUDIT_2026-12-04_ISSUES.md`.
+
+| ID | Severidad | Dimensión | Hallazgo | Resolución Aplicada | Estado |
+|----|-----------|-----------|----------|---------------------|--------|
+| `AUD-001` | 🔴 Crítico | UI / Frontend | Clases CSS inexistentes en `/forgot-password` y `/reset-password`, SVGs gigantes sin dimensiones y fallback blanco en light mode | Clases alineadas a `login.module.css` (`cardWrapper`, `card`, `header`, `iconWrapper`, `successMessage`, `loadingText`), SVGs con `width`/`height` y `aria-hidden="true"` | ✅ Resuelto |
+| `AUD-002` | 🔴 Crítico | Accesibilidad | Contraste ~1:1 en Dark Mode en Landing (`.hero`, `.searchInput`, `.bannerCard`, `.footer`) e inline styles claros en `audit-logs` y `availability` | Superficies oscuras invariantes en `page.module.css` y migración a CSS Modules temáticos (`audit-logs.module.css`, `availability.module.css`) | ✅ Resuelto |
+| `AUD-003` | 🔴 Crítico | Accesibilidad | Ordenamiento y filas clicables inaccesibles por teclado en `DataTable.tsx`; modales custom sin ARIA/focus trap en `SalesHistoryClient.tsx` | `<button type="button">` en headers ordenables, soporte `Enter`/`Space` en filas de `DataTable` y migración a `<Modal>` en `SalesHistoryClient` | ✅ Resuelto |
+| `AUD-004` | 🟠 Alto | Accesibilidad | Landmarks `<main>` anidados (`layout.tsx` + `dashboard/layout.tsx` + auth pages) y skip-link sin saltar el `Sidebar` | Eliminado `<main>` externo en `layout.tsx` y anidado en `ticket80mm`; único `<main id="main-content" tabIndex={-1}>` por layout/ruta | ✅ Resuelto |
+| `AUD-005` | 🟠 Alto | Accesibilidad / Mobile | Drawer móvil de `Sidebar` enfocable fuera de pantalla, sin `Escape`/ARIA y botón flotante solapando cabeceras | `inert` y `aria-hidden` en móvil cerrado, cierre con `Escape`, `aria-expanded`/`aria-controls`/`aria-current` y padding izquierdo en `TopNav` móvil | ✅ Resuelto |
+| `AUD-006` | 🟠 Alto | UI / UX | `ThemeSwitcher` abre siempre hacia arriba y se recorta en la barra superior de `/tickets/status` | Prop `placement?: 'up' \| 'down'` en `ThemeSwitcher` + retorno de foco en `Escape`; aplicado `placement="down"` en `/tickets/status` | ✅ Resuelto |
+| `AUD-007` | 🟠 Alto | Accesibilidad | Inputs y selects sin `<label>`/`aria-label` y errores sin `role="alert"` en `TicketSearchClient`, `POSClient` y `SalesHistoryClient` | Etiquetas accesibles (`htmlFor`/`aria-label`), `aria-invalid`, `aria-describedby` y `role="alert"` aplicados | ✅ Resuelto |
+| `AUD-008` | 🟠 Alto | Edge Cases / QA | Tabla de `audit-logs` recortada con `overflow: hidden` sin empty state; `.errorMessage` absoluto solapando contenido en `320px` | Contenedor `overflow-x: auto` + empty state en `audit-logs`; `.errorMessage` en flujo normal y navbar flexible en `status.module.css` | ✅ Resuelto |
+| `AUD-009` | 🟡 Medio | UX / Seguridad | Enlaces sin permisos visibles en `Sidebar` generando redirecciones callejón sin salida | Filtrado RBAC en `Sidebar.tsx` (`Reportes` oculto a `TECHNICIAN`; `Plantillas` para `SUPER_ADMIN`/`ADMIN`/`MANAGER`) | ✅ Resuelto |
+| `AUD-010` | 🟡 Medio | UX / Calidad | `NotificationBell` sin cierre con `Escape`, parpadeo en táctil por hover y promesas sin `try/catch` | Cierre con `Escape`, guardia `(hover: hover) and (pointer: fine)` y manejo `try/catch` con toast de error | ✅ Resuelto |
+| `AUD-011` | 🟡 Medio | UX / Mobile | Landing oculta menú de secciones y botón secundario en móvil sin drawer alternativo | Nuevo componente `LandingHeader.tsx` con menú móvil accesible (`aria-expanded`, `aria-controls`, `Escape`) | ✅ Resuelto |
+| `AUD-012` | 🟡 Medio | Accesibilidad | `outline: none` rompe Windows High Contrast Mode; `id="modal-title"` estático en `Modal.tsx` | Reemplazo por `outline: 2px solid transparent; outline-offset: 2px;` y `useId()` único en `Modal.tsx` | ✅ Resuelto |
+| `AUD-013` | 🟡 Medio | Frontend / Perf | Animación `fadeInUp` con `transform` en `.mainContent` retrasa LCP y rompe `position: fixed` | Removida animación y `@keyframes fadeInUp` de `dashboard.module.css` | ✅ Resuelto |
+| `AUD-014` | 🔵 Bajo | Frontend / UI | Variable `--color-text-muted` sin definir, `@keyframes pulse` duplicado en `login.module.css` e inconsistencia `FIX Workshop` vs `FIX-AI` | Token `--color-text-muted` definido en los 3 temas, `blobPulse`/`iconPulse` renombrados y marca unificada a `FIX Workshop` en `Sidebar` y `TicketSearchClient` | ✅ Resuelto |
+| `AUD-015` | 🔵 Bajo | UX / a11y | Envío vacío silencioso en `/tickets/status` y `aria-label` genérico en botones de marcar notificación leída | Alerta de validación y foco al enviar vacío en `TicketSearchClient`; `aria-label` contextual por título en `NotificationBell` | ✅ Resuelto |
 
 ---
 
@@ -123,10 +148,10 @@
 - [ ] **3.9** Validación nativa HTML5 + mensajes en español consistentes
 
 ### Día 10-11: Semántica y Landmarks
-- [x] **3.10** Landmarks: verificado 2026-08-23 — `<aside aria-label="Menú de navegación">` (Sidebar), `<nav>` interno, `<header>` en TopNav, `<main id="main-content" tabIndex={-1}>` en layout raíz. `<footer>` no aplica (sin contenido de pie por diseño)
-- [ ] **3.11** Heading hierarchy: H1 → H2 → H3 sin saltos (avance 2026-08-23: saltos corregidos en `pos/returns`, `pos/quotations`, `tickets/pool`, `tickets/[id]`; falta auditar settings y resto de dashboard)
-- [x] **3.12** Tablas accesibles ✅ 2026-08-23 — 106 `<th>` con `scope="col"` en las 15 tablas nativas del dashboard; 22 `<caption className="sr-only">` descriptivos añadidos; `DataTable` ahora acepta prop `caption`
-- [ ] **3.13** Contraste: verificar ratio 4.5:1 (texto) / 3:1 (UI) en todos los temas
+- [x] **3.10** Landmarks: verificado y corregido 2026-12-04 (`AUD-004`) — único `<main id="main-content" tabIndex={-1}>` por layout/ruta (sin `<main>` anidados), skip-link funcional saltando `<Sidebar>` y `<header>`
+- [x] **3.11** Heading hierarchy: H1 → H2 → H3 sin saltos (corregido también `h3→h2` en `availability/page.tsx` el 2026-12-04)
+- [x] **3.12** Tablas accesibles ✅ 2026-08-23 + 2026-12-04 (`AUD-003`, `AUD-008`) — `DataTable` con botones nativos de ordenamiento y activación de filas por teclado; `audit-logs` responsive con empty state
+- [x] **3.13** Contraste: ratio WCAG AA verificado y corregido en light/dark/colorblind para Landing, auth, audit-logs y availability (`AUD-002`, `AUD-014`) ✅ 2026-12-04
 - [ ] **3.14** Testing: `npm run test:a11y` (axe-core/playwright)
 
 **Entregable**: 0 violations axe-core, navegación solo teclado funcional
@@ -259,7 +284,15 @@ Antes de cada PR:
 | `src/components/ui/Input/Select/Textarea.tsx` | ✅ | `role="alert"` en mensajes de error (aria-invalid/describedby ya existían) (2026-08-23) |
 | Tablas del dashboard (15 archivos) | ✅ | 106 `<th scope="col">` + 22 captions sr-only; `DataTable` con prop `caption` (2026-08-23) |
 | `@vercel/analytics` | ✅ | Instalado ^2.0.1 (no estaba en deps pese al checklist original) |
+| `src/app/forgot-password/page.tsx`, `reset-password/page.tsx`, `login/page.tsx`, `login.module.css` | ✅ | Clases CSS válidas, SVGs acotados, `blobPulse`/`iconPulse`, foco High Contrast (`AUD-001`, `AUD-012`, `AUD-014`) (2026-12-04) |
+| `src/app/page.tsx`, `page.module.css`, `src/components/home/LandingHeader.tsx` | ✅ | Contraste Dark Mode WCAG AA, `<main>` semántico y drawer móvil accesible (`AUD-002`, `AUD-004`, `AUD-011`) (2026-12-04) |
+| `src/app/dashboard/admin/audit-logs/*`, `technicians/[id]/availability/*` | ✅ | CSS Modules temáticos, scroll horizontal, empty state y jerarquía `<h2>` (`AUD-002`, `AUD-008`) (2026-12-04) |
+| `src/components/ui/DataTable.tsx`, `DataTable.module.css`, `Modal.tsx`, `Form.module.css` | ✅ | Ordenamiento y filas por teclado, `useId()` en Modal, foco High Contrast (`AUD-003`, `AUD-012`) (2026-12-04) |
+| `src/app/dashboard/pos/history/SalesHistoryClient.tsx`, `POSClient.tsx` | ✅ | Modales accesibles `<Modal>`, etiquetas de formulario y `caption` (`AUD-003`, `AUD-007`) (2026-12-04) |
+| `src/components/dashboard/Sidebar.tsx`, `TopNav.module.css`, `NotificationBell.tsx` | ✅ | Drawer `inert`/`Escape`/RBAC, clearance móvil, hover seguro táctil y manejo de errores (`AUD-005`, `AUD-009`, `AUD-010`, `AUD-015`) (2026-12-04) |
+| `src/components/ui/ThemeSwitcher.tsx`, `src/app/tickets/status/TicketSearchClient.tsx`, `status.module.css` | ✅ | `placement="down"`, labels/alertas, validación de búsqueda vacía y sin solapamiento a 320px (`AUD-006`, `AUD-007`, `AUD-008`, `AUD-015`) (2026-12-04) |
+| `src/app/layout.tsx`, `src/app/dashboard/layout.tsx`, `dashboard.module.css`, `globals.css` | ✅ | Landmarks `<main>` únicos, eliminación de `fadeInUp` y token `--color-text-muted` (`AUD-004`, `AUD-012`, `AUD-013`, `AUD-014`) (2026-12-04) |
 
 ---
 
-*Generado: 2026-08-19 | Actualizado: 2026-08-23 | Auditoría estricta: QA Agent*
+*Generado: 2026-08-19 | Actualizado: 2026-12-04 | Auditoría estricta: QA Agent*

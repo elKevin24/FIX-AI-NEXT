@@ -11,12 +11,17 @@ const themes: { value: Theme; label: string; icon: string }[] = [
     { value: 'dark-colorblind', label: 'Dark Colorblind', icon: '👁️' },
 ];
 
-export default function ThemeSwitcher() {
+interface ThemeSwitcherProps {
+    placement?: 'up' | 'down';
+}
+
+export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps = {}) {
     const { theme, setTheme } = useTheme();
     const [isOpen, setIsOpen] = useState(false);
     const [focusedIndex, setFocusedIndex] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
     const currentTheme = themes.find((t) => t.value === theme) || themes[0];
@@ -80,6 +85,7 @@ export default function ThemeSwitcher() {
             case 'Escape':
                 e.preventDefault();
                 setIsOpen(false);
+                triggerRef.current?.focus();
                 break;
             case 'Home':
                 e.preventDefault();
@@ -114,6 +120,8 @@ export default function ThemeSwitcher() {
         <>
             <div className={styles['themeSwitcher']} ref={dropdownRef}>
                 <button
+                    ref={triggerRef}
+                    type="button"
                     className={styles['themeButton']}
                     onClick={() => {
                         if (!isOpen) {
@@ -158,7 +166,7 @@ export default function ThemeSwitcher() {
                         role="menu"
                         aria-orientation="vertical"
                         aria-label="Selección de tema"
-                        className={styles['dropdown']}
+                        className={`${styles['dropdown']} ${placement === 'down' ? styles['dropdownDown'] : styles['dropdownUp']}`}
                         onKeyDown={handleKeyDown}
                     >
                         {themes.map((t, index) => (
