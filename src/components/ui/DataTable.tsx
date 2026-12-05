@@ -27,6 +27,7 @@ export function DataTable<TData, TValue>({
     isLoading = false,
     caption,
 }: DataTableProps<TData, TValue>) {
+    'use no memo';
     const [sorting, setSorting] = React.useState<SortingState>([]);
 
     // eslint-disable-next-line react-hooks/incompatible-library
