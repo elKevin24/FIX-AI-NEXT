@@ -20,7 +20,9 @@ import {
     RotateCcw,
     BarChart3,
     UserCog,
-    Settings
+    Settings,
+    PanelLeftClose,
+    PanelLeftOpen
 } from 'lucide-react';
 import ThemeSwitcher from '@/components/ui/ThemeSwitcher';
 import styles from './Sidebar.module.css';
@@ -32,7 +34,33 @@ interface SidebarProps {
 
 export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(false);
     const pathname = usePathname();
+
+    // Restore desktop collapsed preference
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem('fix-sidebar-collapsed');
+            if (saved === 'true') {
+                // eslint-disable-next-line react-hooks/set-state-in-effect
+                setIsCollapsed(true);
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, []);
+
+    const toggleCollapse = () => {
+        setIsCollapsed((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem('fix-sidebar-collapsed', String(next));
+            } catch {
+                // Ignore storage errors
+            }
+            return next;
+        });
+    };
 
     // Close sidebar when route changes (mobile)
     useEffect(() => {
@@ -87,91 +115,105 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
             />
 
             {/* Sidebar */}
-            <aside className={`${styles['sidebar']} ${isOpen ? styles['open'] : ''}`} aria-label="Menú de navegación">
+            <aside
+                className={`${styles['sidebar']} ${isOpen ? styles['open'] : ''} ${isCollapsed ? styles['collapsed'] : ''}`}
+                aria-label="Menú de navegación"
+            >
                 <div className={styles['logo']}>
-                    <div className={styles['logoIcon']} />
-                    <h2>FIX-AI</h2>
+                    <div className={styles['logoBrand']}>
+                        <div className={styles['logoIcon']} />
+                        <h2 className={styles['logoText']}>FIX-AI</h2>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={toggleCollapse}
+                        className={styles['desktopToggle']}
+                        aria-label={isCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+                        title={isCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+                    >
+                        {isCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+                    </button>
                 </div>
                 <nav className={styles['nav']}>
                     {/* Grupo 1: General (3 ítems) */}
                     <div className={styles['navSection']}>
                         <span className={styles['navSectionTitle']}>General</span>
-                        <Link href="/dashboard" className={getLinkClass('/dashboard')}>
+                        <Link href="/dashboard" className={getLinkClass('/dashboard')} title="Inicio">
                             <Home size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Inicio
+                            <span className={styles['navLabel']}>Inicio</span>
                         </Link>
-                        <Link href="/dashboard/tickets" className={getLinkClass('/dashboard/tickets')}>
+                        <Link href="/dashboard/tickets" className={getLinkClass('/dashboard/tickets')} title="Tickets">
                             <Ticket size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Tickets
+                            <span className={styles['navLabel']}>Tickets</span>
                         </Link>
-                        <Link href="/dashboard/tickets/pool" className={getLinkClass('/dashboard/tickets/pool')}>
+                        <Link href="/dashboard/tickets/pool" className={getLinkClass('/dashboard/tickets/pool')} title="Pool de Tickets">
                             <Layers size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Pool de Tickets
+                            <span className={styles['navLabel']}>Pool de Tickets</span>
                         </Link>
                     </div>
 
                     {/* Grupo 2: Taller & Operaciones (4 ítems) */}
                     <div className={styles['navSection']}>
                         <span className={styles['navSectionTitle']}>Operaciones</span>
-                        <Link href="/dashboard/parts" className={getLinkClass('/dashboard/parts')}>
+                        <Link href="/dashboard/parts" className={getLinkClass('/dashboard/parts')} title="Repuestos">
                             <Package size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Repuestos
+                            <span className={styles['navLabel']}>Repuestos</span>
                         </Link>
-                        <Link href="/dashboard/technicians/workload" className={getLinkClass('/dashboard/technicians/workload')}>
+                        <Link href="/dashboard/technicians/workload" className={getLinkClass('/dashboard/technicians/workload')} title="Carga de Trabajo">
                             <Activity size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Carga de Trabajo
+                            <span className={styles['navLabel']}>Carga de Trabajo</span>
                         </Link>
                         {userRole === 'ADMIN' && (
-                            <Link href="/dashboard/settings/service-templates" className={getLinkClass('/dashboard/settings/service-templates')}>
+                            <Link href="/dashboard/settings/service-templates" className={getLinkClass('/dashboard/settings/service-templates')} title="Plantillas">
                                 <FileCode size={18} className={styles['navIcon']} aria-hidden="true" />
-                                Plantillas
+                                <span className={styles['navLabel']}>Plantillas</span>
                             </Link>
                         )}
-                        <Link href="/dashboard/customers" className={getLinkClass('/dashboard/customers')}>
+                        <Link href="/dashboard/customers" className={getLinkClass('/dashboard/customers')} title="Clientes">
                             <Users size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Clientes
+                            <span className={styles['navLabel']}>Clientes</span>
                         </Link>
                     </div>
 
                     {/* Grupo 3: Ventas & Punto de Venta (5 ítems) */}
                     <div className={styles['navSection']}>
                         <span className={styles['navSectionTitle']}>Ventas & POS</span>
-                        <Link href="/dashboard/pos" className={getLinkClass('/dashboard/pos')}>
+                        <Link href="/dashboard/pos" className={getLinkClass('/dashboard/pos')} title="Punto de Venta">
                             <ShoppingCart size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Punto de Venta
+                            <span className={styles['navLabel']}>Punto de Venta</span>
                         </Link>
-                        <Link href="/dashboard/cash-register" className={getLinkClass('/dashboard/cash-register')}>
+                        <Link href="/dashboard/cash-register" className={getLinkClass('/dashboard/cash-register')} title="Caja">
                             <CircleDollarSign size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Caja
+                            <span className={styles['navLabel']}>Caja</span>
                         </Link>
-                        <Link href="/dashboard/invoices" className={getLinkClass('/dashboard/invoices')}>
+                        <Link href="/dashboard/invoices" className={getLinkClass('/dashboard/invoices')} title="Facturación">
                             <Receipt size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Facturación
+                            <span className={styles['navLabel']}>Facturación</span>
                         </Link>
-                        <Link href="/dashboard/pos/quotations" className={getLinkClass('/dashboard/pos/quotations')}>
+                        <Link href="/dashboard/pos/quotations" className={getLinkClass('/dashboard/pos/quotations')} title="Cotizaciones">
                             <FileSpreadsheet size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Cotizaciones
+                            <span className={styles['navLabel']}>Cotizaciones</span>
                         </Link>
-                        <Link href="/dashboard/pos/returns" className={getLinkClass('/dashboard/pos/returns')}>
+                        <Link href="/dashboard/pos/returns" className={getLinkClass('/dashboard/pos/returns')} title="Devoluciones">
                             <RotateCcw size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Devoluciones
+                            <span className={styles['navLabel']}>Devoluciones</span>
                         </Link>
                     </div>
 
                     {/* Grupo 4: Administración (3 ítems) */}
                     <div className={styles['navSection']}>
                         <span className={styles['navSectionTitle']}>Administración</span>
-                        <Link href="/dashboard/reports" className={getLinkClass('/dashboard/reports')}>
+                        <Link href="/dashboard/reports" className={getLinkClass('/dashboard/reports')} title="Reportes">
                             <BarChart3 size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Reportes
+                            <span className={styles['navLabel']}>Reportes</span>
                         </Link>
-                        <Link href="/dashboard/users" className={getLinkClass('/dashboard/users')}>
+                        <Link href="/dashboard/users" className={getLinkClass('/dashboard/users')} title="Usuarios">
                             <UserCog size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Usuarios
+                            <span className={styles['navLabel']}>Usuarios</span>
                         </Link>
-                        <Link href="/dashboard/settings" className={getLinkClass('/dashboard/settings')}>
+                        <Link href="/dashboard/settings" className={getLinkClass('/dashboard/settings')} title="Configuración">
                             <Settings size={18} className={styles['navIcon']} aria-hidden="true" />
-                            Configuración
+                            <span className={styles['navLabel']}>Configuración</span>
                         </Link>
                     </div>
                 </nav>
