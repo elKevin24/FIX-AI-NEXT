@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge, Button } from '@/components/ui';
@@ -8,6 +8,7 @@ import Link from 'next/link';
 import DeleteUserButton from './DeleteUserButton';
 import { ROLE_LABELS, ROLE_COLORS, hasPermission, canModifyUser } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
+import { useUrlTableState } from '@/hooks/useUrlTableState';
 import styles from './users.module.css';
 
 interface UserData {
@@ -33,7 +34,8 @@ interface UsersClientProps {
 }
 
 export default function UsersClient({ data, currentUserId, currentUserRole }: UsersClientProps) {
-    const [showInactive, setShowInactive] = useState(false);
+    const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
+    const showInactive = getParam('inactive') === 'true';
 
     const filteredData = showInactive ? data : data.filter(u => u.isActive);
 
@@ -201,7 +203,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                             <input
                                 type="checkbox"
                                 checked={showInactive}
-                                onChange={(e) => setShowInactive(e.target.checked)}
+                                onChange={(e) => setParams({ inactive: e.target.checked ? 'true' : null })}
                                 className={styles['checkboxInput']}
                             />
                             <span>
@@ -213,7 +215,12 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
             </div>
 
             {/* Data Table */}
-            <DataTable columns={columns} data={filteredData} />
+            <DataTable
+                columns={columns}
+                data={filteredData}
+                sorting={sorting}
+                onSortingChange={onSortingChange}
+            />
         </div>
     );
 }

@@ -7,6 +7,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Badge, Button } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState } from '@/hooks/useUrlTableState';
 import styles from './invoices.module.css';
 import { formatCurrency } from '@/lib/utils';
 
@@ -32,9 +33,10 @@ interface InvoicesClientProps {
 export default function InvoicesClient({ initialInvoices }: InvoicesClientProps) {
   const searchId = useId();
   const statusId = useId();
+  const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
   const [invoices] = useState(initialInvoices);
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const filterStatus = getParam('status', 'all');
+  const searchTerm = getParam('search', '');
 
   // Filtrado local
   const filteredInvoices = invoices.filter((inv) => {
@@ -160,7 +162,7 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
             placeholder="No. Factura o Cliente..." 
             className={styles['input']}
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => setParams({ search: e.target.value })}
           />
         </div>
         <div className={styles['filterGroup']}>
@@ -169,7 +171,7 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
             id={statusId}
             className={styles['select']}
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e) => setParams({ status: e.target.value === 'all' ? null : e.target.value })}
           >
             <option value="all">Todos los estados</option>
             <option value="PAID">Pagados</option>
@@ -179,7 +181,12 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
         </div>
       </div>
 
-      <DataTable columns={columns} data={filteredInvoices} />
+      <DataTable
+        columns={columns}
+        data={filteredInvoices}
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+      />
     </div>
   );
 }

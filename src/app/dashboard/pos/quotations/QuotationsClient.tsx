@@ -18,6 +18,7 @@ import type { QuotationStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './quotations.module.css';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState } from '@/hooks/useUrlTableState';
 import { Part, Customer, CartItem, Payment, QuotationDetail, QuotationsProps } from './types';
 import { QuotationCreateModal } from './components/QuotationCreateModal';
 import { QuotationDetailModal } from './components/QuotationDetailModal';
@@ -32,11 +33,12 @@ export function QuotationsClient({
 }: QuotationsProps) {
     const router = useRouter();
     const { addToast } = useToast();
+    const { getParam, setParams } = useUrlTableState();
 
     // State
     const [quotations] = useState(initialQuotations);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState<QuotationStatus | ''>('');
+    const searchTerm = getParam('search', '');
+    const statusFilter = getParam('status', '') as QuotationStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
 
@@ -427,13 +429,13 @@ export function QuotationsClient({
                     type="text"
                     placeholder="Buscar por número o cliente..."
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => setParams({ search: e.target.value })}
                     className={styles['searchInput']}
                     aria-label="Buscar cotización por número o cliente"
                 />
                 <select
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as QuotationStatus | '')}
+                    onChange={(e) => setParams({ status: e.target.value || null })}
                     className={styles['filterSelect']}
                     aria-label="Filtrar por estado"
                 >

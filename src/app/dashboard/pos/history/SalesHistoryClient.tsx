@@ -13,6 +13,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState } from '@/hooks/useUrlTableState';
 import styles from './history.module.css';
 
 // ... (Types remain the same)
@@ -65,9 +66,10 @@ interface SalesHistoryClientProps {
 
 export default function SalesHistoryClient({ initialSales, stats }: SalesHistoryClientProps) {
     const router = useRouter();
+    const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
     const [sales, setSales] = useState<Sale[]>(initialSales);
-    const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<POSSaleStatus | ''>('');
+    const search = getParam('search', '');
+    const statusFilter = getParam('status', '') as POSSaleStatus | '';
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
     const [showVoidModal, setShowVoidModal] = useState(false);
     const [voidReason, setVoidReason] = useState('');
@@ -251,13 +253,15 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             {/* Filters */}
             <div className={styles['filters']}>
                 <Input
+                    aria-label="Buscar venta por número o cliente"
                     placeholder="Buscar por número o cliente..."
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => setParams({ search: e.target.value })}
                 />
                 <select
+                    aria-label="Filtrar ventas por estado"
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as POSSaleStatus | '')}
+                    onChange={(e) => setParams({ status: e.target.value || null })}
                     className={styles['select']}
                 >
                     <option value="">Todos los estados</option>
@@ -271,7 +275,9 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             {/* Sales Table - Premium DataTable */}
             <DataTable 
                 columns={columns} 
-                data={filteredSales} 
+                data={filteredSales}
+                sorting={sorting}
+                onSortingChange={onSortingChange}
             />
 
             {/* Sale Detail Modal */}

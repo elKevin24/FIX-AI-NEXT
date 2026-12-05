@@ -7,6 +7,7 @@ import {
     flexRender,
     ColumnDef,
     getSortedRowModel,
+    OnChangeFn,
     SortingState,
 } from '@tanstack/react-table';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
@@ -18,6 +19,8 @@ interface DataTableProps<TData, TValue> {
     onRowClick?: (row: TData) => void;
     isLoading?: boolean;
     caption?: string;
+    sorting?: SortingState;
+    onSortingChange?: OnChangeFn<SortingState>;
 }
 
 export function DataTable<TData, TValue>({
@@ -26,9 +29,13 @@ export function DataTable<TData, TValue>({
     onRowClick,
     isLoading = false,
     caption,
+    sorting: controlledSorting,
+    onSortingChange: controlledOnSortingChange,
 }: DataTableProps<TData, TValue>) {
     'use no memo';
-    const [sorting, setSorting] = React.useState<SortingState>([]);
+    const [internalSorting, setInternalSorting] = React.useState<SortingState>([]);
+    const sorting = controlledSorting ?? internalSorting;
+    const onSortingChange = controlledOnSortingChange ?? setInternalSorting;
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
@@ -37,7 +44,7 @@ export function DataTable<TData, TValue>({
         state: {
             sorting,
         },
-        onSortingChange: setSorting,
+        onSortingChange,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
     });

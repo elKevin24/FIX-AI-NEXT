@@ -18,6 +18,7 @@ import type { CreditNoteStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './returns.module.css';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState } from '@/hooks/useUrlTableState';
 import {
     ReturnsProps,
     SaleSearchResult,
@@ -32,11 +33,12 @@ import { CreditNoteRefundModal } from './components/CreditNoteRefundModal';
 export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     const router = useRouter();
     const { addToast } = useToast();
+    const { getParam, setParams } = useUrlTableState();
 
     // State
     const [creditNotes] = useState(initialCreditNotes);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState<CreditNoteStatus | ''>('');
+    const searchTerm = getParam('search', '');
+    const statusFilter = getParam('status', '') as CreditNoteStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
 
@@ -369,13 +371,13 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
                     type="text"
                     placeholder="Buscar por número de NC, venta o cliente..."
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => setParams({ search: e.target.value })}
                     className={styles['searchInput']}
                     aria-label="Buscar por número de nota de crédito, venta o cliente"
                 />
                 <select
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as CreditNoteStatus | '')}
+                    onChange={(e) => setParams({ status: e.target.value || null })}
                     className={styles['filterSelect']}
                     aria-label="Filtrar por estado"
                 >
