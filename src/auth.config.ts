@@ -1,6 +1,33 @@
+import { randomBytes } from "crypto";
 import type { NextAuthConfig } from "next-auth";
 
+const globalForAuth = globalThis as unknown as {
+    __nextAuthFallbackSecret?: string;
+};
+
+export function resolveAuthSecret(): string {
+    const configuredSecret =
+        process.env['AUTH_SECRET']?.trim() ||
+        process.env['NEXTAUTH_SECRET']?.trim();
+
+    if (configuredSecret) {
+        return configuredSecret;
+    }
+
+    if (!globalForAuth.__nextAuthFallbackSecret) {
+        globalForAuth.__nextAuthFallbackSecret = randomBytes(32).toString("hex");
+        if (process.env['NODE_ENV'] !== "test") {
+            console.warn(
+                "[NextAuth] AUTH_SECRET is not set. Using an ephemeral in-memory secret; configure AUTH_SECRET in your environment for persistent sessions."
+            );
+        }
+    }
+
+    return globalForAuth.__nextAuthFallbackSecret;
+}
+
 export const authConfig = {
+    secret: resolveAuthSecret(),
     pages: {
         signIn: "/login",
     },
