@@ -2,7 +2,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { logAction } from '@/lib/audit-actions';
+import { logAction } from '@/lib/audit-service';
 import { TechnicianStatus, type UserRole } from '@prisma/client';
 import { isAdmin, isManager } from '@/lib/auth-utils';
 import { TechnicianUnavailabilitySchema } from '@/lib/schemas';

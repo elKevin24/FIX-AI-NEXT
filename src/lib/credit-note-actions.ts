@@ -8,7 +8,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { CreditNoteStatus } from '@prisma/client';
-import { requireTenantSession } from '@/lib/auth-context';
+import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
 import { getTenantSettingsForDocuments } from './tenant-settings-actions';
 import {
     CreateCreditNoteSchema,
@@ -38,7 +38,8 @@ export async function getPOSSaleForReturn(saleId: string) {
  * Create a new credit note (return/refund)
  */
 export async function createCreditNote(data: z.infer<typeof CreateCreditNoteSchema>) {
-    const { tenantId, userId, db } = await requireTenantSession();
+    const { tenantId, userId, userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'crear notas de crédito');
     const validated = CreateCreditNoteSchema.parse(data);
 
     const creditNote = await CreateCreditNoteUseCase.execute(
@@ -78,7 +79,8 @@ export async function getCreditNoteById(id: string) {
  * Process refund for a credit note
  */
 export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
-    const { userId, db } = await requireTenantSession();
+    const { userId, userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'procesar reembolsos');
     const validated = ProcessRefundSchema.parse(data);
 
     const updated = await ProcessRefundUseCase.execute(validated, userId, db);
@@ -91,8 +93,11 @@ export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
  * Cancel a credit note (only pending ones)
  */
 export async function cancelCreditNote(id: string, reason: string) {
-    const { db } = await requireTenantSession();
-    const result = await CancelCreditNoteUseCase.execute(id, reason, db);
+    const { userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'cancelar notas de crédito');
+    const validId = z.string().trim().min(1, 'ID requerido').parse(id);
+    const validReason = z.string().trim().min(1, 'El motivo es requerido').max(500).parse(reason);
+    const result = await CancelCreditNoteUseCase.execute(validId, validReason, db);
 
     revalidatePath('/dashboard/pos/returns');
     revalidatePath('/dashboard/pos/history');

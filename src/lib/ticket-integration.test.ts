@@ -14,7 +14,7 @@ vi.mock('@/lib/ticket-notifications', () => ({
   notifyTicketCreated: vi.fn(),
   notifyLowStock: vi.fn(),
 }));
-vi.mock('@/lib/notifications', () => ({
+vi.mock('@/lib/notification-service', () => ({
   createNotification: vi.fn(),
 }));
 

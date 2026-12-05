@@ -6,6 +6,7 @@
  */
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
 import {
   OpenCashRegisterSchema,
@@ -186,7 +187,12 @@ export async function generateCashCutAction(
   cutType: CutType,
   physicalCashReported?: number,
 ) {
-  const { tenantId, userId } = await requireTenantSession();
+  const { tenantId, userId, userRole } = await requireTenantSession();
+  await assertNotViewer(userRole, 'generar cortes de caja');
+  z.string().trim().min(1, 'ID de caja requerido').parse(cashRegisterId);
+  if (physicalCashReported !== undefined) {
+    z.number().min(0, 'El efectivo reportado no puede ser negativo').parse(physicalCashReported);
+  }
 
   const result = await GenerateCashCutUseCase.execute({
     cashRegisterId,

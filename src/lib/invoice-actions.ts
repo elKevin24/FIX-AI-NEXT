@@ -7,6 +7,7 @@
 
 import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { InvoiceStatus, PaymentMethod } from '@prisma/client';
 import { getTaxRate } from './tenant-settings-actions';
 import { GenerateInvoiceSchema, RegisterPaymentSchema } from '@/lib/schemas';
@@ -128,9 +129,12 @@ export async function cancelInvoice(invoiceId: string, reason: string) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
   await assertNotViewer(userRole, 'cancelar facturas');
 
+  const validInvoiceId = z.string().trim().min(1, 'ID de factura requerido').parse(invoiceId);
+  const validReason = z.string().trim().min(1, 'El motivo es requerido').max(500).parse(reason);
+
   const updated = await CancelInvoiceActionUseCase.execute(
-    invoiceId,
-    reason,
+    validInvoiceId,
+    validReason,
     tenantId,
     userId,
     db
