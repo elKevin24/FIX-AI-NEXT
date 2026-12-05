@@ -1,50 +1,39 @@
 import { test, expect } from '@playwright/test';
+import { AUTH_STATES, attachRuntimeMonitors } from './helpers/qa-helpers';
 
-const ADMIN_EMAIL = process.env['E2E_ADMIN_EMAIL'] || 'admin@electrofix.com';
-const ADMIN_PASSWORD = process.env['E2E_ADMIN_PASSWORD'] || 'DevAdmin#2026!';
+test.use({ storageState: AUTH_STATES.t1Admin });
 
 test.describe('Full Ticket Lifecycle', () => {
   test('should complete full lifecycle from creation and fuzzy search to delivery and payment', async ({ page }) => {
     test.setTimeout(120000);
+    const monitors = attachRuntimeMonitors(page);
 
     const timestamp = Date.now();
     const customerName = `E2E Lifecycle ${timestamp}`;
     const ticketTitle = `Pantalla Rota ${timestamp}`;
 
-    // ── 1. Login as Admin ──
-    await page.goto('/login');
-    await page.fill('input[name="email"]', ADMIN_EMAIL);
-    await page.fill('input[name="password"]', ADMIN_PASSWORD);
-    await page.click('button[type="submit"]');
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
-
-    // ── 2. Create Ticket ──
+    // ── 1. Create Ticket ──
     await page.goto('/dashboard/tickets/create');
     await expect(page.locator('h1')).toContainText('Nuevo Ticket');
 
-    // Customer search — type a unique name so "Crear Nuevo Cliente" appears
     await page.fill('input[placeholder="Nombre, Teléfono o Email..."]', customerName);
     const createCustomerBtn = page.locator('button:has-text("Crear Nuevo Cliente")');
-    await expect(createCustomerBtn).toBeVisible({ timeout: 5000 });
+    await expect(createCustomerBtn).toBeVisible({ timeout: 10000 });
     await createCustomerBtn.click();
 
-    // Fill device info
-    await page.fill('input[placeholder="Ej: Pantalla Rota"]', ticketTitle);
+    await page.fill('input[placeholder*="Pantalla Rota"]', ticketTitle);
     await page.fill('textarea[placeholder*="Describe los síntomas"]', 'Pantalla estrellada, táctil no responde en la parte inferior.');
     await page.fill('input[placeholder="Ej: iPhone 13 Pro"]', 'Samsung Galaxy S25');
     await page.fill('input[placeholder="SN-1234..."]', `SN-${timestamp}`);
 
-    // Submit
-    await page.click('button:has-text("Crear Ticket")');
-
-    // Should redirect to tickets list
+    await page.click('button[type="submit"]:has-text("Registrar Orden de Servicio")');
     await expect(page).toHaveURL(/\/dashboard\/tickets$/, { timeout: 20000 });
 
-    // ── 3. Fuzzy search for the new ticket and open it ──
+    // ── 2. Fuzzy search for the new ticket and open it ──
     await page.goto(`/dashboard/tickets?search=${encodeURIComponent(ticketTitle)}`);
     await expect(page.locator(`text=${ticketTitle}`).first()).toBeVisible({ timeout: 10000 });
 
-    const firstLink = page.locator('a:has-text("Ver Detalles")').first();
+    const firstLink = page.locator('a:has-text("Detalle"), a:has-text("Ver Detalles")').first();
     await expect(firstLink).toBeVisible({ timeout: 10000 });
     const href = await firstLink.getAttribute('href');
     await firstLink.click();
@@ -61,13 +50,19 @@ test.describe('Full Ticket Lifecycle', () => {
     const ticketId = ticketUrl.split('/').pop();
     expect(ticketId).toBeTruthy();
 
-    // ── 4. Start Repair (OPEN → IN_PROGRESS) ──
-    await page.locator('button:has-text("Iniciar Reparación")').click();
-    await expect(page.locator('button:has-text("Marcar Resuelto")')).toBeVisible({ timeout: 10000 });
+    // ── 3. Start Repair (OPEN → IN_PROGRESS) ──
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(800);
+    const startBtn = page.locator('button:has-text("Iniciar Reparación")');
+    await expect(startBtn).toBeVisible({ timeout: 10000 });
+    await Promise.all([
+      page.waitForResponse((res) => res.url().includes(ticketId!) && res.request().method() === 'POST'),
+      startBtn.click(),
+    ]);
     await page.reload();
-    await expect(page.locator('button:has-text("Marcar Resuelto")')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('button:has-text("Marcar Resuelto")')).toBeVisible({ timeout: 15000 });
 
-    // ── 5. Add a Part ──
+    // ── 4. Add a Part ──
     await page.locator('button:has-text("Agregar Repuesto")').click();
     const partSelect = page.locator('select[name="partId"]');
     await partSelect.waitFor({ state: 'visible' });
@@ -83,7 +78,6 @@ test.describe('Full Ticket Lifecycle', () => {
     await expect(partSelect).toBeHidden({ timeout: 10000 });
     await page.reload();
 
-    // Approve parts if ticket moved to WAITING_APPROVAL
     const approveBtn = page.locator('button:has-text("Aprobar repuestos")');
     if (await approveBtn.isVisible().catch(() => false)) {
       await approveBtn.click();
@@ -91,7 +85,7 @@ test.describe('Full Ticket Lifecycle', () => {
       await page.reload();
     }
 
-    // ── 6. Add a Service ──
+    // ── 5. Add a Service ──
     await page.getByRole('button', { name: '+ Agregar Servicio' }).click();
     const serviceSelect = page.locator('select[name="serviceId"]');
     await serviceSelect.waitFor({ state: 'visible' });
@@ -106,15 +100,20 @@ test.describe('Full Ticket Lifecycle', () => {
     await expect(serviceSelect).toBeHidden({ timeout: 10000 });
     await page.reload();
 
-    // ── 7. Add a Note ──
+    // ── 6. Add a Note ──
     const noteText = `Diagnóstico completo. Se reemplazó pantalla y se probó funcionalidad. Todo OK. - ${timestamp}`;
-    await page.fill('textarea[placeholder*="Agregar una nota"]', noteText);
-    await page.locator('button:has-text("Agregar Nota")').click();
+    const noteInput = page.locator('textarea[placeholder*="Agregar una nota"]');
+    await expect(noteInput).toBeVisible({ timeout: 10000 });
+    await noteInput.click();
+    await noteInput.fill(noteText);
+    const addNoteBtn = page.locator('button:has-text("Agregar Nota")');
+    await expect(addNoteBtn).toBeEnabled({ timeout: 10000 });
+    await addNoteBtn.click();
     await expect(page.locator(`text=${noteText}`).first()).toBeVisible({ timeout: 10000 });
     await page.reload();
     await expect(page.locator(`text=${noteText}`).first()).toBeVisible({ timeout: 10000 });
 
-    // ── 8. Resolve (IN_PROGRESS → RESOLVED) ──
+    // ── 7. Resolve (IN_PROGRESS → RESOLVED) ──
     await page.locator('button:has-text("Marcar Resuelto")').click();
     await page.locator('textarea[placeholder*="Informe de Resolución"], textarea[placeholder*="Describe brevemente"]').first().fill('Reparación completada: pantalla reemplazada, prueba de funcionamiento exitosa.');
     await page.locator('button:has-text("Marcar como Resuelto")').click();
@@ -122,7 +121,7 @@ test.describe('Full Ticket Lifecycle', () => {
     await page.reload();
     await expect(page.locator('button:has-text("Entregar y Cerrar")')).toBeVisible({ timeout: 10000 });
 
-    // ── 9. Generate Invoice ──
+    // ── 8. Generate Invoice ──
     page.once('dialog', (dialog) => {
       expect(dialog.message()).toContain('Generar factura');
       dialog.accept();
@@ -130,11 +129,11 @@ test.describe('Full Ticket Lifecycle', () => {
     await page.locator('button:has-text("Generar Factura")').click();
     await expect(page.locator('a:has-text("Ver Factura")')).toBeVisible({ timeout: 15000 });
 
-    // ── 10. View Invoice ──
+    // ── 9. View Invoice ──
     await page.locator('a:has-text("Ver Factura")').click();
     await expect(page).toHaveURL(/\/dashboard\/invoices\//, { timeout: 10000 });
 
-    // ── 11. Register Payment ──
+    // ── 10. Register Payment ──
     await page.locator('button:has-text("Registrar Pago")').click();
     await expect(page.locator('button:has-text("Confirmar Pago")')).toBeVisible({ timeout: 5000 });
 
@@ -152,14 +151,15 @@ test.describe('Full Ticket Lifecycle', () => {
     await page.locator('button:has-text("Confirmar Pago")').click();
     await expect(page.locator('text=PAGADO')).toBeVisible({ timeout: 10000 });
 
-    // ── 12. Return to ticket ──
+    // ── 11. Return to ticket & Deliver and Close (RESOLVED → CLOSED) ──
     await page.goto(`/dashboard/tickets/${ticketId}`, { waitUntil: 'load' });
-
-    // ── 13. Deliver and Close (RESOLVED → CLOSED) ──
     await page.locator('button:has-text("Entregar y Cerrar")').click();
     await expect(page.locator('a:has-text("Comprobante de Entrega")')).toBeVisible({ timeout: 10000 });
     await page.reload();
     await expect(page.locator('a:has-text("Comprobante de Entrega")')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('a:has-text("Ver Factura")')).toBeVisible();
+
+    expect(monitors.pageErrors).toEqual([]);
+    expect(monitors.http5xx).toEqual([]);
   });
 });

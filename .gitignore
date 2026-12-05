@@ -45,6 +45,7 @@ dev.log
 # Playwright
 /playwright-report/
 /test-results/
+/playwright/.auth/
 # Ignorar solo la carpeta de Playwright MCP
 .playwright-mcp/
 # Capturas sueltas que se generan al depurar
