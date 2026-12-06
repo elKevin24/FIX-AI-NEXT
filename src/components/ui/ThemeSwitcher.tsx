@@ -18,6 +18,7 @@ export default function ThemeSwitcher() {
     const [focusedIndex, setFocusedIndex] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const mainButtonRef = useRef<HTMLButtonElement>(null);
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
     const currentTheme = themes.find((t) => t.value === theme) || themes[0];
@@ -81,6 +82,7 @@ export default function ThemeSwitcher() {
             case 'Escape':
                 e.preventDefault();
                 setIsOpen(false);
+                mainButtonRef.current?.focus();
                 break;
             case 'Home':
                 e.preventDefault();
@@ -108,6 +110,10 @@ export default function ThemeSwitcher() {
                 setFocusedIndex(currentIndex >= 0 ? currentIndex : 0);
             }
             setIsOpen(true);
+        } else if (e.key === 'Escape' && isOpen) {
+            e.preventDefault();
+            setIsOpen(false);
+            mainButtonRef.current?.focus();
         }
     };
 
@@ -115,6 +121,8 @@ export default function ThemeSwitcher() {
         <>
             <div className={styles['themeSwitcher']} ref={dropdownRef}>
                 <button
+                    ref={mainButtonRef}
+                    type="button"
                     className={styles['themeButton']}
                     onClick={() => {
                         if (!isOpen) {
@@ -124,7 +132,7 @@ export default function ThemeSwitcher() {
                         setIsOpen(!isOpen);
                     }}
                     onKeyDown={handleMainButtonKeyDown}
-                    aria-label="Cambiar tema"
+                    aria-label={`Cambiar tema: ${currentTheme?.label ?? 'Auto (Sistema)'}`}
                     aria-haspopup="menu"
                     aria-expanded={isOpen}
                     suppressHydrationWarning

@@ -62,7 +62,23 @@ describe('ThemeSwitcher component', () => {
     expect(screen.getByText('Tema cambiado a Dark')).toBeDefined();
   });
 
-  it('closes menu on Escape key', () => {
+  it('includes visible label in accessible name and updates it when theme changes', () => {
+    render(
+      <ThemeProvider>
+        <ThemeSwitcher />
+      </ThemeProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Cambiar tema: Auto (Sistema)' });
+    expect(trigger).toBeDefined();
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: /^dark$/i }));
+
+    expect(screen.getByRole('button', { name: 'Cambiar tema: Dark' })).toBeDefined();
+  });
+
+  it('closes menu on Escape key and returns focus to the trigger button', () => {
     render(
       <ThemeProvider>
         <ThemeSwitcher />
@@ -75,5 +91,6 @@ describe('ThemeSwitcher component', () => {
     fireEvent.keyDown(menu, { key: 'Escape' });
 
     expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });

@@ -49,7 +49,7 @@ export default async function DashboardPage() {
                 <DashboardChartsSection tenantId={tenantId} userId={userId} />
             </Suspense>
 
-            <Suspense fallback={<DashboardSkeleton variant="cards" label="Cargando productividad..." />}>
+            <Suspense fallback={<DashboardSkeleton variant="fullCard" label="Cargando productividad..." />}>
                 <DashboardTechnicianSection tenantId={tenantId} userId={userId} />
             </Suspense>
 

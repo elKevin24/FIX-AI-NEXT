@@ -1,6 +1,6 @@
 import styles from './DashboardSkeleton.module.css';
 
-export type DashboardSkeletonVariant = 'dashboard' | 'stats' | 'cards' | 'table' | 'pos';
+export type DashboardSkeletonVariant = 'dashboard' | 'stats' | 'cards' | 'fullCard' | 'table' | 'pos';
 
 interface DashboardSkeletonProps {
     variant?: DashboardSkeletonVariant;
@@ -21,14 +21,18 @@ export function DashboardSkeleton({
             <span className="sr-only">{label}</span>
 
             {(variant === 'dashboard' || variant === 'stats') && (
-                <div className={styles['statsGrid']}>
-                    {[0, 1, 2, 3].map((item) => (
-                        <div key={item} className={styles['cardSkeleton']}>
-                            <div className={`${styles['bar']} ${styles['subtitleBar']}`} />
-                            <div className={`${styles['bar']} ${styles['valueBar']}`} />
+                <>
+                    {[0, 1].map((group) => (
+                        <div key={group} className={styles['statsGrid']}>
+                            {[0, 1, 2, 3].map((item) => (
+                                <div key={item} className={`${styles['cardSkeleton']} ${styles['statCardSkeleton']}`}>
+                                    <div className={`${styles['bar']} ${styles['subtitleBar']}`} />
+                                    <div className={`${styles['bar']} ${styles['valueBar']}`} />
+                                </div>
+                            ))}
                         </div>
                     ))}
-                </div>
+                </>
             )}
 
             {(variant === 'dashboard' || variant === 'cards') && (
@@ -39,6 +43,18 @@ export function DashboardSkeleton({
                             <div className={`${styles['bar']} ${styles['chartBar']}`} />
                         </div>
                     ))}
+                </div>
+            )}
+
+            {(variant === 'dashboard' || variant === 'fullCard') && (
+                <div className={styles['cardSkeleton']}>
+                    <div className={`${styles['bar']} ${styles['titleBar']}`} />
+                    <div className={`${styles['bar']} ${styles['chartBar']}`} />
+                    <div className={styles['fullCardTablePreview']}>
+                        {[0, 1, 2].map((row) => (
+                            <div key={row} className={`${styles['bar']} ${styles['rowBar']}`} />
+                        ))}
+                    </div>
                 </div>
             )}
 

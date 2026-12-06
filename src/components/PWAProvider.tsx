@@ -32,9 +32,14 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
 
     let isCancelled = false;
     let refreshing = false;
+    let hadController = Boolean(navigator.serviceWorker.controller);
     let cleanups: Array<() => void> = [];
 
     const handleControllerChange = () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
       if (refreshing) return;
       refreshing = true;
       window.location.reload();

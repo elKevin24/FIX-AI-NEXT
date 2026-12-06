@@ -769,8 +769,8 @@ a {
 /* Button Variants */
 .btn-primary {
   background: var(--color-primary-600);
-  color: white;
-  /* Force white for sufficient contrast */
+  color: var(--color-on-primary);
+  /* Contrast-aware foreground across light/dark themes */
   box-shadow: var(--shadow-sm);
   border-color: transparent;
 }
@@ -799,7 +799,7 @@ a {
 
 .btn-success {
   background: var(--color-success-600);
-  color: white;
+  color: var(--color-on-success);
 }
 
 @media (hover: hover) {
@@ -810,7 +810,7 @@ a {
 
 .btn-danger {
   background: var(--color-error-600);
-  color: white;
+  color: var(--color-on-danger);
 }
 
 @media (hover: hover) {
@@ -1674,7 +1674,7 @@ a {
   z-index: var(--z-tooltip);
   padding: var(--spacing-2) var(--spacing-4);
   background: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-base);
   text-decoration: none;
@@ -1713,7 +1713,7 @@ a {
   clip-path: none;
   white-space: normal;
   background: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-base);
   z-index: var(--z-tooltip);

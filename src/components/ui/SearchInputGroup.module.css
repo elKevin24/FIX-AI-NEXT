@@ -48,9 +48,10 @@
 
 .searchButton {
   background: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   border: none;
   border-radius: 0.75rem;
+  min-height: 2.75rem;
   padding: 0.625rem 1.25rem;
   margin: 0.25rem;
   font-size: 0.875rem;
@@ -67,7 +68,9 @@
 }
 
 .searchButton:disabled {
-  background: var(--color-gray-400);
+  background: var(--color-primary-600);
+  color: var(--color-on-primary);
+  opacity: 0.6;
   cursor: wait;
 }
 
