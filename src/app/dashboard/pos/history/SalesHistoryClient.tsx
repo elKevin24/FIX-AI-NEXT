@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { POSSaleStatus, PaymentMethod } from '@prisma/client';
-import { voidPOSSale, getPOSSales } from '@/lib/pos-actions';
+import { voidPOSSale } from '@/lib/pos-actions';
 import { formatCurrency, formatDateTime as formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -14,7 +14,7 @@ import PaginationControls from '@/components/ui/PaginationControls';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState, useDebouncedUrlSearch, useUrlPagination } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import styles from './history.module.css';
 
 // ... (Types remain the same)
@@ -60,16 +60,24 @@ interface Stats {
     byPaymentMethod: Record<string, number>;
 }
 
+interface PaginationMeta {
+    currentPage: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    totalItems: number;
+}
+
 interface SalesHistoryClientProps {
-    initialSales: Sale[];
+    sales: Sale[];
+    pagination: PaginationMeta;
     stats: Stats | null;
 }
 
-export default function SalesHistoryClient({ initialSales, stats }: SalesHistoryClientProps) {
+export default function SalesHistoryClient({ sales, pagination, stats }: SalesHistoryClientProps) {
     const router = useRouter();
     const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
     const [search, setSearch] = useDebouncedUrlSearch('search');
-    const [sales, setSales] = useState<Sale[]>(initialSales);
     const statusFilter = getParam('status', '') as POSSaleStatus | '';
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
     const [showVoidModal, setShowVoidModal] = useState(false);
@@ -107,17 +115,6 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
         return labels[method];
     };
 
-    // Filter sales
-    const filteredSales = sales.filter(sale => {
-        const matchesSearch = !search ||
-            sale.saleNumber.toLowerCase().includes(search.toLowerCase()) ||
-            sale.customerName.toLowerCase().includes(search.toLowerCase());
-        const matchesStatus = !statusFilter || sale.status === statusFilter;
-        return matchesSearch && matchesStatus;
-    });
-    const pagination = useUrlPagination(filteredSales.length, 20);
-    const paginatedSales = filteredSales.slice(pagination.startIndex, pagination.endIndex);
-
     // Handle void sale
     const handleVoidSale = async () => {
         if (!selectedSale || !voidReason.trim()) {
@@ -135,9 +132,8 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             setVoidReason('');
             setSelectedSale(null);
 
-            // Refresh sales
-            const updatedSales = await getPOSSales();
-            setSales(updatedSales);
+            // Refresh server-paginated sales and summary stats
+            router.refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Error al anular la venta');
         } finally {
@@ -278,9 +274,10 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             {/* Sales Table - Premium DataTable */}
             <DataTable 
                 columns={columns} 
-                data={paginatedSales}
+                data={sales}
                 sorting={sorting}
                 onSortingChange={onSortingChange}
+                manualSorting
             />
 
             {pagination.totalPages > 1 && (
@@ -289,7 +286,7 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                     totalPages={pagination.totalPages}
                     hasNextPage={pagination.hasNextPage}
                     hasPrevPage={pagination.hasPrevPage}
-                    totalItems={filteredSales.length}
+                    totalItems={pagination.totalItems}
                 />
             )}
 

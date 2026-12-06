@@ -115,7 +115,7 @@
 
 /* ========== FILTERS ========== */
 .filters {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-glass-tint-subtle);
   padding: 1rem;
   border-radius: 1rem;
   display: flex;

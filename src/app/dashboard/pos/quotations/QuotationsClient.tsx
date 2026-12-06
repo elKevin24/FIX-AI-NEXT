@@ -2,8 +2,10 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import PaginationControls from '@/components/ui/PaginationControls';
 import { useToast } from '@/context/ToastContext';
 import {
     QuotationListItem,
@@ -19,13 +21,14 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './quotations.module.css';
 import PageHeader from '@/components/PageHeader';
 import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
-import { Part, Customer, CartItem, Payment, QuotationDetail, QuotationsProps } from './types';
+import { Part, CartItem, Payment, QuotationDetail, QuotationsProps } from './types';
 import { QuotationCreateModal } from './components/QuotationCreateModal';
 import { QuotationDetailModal } from './components/QuotationDetailModal';
 import { QuotationConvertModal } from './components/QuotationConvertModal';
 
 export function QuotationsClient({
     initialQuotations,
+    pagination,
     stats,
     parts,
     customers,
@@ -33,11 +36,10 @@ export function QuotationsClient({
 }: QuotationsProps) {
     const router = useRouter();
     const { addToast } = useToast();
-    const { getParam, setParams } = useUrlTableState();
+    const { getParam, setParams, sorting } = useUrlTableState();
     const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
 
     // State
-    const [quotations] = useState(initialQuotations);
     const statusFilter = getParam('status', '') as QuotationStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
@@ -63,20 +65,33 @@ export function QuotationsClient({
     const [payments, setPayments] = useState<Payment[]>([]);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('CASH');
 
-    // Filtered quotations
-    const filteredQuotations = useMemo(() => {
-        return quotations.filter((q) => {
-            const matchesSearch =
-                !searchTerm ||
-                q.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                q.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                q.customer?.name.toLowerCase().includes(searchTerm.toLowerCase());
+    type SortColumn = 'quotationNumber' | 'customerName' | 'total' | 'status' | 'validUntil';
 
-            const matchesStatus = !statusFilter || q.status === statusFilter;
+    const activeSort = sorting[0];
 
-            return matchesSearch && matchesStatus;
-        });
-    }, [quotations, searchTerm, statusFilter]);
+    const getAriaSort = (column: SortColumn): 'ascending' | 'descending' | 'none' => {
+        if (activeSort?.id !== column) return 'none';
+        return activeSort.desc ? 'descending' : 'ascending';
+    };
+
+    const toggleSort = (column: SortColumn) => {
+        if (activeSort?.id !== column) {
+            setParams({ sort: column, order: 'asc', page: null });
+        } else if (!activeSort.desc) {
+            setParams({ sort: column, order: 'desc', page: null });
+        } else {
+            setParams({ sort: null, order: null, page: null });
+        }
+    };
+
+    const renderSortIcon = (column: SortColumn) => {
+        if (activeSort?.id !== column) {
+            return <ArrowUpDown size={12} aria-hidden="true" />;
+        }
+        return activeSort.desc
+            ? <ArrowDown size={14} aria-hidden="true" />
+            : <ArrowUp size={14} aria-hidden="true" />;
+    };
 
     // Product search results
     const productResults = useMemo(() => {
@@ -86,7 +101,7 @@ export function QuotationsClient({
             .filter(
                 (p) =>
                     p.name.toLowerCase().includes(term) ||
-                    p.sku.toLowerCase().includes(term)
+                    (p.sku ?? '').toLowerCase().includes(term)
             )
             .slice(0, 10);
     }, [parts, productSearch]);
@@ -136,7 +151,7 @@ export function QuotationsClient({
                 {
                     partId: part.id,
                     name: part.name,
-                    sku: part.sku,
+                    sku: part.sku ?? '',
                     quantity: 1,
                     unitPrice: part.price,
                     discount: 0,
@@ -435,7 +450,7 @@ export function QuotationsClient({
                 />
                 <select
                     value={statusFilter}
-                    onChange={(e) => setParams({ status: e.target.value || null })}
+                    onChange={(e) => setParams({ status: e.target.value || null, page: null })}
                     className={styles['filterSelect']}
                     aria-label="Filtrar por estado"
                 >
@@ -457,21 +472,70 @@ export function QuotationsClient({
                       <caption className="sr-only">Listado de cotizaciones</caption>
                         <thead>
                             <tr>
-                                <th scope="col">Cotización</th>
-                                <th scope="col">Cliente</th>
-                                <th scope="col">Total</th>
-                                <th scope="col">Estado</th>
-                                <th scope="col">Válida Hasta</th>
+                                <th scope="col" aria-sort={getAriaSort('quotationNumber')}>
+                                    <button
+                                        type="button"
+                                        className={styles['sortBtn']}
+                                        onClick={() => toggleSort('quotationNumber')}
+                                    >
+                                        <span>Cotización</span>
+                                        {renderSortIcon('quotationNumber')}
+                                    </button>
+                                </th>
+                                <th scope="col" aria-sort={getAriaSort('customerName')}>
+                                    <button
+                                        type="button"
+                                        className={styles['sortBtn']}
+                                        onClick={() => toggleSort('customerName')}
+                                    >
+                                        <span>Cliente</span>
+                                        {renderSortIcon('customerName')}
+                                    </button>
+                                </th>
+                                <th scope="col" aria-sort={getAriaSort('total')}>
+                                    <button
+                                        type="button"
+                                        className={`${styles['sortBtn']} ${styles['sortBtnRight']}`}
+                                        onClick={() => toggleSort('total')}
+                                    >
+                                        <span>Total</span>
+                                        {renderSortIcon('total')}
+                                    </button>
+                                </th>
+                                <th scope="col" aria-sort={getAriaSort('status')}>
+                                    <button
+                                        type="button"
+                                        className={styles['sortBtn']}
+                                        onClick={() => toggleSort('status')}
+                                    >
+                                        <span>Estado</span>
+                                        {renderSortIcon('status')}
+                                    </button>
+                                </th>
+                                <th scope="col" aria-sort={getAriaSort('validUntil')}>
+                                    <button
+                                        type="button"
+                                        className={styles['sortBtn']}
+                                        onClick={() => toggleSort('validUntil')}
+                                    >
+                                        <span>Válida Hasta</span>
+                                        {renderSortIcon('validUntil')}
+                                    </button>
+                                </th>
                                 <th scope="col">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredQuotations.length === 0 ? (
+                            {initialQuotations.length === 0 ? (
                                 <tr>
                                     <td colSpan={6}>
                                         <div className={styles['emptyState']}>
                                             <h2>No hay cotizaciones</h2>
-                                            <p>Crea una nueva cotización para comenzar</p>
+                                            <p>
+                                                {searchTerm || statusFilter
+                                                    ? 'No se encontraron cotizaciones con los filtros aplicados'
+                                                    : 'Crea una nueva cotización para comenzar'}
+                                            </p>
                                             <Button onClick={() => setShowCreateModal(true)}>
                                                 + Nueva Cotización
                                             </Button>
@@ -479,7 +543,7 @@ export function QuotationsClient({
                                     </td>
                                 </tr>
                             ) : (
-                                filteredQuotations.map((q) => (
+                                initialQuotations.map((q) => (
                                     <tr key={q.id}>
                                         <td>
                                             <span className={styles['quotationNumber']}>
@@ -556,6 +620,16 @@ export function QuotationsClient({
                     </table>
                 </div>
             </div>
+
+            {pagination.totalPages > 1 && (
+                <PaginationControls
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    hasNextPage={pagination.hasNextPage}
+                    hasPrevPage={pagination.hasPrevPage}
+                    totalItems={pagination.totalItems}
+                />
+            )}
 
             {/* Sub-modals */}
             <QuotationCreateModal

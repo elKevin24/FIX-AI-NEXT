@@ -77,7 +77,7 @@
   justify-content: space-between;
   background: linear-gradient(
     to bottom right,
-    rgba(255, 255, 255, 0.05),
+    var(--color-glass-tint-subtle),
     transparent
   );
 }
@@ -275,7 +275,7 @@
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--color-backdrop-slate);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -292,7 +292,7 @@
   width: 100%;
   max-width: 500px;
   box-shadow: var(--shadow-xl);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-glass-border-subtle);
 }
 
 .formGroup {

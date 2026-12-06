@@ -247,15 +247,15 @@
 @keyframes pulseAnim {
   0% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+    box-shadow: var(--shadow-pulse-success-start);
   }
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+    box-shadow: var(--shadow-pulse-success-end);
   }
   100% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+    box-shadow: var(--shadow-pulse-success-end);
   }
 }
 

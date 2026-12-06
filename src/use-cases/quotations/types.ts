@@ -46,3 +46,36 @@ export type QuotationListItem = {
     createdBy: { id: string; name: string | null };
     convertedToSale: { id: string; saleNumber: string } | null;
 };
+
+export interface QuotationListFilters {
+    status?: QuotationStatus;
+    customerId?: string;
+    search?: string;
+    startDate?: Date;
+    endDate?: Date;
+}
+
+export type QuotationSortField =
+    | 'quotationNumber'
+    | 'createdAt'
+    | 'customerName'
+    | 'total'
+    | 'status'
+    | 'validUntil';
+
+export interface QuotationPaginatedFilters extends QuotationListFilters {
+    page?: number;
+    pageSize?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+}
+
+export interface PaginatedQuotationsResult {
+    items: QuotationListItem[];
+    totalItems: number;
+    currentPage: number;
+    pageSize: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+}

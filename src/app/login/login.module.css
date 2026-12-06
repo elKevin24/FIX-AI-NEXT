@@ -87,7 +87,7 @@
 :global([data-theme="dark"]) .card,
 :global(.dark) .card {
   border: 1px solid var(--color-border-medium);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-card-dark-lg);
 }
 
 .card::before {
@@ -382,7 +382,7 @@
   width: 0;
   height: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--color-ripple-light);
   transform: translate(-50%, -50%);
   transition:
     width 0.6s,

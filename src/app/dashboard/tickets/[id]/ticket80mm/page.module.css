@@ -21,8 +21,8 @@
 .instructions {
   max-width: 600px;
   margin: 0 auto;
-  background: #ffffff;
-  border: 2px solid #d1d5db;
+  background: var(--color-print-paper);
+  border: 2px solid var(--color-print-border-strong);
   border-radius: 12px;
   padding: 24px;
 }
@@ -30,7 +30,7 @@
 .instructions h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--color-print-ink-body);
   margin: 0 0 16px 0;
 }
 
@@ -42,9 +42,9 @@
 
 .instructions li {
   padding: 12px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-print-border);
   font-size: 14px;
-  color: #374151;
+  color: var(--color-print-ink-secondary);
   line-height: 1.6;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .instructions strong {
-  color: #1f2937;
+  color: var(--color-print-ink-body);
   font-weight: 600;
 }
 
@@ -65,7 +65,7 @@
   }
 
   .container {
-    background: #ffffff;
+    background: var(--color-print-paper);
     padding: 0;
     min-height: auto;
   }

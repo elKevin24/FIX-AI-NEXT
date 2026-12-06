@@ -8,55 +8,80 @@ import {
     GetTenantSettingsForDocumentsUseCase,
 } from '@/use-cases/tenant-settings';
 
-function createTenantCache<TArgs extends unknown[], TResult>(
-    fn: (...args: TArgs) => Promise<TResult>,
+export const MAX_CACHE_WRAPPERS = 1000;
+
+function createTenantCache<TResult>(
+    fn: (tenantId: string) => Promise<TResult>,
     keyPrefix: string,
-    tags: (args: TArgs) => string[],
     revalidate = 300
-) {
-    return cache(async (...args: TArgs): Promise<TResult> => {
-        if (process.env['VITEST'] || process.env['NODE_ENV'] === 'test') {
-            return fn(...args);
+): (tenantId: string) => Promise<TResult> {
+    const cachedFns = new Map<string, (tenantId: string) => Promise<TResult>>();
+
+    function getOrCreateCachedFn(tenantId: string): (tenantId: string) => Promise<TResult> {
+        if (!tenantId || !tenantId.trim()) {
+            throw new Error('tenantId is required for tenant cache');
         }
-        const tenantKey = String(args[0] ?? 'unknown');
+
+        const existing = cachedFns.get(tenantId);
+        if (existing) {
+            cachedFns.delete(tenantId);
+            cachedFns.set(tenantId, existing);
+            return existing;
+        }
+
+        if (cachedFns.size >= MAX_CACHE_WRAPPERS) {
+            const oldestKey = cachedFns.keys().next().value;
+            if (oldestKey !== undefined) {
+                cachedFns.delete(oldestKey);
+            }
+        }
+
         const cachedFn = unstable_cache(
             fn,
-            [keyPrefix, tenantKey],
+            [keyPrefix, tenantId],
             {
                 revalidate,
-                tags: tags(args),
+                tags: ['tenant-settings', `tenant-settings:${tenantId}`],
             }
         );
-        return cachedFn(...args);
+        cachedFns.set(tenantId, cachedFn);
+        return cachedFn;
+    }
+
+    return cache(async (tenantId: string): Promise<TResult> => {
+        if (!tenantId || !tenantId.trim()) {
+            throw new Error('tenantId is required for tenant cache');
+        }
+        if (Boolean(process.env['VITEST'] || process.env['NODE_ENV'] === 'test')) {
+            return fn(tenantId);
+        }
+        return getOrCreateCachedFn(tenantId)(tenantId);
     });
 }
 
 export const getCachedTenantSettings = createTenantCache(
-    async (tenantId: string, userId?: string) => {
-        const db = getTenantPrisma(tenantId, userId);
+    async (tenantId: string) => {
+        const db = getTenantPrisma(tenantId);
         return GetTenantSettingsUseCase.execute(tenantId, db);
     },
     'tenant-settings',
-    ([tenantId]) => ['tenant-settings', `tenant-settings:${tenantId}`],
     300
 );
 
 export const getCachedTenantTaxRate = createTenantCache(
-    async (tenantId: string, userId?: string) => {
-        const db = getTenantPrisma(tenantId, userId);
+    async (tenantId: string) => {
+        const db = getTenantPrisma(tenantId);
         return GetTaxRateUseCase.execute(tenantId, db);
     },
     'tenant-tax-rate',
-    ([tenantId]) => ['tenant-settings', `tenant-settings:${tenantId}`],
     300
 );
 
 export const getCachedTenantSettingsForDocuments = createTenantCache(
-    async (tenantId: string, userId?: string) => {
-        const db = getTenantPrisma(tenantId, userId);
+    async (tenantId: string) => {
+        const db = getTenantPrisma(tenantId);
         return GetTenantSettingsForDocumentsUseCase.execute(tenantId, db);
     },
     'tenant-document-settings',
-    ([tenantId]) => ['tenant-settings', `tenant-settings:${tenantId}`],
     300
 );

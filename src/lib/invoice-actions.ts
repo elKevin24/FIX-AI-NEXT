@@ -14,11 +14,18 @@ import { GenerateInvoiceSchema, RegisterPaymentSchema } from '@/lib/schemas';
 import {
   GenerateInvoiceFromTicketUseCase,
   GetInvoicesUseCase,
+  GetInvoicesPaginatedUseCase,
+  GetInvoiceSummaryStatsUseCase,
   GetInvoiceByIdUseCase,
   RegisterInvoicePaymentUseCase,
   CancelInvoiceActionUseCase,
   GetFinancialStatsUseCase,
+  InvoiceListFilters,
+  InvoicePaginatedFilters,
+  InvoiceSummaryStats,
 } from '@/use-cases/invoices';
+
+export type { InvoiceListFilters, InvoicePaginatedFilters, InvoiceSummaryStats };
 
 // ============================================================================
 // TYPES
@@ -75,14 +82,25 @@ export async function generateInvoiceFromTicket(rawData: InvoiceData) {
 /**
  * Obtiene todas las facturas del tenant
  */
-export async function getInvoices(filters?: {
-  status?: InvoiceStatus;
-  customerId?: string;
-  from?: Date;
-  to?: Date;
-}) {
+export async function getInvoices(filters?: InvoiceListFilters) {
   const { tenantId, db } = await requireTenantSession();
   return await GetInvoicesUseCase.execute(filters, tenantId, db);
+}
+
+/**
+ * Obtiene facturas paginadas, filtradas y ordenadas desde SQL
+ */
+export async function getInvoicesPaginated(filters?: InvoicePaginatedFilters) {
+  const { tenantId, db } = await requireTenantSession();
+  return await GetInvoicesPaginatedUseCase.execute(filters, tenantId, db);
+}
+
+/**
+ * Obtiene el resumen agregado (Total Facturado, Cobrado, Pendiente, Cantidad) del tenant
+ */
+export async function getInvoiceSummaryStats(): Promise<InvoiceSummaryStats> {
+  const { tenantId, db } = await requireTenantSession();
+  return await GetInvoiceSummaryStatsUseCase.execute(tenantId, db);
 }
 
 /**

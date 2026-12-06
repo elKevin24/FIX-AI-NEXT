@@ -6,6 +6,9 @@ import { CreatePOSSaleSchema } from '@/lib/schemas';
 import {
   POSCartItem,
   POSSaleFilters,
+  POSSalePaginatedFilters,
+  POSSaleSortField,
+  PaginatedPOSSalesResult,
   SaleLineItem,
   SaleTotals,
   decimalToNumber,
@@ -233,53 +236,133 @@ export class VoidPOSSaleUseCase {
   }
 }
 
+const POS_SALE_SORTABLE_FIELDS = new Set<POSSaleSortField>([
+  'saleNumber',
+  'createdAt',
+  'customerName',
+  'total',
+  'status',
+]);
+
+function isPOSSaleSortField(value: string | undefined): value is POSSaleSortField {
+  return Boolean(value && POS_SALE_SORTABLE_FIELDS.has(value as POSSaleSortField));
+}
+
+function buildPOSSaleWhere(filters: POSSaleFilters | undefined, tenantId: string): Prisma.POSSaleWhereInput {
+  const where: Prisma.POSSaleWhereInput = { tenantId };
+
+  if (filters?.status) where.status = filters.status;
+  if (filters?.customerId) where.customerId = filters.customerId;
+
+  if (filters?.from || filters?.to) {
+    where.createdAt = {
+      ...(filters.from ? { gte: filters.from } : {}),
+      ...(filters.to ? { lte: filters.to } : {}),
+    };
+  }
+
+  const trimmedSearch = filters?.search?.trim();
+  if (trimmedSearch) {
+    where.OR = [
+      { saleNumber: { contains: trimmedSearch, mode: 'insensitive' } },
+      { customerName: { contains: trimmedSearch, mode: 'insensitive' } },
+      { customer: { nit: { contains: trimmedSearch, mode: 'insensitive' } } },
+    ];
+  }
+
+  return where;
+}
+
+const POS_SALE_LIST_INCLUDE = {
+  customer: { select: { id: true, name: true, nit: true } },
+  items: { select: { id: true, quantity: true, unitPrice: true, part: { select: { name: true } } } },
+  payments: { select: { method: true, amount: true } },
+  createdBy: { select: { name: true, email: true } },
+} satisfies Prisma.POSSaleInclude;
+
+type RawPOSSaleListRow = Prisma.POSSaleGetPayload<{ include: typeof POS_SALE_LIST_INCLUDE }>;
+
+function mapPOSSaleRow(sale: RawPOSSaleListRow) {
+  return {
+    ...normalizeSaleDecimals(sale),
+    customerNIT: sale.customer?.nit ?? null,
+    items: sale.items.map((item) => ({
+      id: item.id,
+      partName: item.part.name,
+      quantity: item.quantity,
+      unitPrice: decimalToNumber(item.unitPrice),
+      total: decimalToNumber(item.unitPrice) * item.quantity,
+    })),
+    payments: sale.payments.map((payment) => ({
+      paymentMethod: payment.method,
+      amount: decimalToNumber(payment.amount),
+    })),
+  };
+}
+
 export class GetPOSSalesUseCase {
   static async execute(filters: POSSaleFilters | undefined, tenantId: string, db: TenantDb) {
-    const where: Record<string, unknown> = { tenantId };
-
-    if (filters?.status) where['status'] = filters.status;
-    if (filters?.customerId) where['customerId'] = filters.customerId;
-
-    if (filters?.from || filters?.to) {
-      const dateRange: Record<string, unknown> = {};
-      if (filters.from) dateRange['gte'] = filters.from;
-      if (filters.to) dateRange['lte'] = filters.to;
-      where['createdAt'] = dateRange;
-    }
-
-    if (filters?.search) {
-      where['OR'] = [
-        { saleNumber: { contains: filters.search, mode: 'insensitive' } },
-        { customerName: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
+    const where = buildPOSSaleWhere(filters, tenantId);
 
     const sales = await db.pOSSale.findMany({
       where,
-      include: {
-        customer: { select: { id: true, name: true, nit: true } },
-        items: { select: { id: true, quantity: true, unitPrice: true, part: { select: { name: true } } } },
-        payments: { select: { method: true, amount: true } },
-        createdBy: { select: { name: true, email: true } },
-      },
+      include: POS_SALE_LIST_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
 
-    return sales.map((sale: (typeof sales)[number]) => ({
-      ...normalizeSaleDecimals(sale),
-      customerNIT: sale.customer?.nit ?? null,
-      items: sale.items.map((item: (typeof sale.items)[number]) => ({
-        id: item.id,
-        partName: item.part.name,
-        quantity: item.quantity,
-        unitPrice: decimalToNumber(item.unitPrice),
-        total: decimalToNumber(item.unitPrice) * item.quantity,
-      })),
-      payments: sale.payments.map((payment: (typeof sale.payments)[number]) => ({
-        paymentMethod: payment.method,
-        amount: decimalToNumber(payment.amount),
-      })),
-    }));
+    return sales.map(mapPOSSaleRow);
+  }
+}
+
+export class GetPOSSalesPaginatedUseCase {
+  static async execute(
+    filters: POSSalePaginatedFilters | undefined,
+    tenantId: string,
+    db: TenantDb
+  ): Promise<PaginatedPOSSalesResult<ReturnType<typeof mapPOSSaleRow>>> {
+    const where = buildPOSSaleWhere(filters, tenantId);
+    const pageSize = Math.min(Math.max(1, Math.floor(filters?.pageSize ?? 20)), 100);
+    const rawPage = filters?.page ?? 1;
+    const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+    const totalItems = await db.pOSSale.count({ where });
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    const currentPage = Math.min(requestedPage, totalPages);
+
+    if (totalItems === 0) {
+      return {
+        items: [],
+        totalItems: 0,
+        currentPage: 1,
+        pageSize,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      };
+    }
+
+    const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
+    const orderBy: Prisma.POSSaleOrderByWithRelationInput[] = isPOSSaleSortField(filters?.sortBy)
+      ? [{ [filters.sortBy]: sortDir }, { id: 'desc' }]
+      : [{ createdAt: 'desc' }, { id: 'desc' }];
+
+    const sales = await db.pOSSale.findMany({
+      where,
+      include: POS_SALE_LIST_INCLUDE,
+      orderBy,
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    });
+
+    return {
+      items: sales.map(mapPOSSaleRow),
+      totalItems,
+      currentPage,
+      pageSize,
+      totalPages,
+      hasNextPage: currentPage < totalPages,
+      hasPrevPage: currentPage > 1,
+    };
   }
 }
 
@@ -318,7 +401,7 @@ export class GetCustomersForPOSUseCase {
 
     return db.customer.findMany({
       where,
-      select: { id: true, name: true, nit: true, phone: true },
+      select: { id: true, name: true, email: true, nit: true, phone: true },
       orderBy: { name: 'asc' },
       take: 20,
     });

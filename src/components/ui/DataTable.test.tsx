@@ -110,4 +110,26 @@ describe('DataTable component', () => {
     fireEvent.click(sortBtn);
     expect(headerCell?.getAttribute('aria-sort')).toBe('descending');
   });
+
+  it('preserves server row order when manualSorting is enabled while emitting sorting changes', () => {
+    const onSortingChange = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        data={mockData}
+        sorting={[{ id: 'name', desc: false }]}
+        onSortingChange={onSortingChange}
+        manualSorting
+      />
+    );
+
+    const rows = screen.getAllByRole('row');
+    // Header is rows[0]; rows[1] must stay mockData[0] ('Screen iPhone 13') rather than client-sorted 'Battery Galaxy S22'
+    expect(rows[1]?.textContent).toContain('Screen iPhone 13');
+    expect(rows[2]?.textContent).toContain('Battery Galaxy S22');
+
+    const sortBtn = screen.getByRole('button', { name: /product name/i });
+    fireEvent.click(sortBtn);
+    expect(onSortingChange).toHaveBeenCalledTimes(1);
+  });
 });

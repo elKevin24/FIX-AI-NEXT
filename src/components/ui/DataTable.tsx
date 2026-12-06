@@ -21,6 +21,7 @@ interface DataTableProps<TData, TValue> {
     caption?: string;
     sorting?: SortingState;
     onSortingChange?: OnChangeFn<SortingState>;
+    manualSorting?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -31,6 +32,7 @@ export function DataTable<TData, TValue>({
     caption,
     sorting: controlledSorting,
     onSortingChange: controlledOnSortingChange,
+    manualSorting = false,
 }: DataTableProps<TData, TValue>) {
     'use no memo';
     const [internalSorting, setInternalSorting] = React.useState<SortingState>([]);
@@ -45,8 +47,9 @@ export function DataTable<TData, TValue>({
             sorting,
         },
         onSortingChange,
+        manualSorting,
         getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        ...(manualSorting ? {} : { getSortedRowModel: getSortedRowModel() }),
     });
 
     return (

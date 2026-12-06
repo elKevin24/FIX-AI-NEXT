@@ -610,7 +610,7 @@
 
 .refundMethodBtn.active {
   border-color: var(--color-primary-600);
-  background: rgba(59, 130, 246, 0.05);
+  background: var(--color-primary-tint);
 }
 
 .refundMethodBtn .icon {

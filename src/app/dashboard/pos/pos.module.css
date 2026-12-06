@@ -376,7 +376,7 @@
 @media (hover: hover) {
   .cartItem:hover {
     border-color: var(--color-border);
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-item-hover);
   }
 }
 
@@ -482,7 +482,7 @@
 @media (hover: hover) {
   .removeBtn:hover {
     opacity: 1;
-    background: rgba(220, 38, 38, 0.08);
+    background: var(--color-error-tint-hover);
   }
 }
 
@@ -777,7 +777,7 @@
 
 @media (hover: hover) {
   .removePaymentBtn:hover {
-    background: rgba(220, 38, 38, 0.08);
+    background: var(--color-error-tint-hover);
   }
 }
 

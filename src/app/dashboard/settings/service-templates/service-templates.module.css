@@ -57,7 +57,7 @@
   display: flex;
   gap: 0.75rem;
   padding: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-glass-tint-subtle);
   border-radius: var(--radius-lg);
 }
 

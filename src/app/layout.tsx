@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -95,28 +94,15 @@ export const viewport: Viewport = {
     maximumScale: 5,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
-    const cookieStore = await cookies();
-    const rawTheme = cookieStore.get("theme")?.value;
-    const initialTheme =
-        rawTheme === "light" || rawTheme === "dark" || rawTheme === "dark-colorblind"
-            ? rawTheme
-            : undefined;
-
     return (
         <html
             lang="es"
             className={inter.variable}
-            data-theme={initialTheme}
-            style={
-                initialTheme
-                    ? { colorScheme: initialTheme === "light" ? "light" : "dark" }
-                    : undefined
-            }
             suppressHydrationWarning
         >
             <head>

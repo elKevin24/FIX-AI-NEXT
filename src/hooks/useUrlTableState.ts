@@ -45,9 +45,9 @@ export function useUrlTableState() {
             const next = typeof updater === 'function' ? updater(sorting) : updater;
             const first = next[0];
             if (!first) {
-                setParams({ sort: null, order: null });
+                setParams({ sort: null, order: null, page: null });
             } else {
-                setParams({ sort: first.id, order: first.desc ? 'desc' : 'asc' });
+                setParams({ sort: first.id, order: first.desc ? 'desc' : 'asc', page: null });
             }
         },
         [setParams, sorting]

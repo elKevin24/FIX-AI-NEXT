@@ -31,7 +31,7 @@ export async function getTenantSettings(): Promise<TenantSettings | null> {
     throw new Error('No autorizado');
   }
 
-  return await getCachedTenantSettings(session.user.tenantId, session.user.id);
+  return await getCachedTenantSettings(session.user.tenantId);
 }
 
 /**
@@ -89,7 +89,7 @@ export async function getTaxRate(): Promise<number> {
     return 12; // Default fallback
   }
 
-  return await getCachedTenantTaxRate(session.user.tenantId, session.user.id);
+  return await getCachedTenantTaxRate(session.user.tenantId);
 }
 
 /**
@@ -111,5 +111,5 @@ export async function getTenantSettingsForDocuments(): Promise<{
     return null;
   }
 
-  return await getCachedTenantSettingsForDocuments(session.user.tenantId, session.user.id);
+  return await getCachedTenantSettingsForDocuments(session.user.tenantId);
 }

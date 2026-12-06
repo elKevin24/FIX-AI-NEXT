@@ -85,4 +85,106 @@ describe('Proxy Middleware Routing & Auth Protection', () => {
 
     expect(response.status).toBe(200);
   });
+
+  it.each([
+    '/',
+    '/forgot-password',
+    '/reset-password',
+    '/tickets/status',
+    '/api/health',
+    '/api/ready',
+    '/api/auth/session',
+    '/api/cron/quotations',
+  ])('does not invoke auth() for public route %s', async (path) => {
+    const req = createMockRequest(`http://localhost:3000${path}`);
+    const response = await proxy(req);
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '/login',
+    '/login/',
+    '/LOGIN',
+    '/dashboard',
+    '/dashboard/',
+    '/Dashboard/Users',
+    '/dashboard/tickets',
+    '/api/tickets',
+    '/API/tickets',
+  ])('invokes auth() for protected or auth-aware route %s', async (path) => {
+    vi.mocked(auth).mockResolvedValue(null as any);
+    const req = createMockRequest(`http://localhost:3000${path}`);
+    await proxy(req);
+
+    expect(auth).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows public non-prefixed collision route /login-evil without invoking auth()', async () => {
+    const req = createMockRequest('http://localhost:3000/login-evil');
+    const response = await proxy(req);
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
+  it('allows /api/health/ with trailing slash without invoking auth()', async () => {
+    const req = createMockRequest('http://localhost:3000/api/health/');
+    const response = await proxy(req);
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
+  it('allows /dashboard/profile/change-password/ with trailing slash and query params when passwordMustChange is true', async () => {
+    vi.mocked(auth).mockResolvedValue({
+      user: { id: 'u1', role: 'ADMIN', passwordMustChange: true },
+    } as any);
+
+    const req = createMockRequest('http://localhost:3000/dashboard/profile/change-password/?from=login');
+    const response = await proxy(req);
+
+    expect(response.status).toBe(200);
+    expect(auth).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    '/api/healthcheck',
+    '/api/auth-custom',
+    '/api/cronjobs',
+    '/api/ready-check',
+  ])('protects internal API route %s against prefix-collision bypass of isPublicApi', async (path) => {
+    vi.mocked(auth).mockResolvedValue(null as any);
+    const req = createMockRequest(`http://localhost:3000${path}`);
+    const response = await proxy(req);
+
+    expect(auth).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(401);
+  });
+
+  it.each([
+    '/dashboard-public',
+    '/api-public',
+  ])('does not misclassify non-segment prefix route %s as protected /dashboard or /api', async (path) => {
+    vi.mocked(auth).mockResolvedValue(null as any);
+    const req = createMockRequest(`http://localhost:3000${path}`);
+    const response = await proxy(req);
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
+  it('normalizes repeated trailing slashes on /login// and redirects authenticated users', async () => {
+    vi.mocked(auth).mockResolvedValue({
+      user: { id: 'u1', role: 'ADMIN', passwordMustChange: false },
+    } as any);
+
+    const req = createMockRequest('http://localhost:3000/login//');
+    const response = await proxy(req);
+
+    expect(auth).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard');
+  });
 });

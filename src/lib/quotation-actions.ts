@@ -14,8 +14,12 @@ import {
     CreateQuotationSchema,
     ConvertToSaleSchema,
     QuotationListItem,
+    QuotationListFilters,
+    QuotationPaginatedFilters,
+    PaginatedQuotationsResult,
     CreateQuotationUseCase,
     GetQuotationsUseCase,
+    GetQuotationsPaginatedUseCase,
     GetQuotationByIdUseCase,
     UpdateQuotationStatusUseCase,
     ConvertQuotationToSaleUseCase,
@@ -25,7 +29,12 @@ import {
     MarkExpiredQuotationsUseCase,
 } from '@/use-cases/quotations';
 
-export type { QuotationListItem };
+export type {
+    QuotationListItem,
+    QuotationListFilters,
+    QuotationPaginatedFilters,
+    PaginatedQuotationsResult,
+};
 
 /**
  * Create a new quotation
@@ -52,15 +61,17 @@ export async function createQuotation(data: z.infer<typeof CreateQuotationSchema
 /**
  * Get all quotations with filters
  */
-export async function getQuotations(filters?: {
-    status?: QuotationStatus;
-    customerId?: string;
-    search?: string;
-    startDate?: Date;
-    endDate?: Date;
-}) {
+export async function getQuotations(filters?: QuotationListFilters) {
     const { db } = await requireTenantSession();
     return await GetQuotationsUseCase.execute(filters, db);
+}
+
+/**
+ * Get paginated and server-sorted quotations with filters
+ */
+export async function getQuotationsPaginated(filters?: QuotationPaginatedFilters) {
+    const { db } = await requireTenantSession();
+    return await GetQuotationsPaginatedUseCase.execute(filters, db);
 }
 
 /**

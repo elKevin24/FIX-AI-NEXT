@@ -186,32 +186,26 @@
 
 .statCard {
   position: relative;
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--color-glass-surface);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--color-glass-border);
   border-radius: 1rem;
   padding: 1.25rem;
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-glass-card);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (hover: hover) {
   .statCard:hover {
     transform: translateY(-3px);
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.06),
-      0 16px 48px rgba(0, 0, 0, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 1);
+    box-shadow: var(--shadow-glass-card-hover);
   }
 }
 
 .statCard.lowStock {
-  background: rgba(254, 226, 226, 0.7);
-  border-color: rgba(254, 202, 202, 0.8);
+  background: var(--color-error-tint-card);
+  border-color: var(--color-error-tint-card-border);
 }
 
 .statLabel {
@@ -240,16 +234,13 @@
 /* ========== TABLE - MINIMALISTA ========== */
 
 .tableContainer {
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--color-glass-surface);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--color-glass-border);
   border-radius: 1rem;
   overflow: hidden;
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-glass-card);
 }
 
 .table {
@@ -269,13 +260,13 @@
 }
 
 .table tbody tr {
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  border-top: 1px solid var(--color-border-hairline);
   transition: background 0.15s ease;
 }
 
 @media (hover: hover) {
   .table tbody tr:hover {
-    background: rgba(0, 0, 0, 0.02);
+    background: var(--color-surface-hover-tint);
   }
 }
 
@@ -289,35 +280,32 @@
 
 [data-theme="dark"] .statCard,
 [data-theme="dark-colorblind"] .statCard {
-  background: rgba(15, 23, 42, 0.7);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.2),
-    0 8px 24px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--color-glass-surface-dark);
+  border-color: var(--color-glass-border-dark);
+  box-shadow: var(--shadow-glass-card-dark);
 }
 
 [data-theme="dark"] .statCard.lowStock,
 [data-theme="dark-colorblind"] .statCard.lowStock {
-  background: rgba(127, 29, 29, 0.4);
-  border-color: rgba(220, 38, 38, 0.3);
+  background: var(--color-error-tint-card-dark);
+  border-color: var(--color-error-tint-card-border-dark);
 }
 
 [data-theme="dark"] .tableContainer,
 [data-theme="dark-colorblind"] .tableContainer {
-  background: rgba(15, 23, 42, 0.7);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--color-glass-surface-dark);
+  border-color: var(--color-glass-border-dark);
 }
 
 [data-theme="dark"] .table tbody tr,
 [data-theme="dark-colorblind"] .table tbody tr {
-  border-top-color: rgba(255, 255, 255, 0.05);
+  border-top-color: var(--color-glass-tint-subtle);
 }
 
 @media (hover: hover) {
   [data-theme="dark"] .table tbody tr:hover,
   [data-theme="dark-colorblind"] .table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--color-glass-surface-subtle);
   }
 }
 
