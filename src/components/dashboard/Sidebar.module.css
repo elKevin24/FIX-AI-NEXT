@@ -7,6 +7,7 @@
   left: 0;
   bottom: 0;
   width: 280px;
+
   /* Wider on mobile for comfortable touch area */
 
   /* Liquid Glass Effect for Mobile - Theme aware */
@@ -17,8 +18,10 @@
   display: flex;
   flex-direction: column;
   padding: 0.5rem 1rem;
+
   /* Aligned with toggle button (top: 0.5rem, left: 1rem) */
   transform: translateX(-100%);
+
   /* Hidden by default */
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 50;
@@ -53,9 +56,11 @@
 .logo {
   margin-bottom: 2rem;
   margin-top: 0.25rem;
+
   /* Fine-tune alignment */
   font-weight: 800;
   font-size: 1.5rem;
+
   /* Larger text for mobile */
   color: var(--color-text-primary);
   display: flex;
@@ -63,6 +68,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   height: 3.5rem;
+
   /* Align height area */
 }
 
@@ -79,6 +85,7 @@
 
 .logoIcon {
   width: 2.5rem;
+
   /* Larger icon matches toggle */
   height: 2.5rem;
   background: linear-gradient(
@@ -140,18 +147,22 @@
   /* Touch Target Optimization: Min 44px height */
   padding: 0.875rem 1rem;
   border-radius: 1rem;
+
   /* Softer corners */
   color: var(--color-text-secondary);
   text-decoration: none;
   font-size: 1rem;
+
   /* 16px is better for reading on mobile */
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 0.75rem;
+
   /* Space between icon and text */
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid transparent;
+
   /* Prevent text selection during touch */
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -214,7 +225,6 @@
   backdrop-filter: blur(12px) saturate(180%);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--color-border-medium);
-
   border-radius: 0.75rem;
   color: var(--color-text-primary);
   cursor: pointer;
@@ -229,10 +239,13 @@
 .mobileToggle:active {
   transform: scale(0.95);
   background: var(--color-surface-active);
+
   /* More opaque glass on active */
   border-color: var(--color-border-strong);
+
   /* Darken border slightly */
   box-shadow: var(--shadow-md);
+
   /* Slightly more pronounced shadow */
 }
 
@@ -242,20 +255,24 @@
   border-color: transparent;
   box-shadow: none;
   color: white;
+
   /* Contrast against blue logo icon */
   opacity: 0.9;
+
   /* Optional: If we want to hide it completely and just show logo, opacity: 0 */
 }
 
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: var(--color-overlay-light);
+
   /* Slate-900 lighter opacity */
   backdrop-filter: blur(4px);
   z-index: 40;
   opacity: 0;
   pointer-events: none;
+
   /* Pass through clicks when hidden */
   transition: opacity 0.3s ease;
 }
@@ -273,11 +290,14 @@
     top: 0;
     height: 100vh;
     width: 240px;
+
     /* Standard width */
     transform: none !important;
+
     /* Always visible */
     box-shadow: none;
     padding: 1.5rem 1.25rem;
+
     /* Balanced padding */
 
     /* Reset Glass Effect to Solid for Desktop - Professional Look */
@@ -286,34 +306,42 @@
     -webkit-backdrop-filter: none;
     border-right: 1px solid var(--color-border-light);
     z-index: 10;
+
     /* Lower than mobile drawer but above content */
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .mobileToggle {
     display: none !important;
+
     /* Force hide toggle on desktop */
   }
 
   .overlay {
     display: none;
+
     /* Never show overlay on desktop */
   }
 
   .nav {
     gap: 0.5rem;
+
     /* Tighter spacing */
   }
 
   .navLink {
     padding: 0.75rem 1rem;
+
     /* Compact padding */
     font-size: 0.9rem;
+
     /* Smaller font */
   }
 
   @media (hover: hover) {
     .navLink:hover {
       transform: translateX(4px);
+
       /* Desktop-only hover effect */
     }
   }
@@ -347,10 +375,6 @@
     background: var(--color-surface-hover);
     border-color: var(--color-border-medium);
     color: var(--color-text-primary);
-  }
-
-  .sidebar {
-    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .sidebar.collapsed {

@@ -34,7 +34,7 @@
     "build": "next build",
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
-    "lint:css": "stylelint \"src/components/ui/**/*.module.css\" \"src/app/globals.css\"",
+    "lint:css": "stylelint \"src/components/**/*.css\" \"src/app/globals.css\"",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "db:start": "docker compose up -d",

@@ -31,7 +31,7 @@
 
 .searchInput {
   width: 100%;
-  padding: 1rem 3.5rem 1rem 3.5rem;
+  padding: 1rem 3.5rem;
   font-size: 0.9375rem;
   color: var(--color-text-primary);
   background: var(--color-surface);
@@ -325,7 +325,7 @@
 /* Responsive */
 @media (max-width: 768px) {
   .searchInput {
-    padding: 0.875rem 3rem 0.875rem 3rem;
+    padding: 0.875rem 3rem;
   }
 
   .dropdown {
