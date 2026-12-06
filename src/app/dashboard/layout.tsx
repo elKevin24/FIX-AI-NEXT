@@ -19,7 +19,7 @@ export default async function DashboardLayout({
         <form
             action={async () => {
                 'use server';
-                await signOut();
+                await signOut({ redirectTo: '/login' });
             }}
             style={{ width: '100%' }}
         >

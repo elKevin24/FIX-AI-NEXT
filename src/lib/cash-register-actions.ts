@@ -8,6 +8,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+import { serializeDecimal } from '@/lib/utils';
 import {
   OpenCashRegisterSchema,
   CashTransactionSchema,
@@ -72,7 +73,7 @@ export async function openCashRegister(data: CashRegisterData) {
   );
 
   revalidatePath('/dashboard/cash-register');
-  return cashRegister;
+  return serializeDecimal(cashRegister);
 }
 
 /**
@@ -81,7 +82,8 @@ export async function openCashRegister(data: CashRegisterData) {
 export async function getOpenCashRegister() {
   try {
     const { tenantId, db } = await requireTenantSession();
-    return await GetOpenCashRegisterUseCase.execute(tenantId, db);
+    const register = await GetOpenCashRegisterUseCase.execute(tenantId, db);
+    return serializeDecimal(register);
   } catch {
     return null;
   }
@@ -93,7 +95,8 @@ export async function getOpenCashRegister() {
 export async function getCashRegisters(filters?: { from?: Date; to?: Date }) {
   try {
     const { tenantId, db } = await requireTenantSession();
-    return await GetCashRegistersUseCase.execute(filters, tenantId, db);
+    const registers = await GetCashRegistersUseCase.execute(filters, tenantId, db);
+    return serializeDecimal(registers);
   } catch {
     return [];
   }
@@ -119,7 +122,7 @@ export async function registerCashTransaction(data: CashTransactionData) {
   );
 
   revalidatePath('/dashboard/cash-register');
-  return transaction;
+  return serializeDecimal(transaction);
 }
 
 /**
@@ -142,7 +145,7 @@ export async function closeCashRegister(data: CloseCashRegisterData) {
   );
 
   revalidatePath('/dashboard/cash-register');
-  return updated;
+  return serializeDecimal(updated);
 }
 
 /**
@@ -151,7 +154,8 @@ export async function closeCashRegister(data: CloseCashRegisterData) {
 export async function getCashRegisterStats(cashRegisterId: string) {
   try {
     const { tenantId, db } = await requireTenantSession();
-    return await GetCashRegisterStatsUseCase.execute(cashRegisterId, tenantId, db);
+    const stats = await GetCashRegisterStatsUseCase.execute(cashRegisterId, tenantId, db);
+    return serializeDecimal(stats);
   } catch {
     return null;
   }
@@ -176,7 +180,7 @@ export async function registerInvoicePaymentInCash(
   );
 
   revalidatePath('/dashboard/cash-register');
-  return transaction;
+  return serializeDecimal(transaction);
 }
 
 /**

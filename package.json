@@ -54,7 +54,7 @@
     "seed:service-templates": "npx tsx scripts/seed-all-service-templates.ts",
     "check:types": "npx tsc --noEmit",
     "check:all": "npx tsc --noEmit && npm run lint && npm run test && npm run build",
-    "postinstall": "npx prisma generate"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@neon/config": "^1.0.4",

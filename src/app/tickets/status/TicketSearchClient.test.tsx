@@ -40,7 +40,7 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
 
     it('renders search form and demo buttons', () => {
         renderWithTheme(<TicketSearchClient demoTickets={mockDemoTickets} />);
-        expect(screen.getByPlaceholderText('Ingresa tu ID de Ticket (ej: 90287b37)')).toBeDefined();
+        expect(screen.getByPlaceholderText(/SAT-2026-00001 o 90287b37/)).toBeDefined();
         expect(screen.getByText(/Demo Smartphone/)).toBeDefined();
         expect(screen.getByText(/Demo Laptop/)).toBeDefined();
     });
@@ -81,7 +81,7 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
         vi.mocked(actions.searchTicket).mockResolvedValue(null);
 
         renderWithTheme(<TicketSearchClient demoTickets={mockDemoTickets} />);
-        const input = screen.getByPlaceholderText('Ingresa tu ID de Ticket (ej: 90287b37)');
+        const input = screen.getByPlaceholderText(/SAT-2026-00001 o 90287b37/);
         const searchBtn = screen.getByRole('button', { name: /Buscar/i });
 
         fireEvent.change(input, { target: { value: 'TK-999' } });
@@ -118,5 +118,19 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
         );
 
         expect(screen.getByText('iPad Pro Reparación')).toBeDefined();
+    });
+
+    it('shows accessible validation alert when submitting an empty search', async () => {
+        renderWithTheme(<TicketSearchClient demoTickets={mockDemoTickets} />);
+
+        const input = screen.getByLabelText('ID o código de ticket');
+        const searchBtn = screen.getByRole('button', { name: /Buscar/i });
+
+        fireEvent.click(searchBtn);
+
+        const alert = await screen.findByRole('alert');
+        expect(alert.textContent).toContain('Por favor ingresa un ID o código de ticket.');
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(actions.searchTicket).not.toHaveBeenCalled();
     });
 });

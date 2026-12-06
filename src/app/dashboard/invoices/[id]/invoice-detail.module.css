@@ -19,6 +19,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -258,6 +259,7 @@
   font-size: 0.75rem;
   color: var(--color-text-tertiary);
 }
+
 .paymentMethod {
   font-size: 0.875rem;
   font-weight: 700;
@@ -389,20 +391,24 @@
     flex-direction: column;
     text-align: left;
   }
+
   .invoiceTitle {
     text-align: left;
     margin-top: 1.5rem;
   }
+
   .infoGrid {
     grid-template-columns: 1fr;
     padding: 2rem;
     gap: 1.5rem;
   }
+
   .itemsSection,
   .summarySection,
   .footer {
     padding: 2rem;
   }
+
   .summaryTable {
     min-width: 100%;
   }

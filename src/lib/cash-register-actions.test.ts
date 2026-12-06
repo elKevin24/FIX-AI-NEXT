@@ -36,13 +36,20 @@ describe('Cash Register Actions', () => {
     });
 
     describe('openCashRegister', () => {
-        it('should open a register successfully', async () => {
+        it('should open a register successfully and serialize Decimal values', async () => {
             mockDb.cashRegister.findFirst.mockResolvedValue(null); // No open register
-            
-            await openCashRegister({ name: 'Main', openingBalance: 100 });
+            mockDb.cashRegister.create.mockResolvedValue({
+                id: 'reg-1',
+                name: 'Main',
+                isOpen: true,
+                openingBalance: { toNumber: () => 100 },
+            });
+
+            const result = await openCashRegister({ name: 'Main', openingBalance: 100 });
 
             expect(mockDb.cashRegister.create).toHaveBeenCalled();
             expect(revalidatePath).toHaveBeenCalled();
+            expect(result.openingBalance).toBe(100);
         });
 
         it('should fail if already open', async () => {

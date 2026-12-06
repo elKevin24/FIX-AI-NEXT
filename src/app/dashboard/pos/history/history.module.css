@@ -29,7 +29,7 @@
 
 .subtitle {
   color: var(--text-secondary);
-  margin: 0.25rem 0 0 0;
+  margin: 0.25rem 0 0;
   font-size: 0.875rem;
 }
 
@@ -234,7 +234,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-secondary);
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.75rem;
 }
 
 .detailGrid {
@@ -365,6 +365,8 @@
 }
 
 .voidTextarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--color-primary-100);
 }

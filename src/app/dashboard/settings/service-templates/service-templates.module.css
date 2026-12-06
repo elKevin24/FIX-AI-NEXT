@@ -159,6 +159,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8125rem;
+
   /* Increased contrast for values */
   color: var(--color-text-secondary);
 }
@@ -208,9 +209,11 @@
 .btnEdit {
   color: var(--color-primary-600);
 }
+
 .btnDelete {
   color: var(--color-error-600);
 }
+
 @media (hover: hover) {
   .btnDelete:hover {
     background: var(--color-error-50);

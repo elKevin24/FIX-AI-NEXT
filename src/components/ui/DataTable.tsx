@@ -13,6 +13,10 @@ import {
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import styles from './DataTable.module.css';
 
+interface ColumnMeta {
+    className?: string;
+}
+
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
@@ -52,6 +56,18 @@ export function DataTable<TData, TValue>({
         ...(manualSorting ? {} : { getSortedRowModel: getSortedRowModel() }),
     });
 
+    const handleRowKeyDown = (event: React.KeyboardEvent<HTMLTableRowElement>, original: TData) => {
+        if (!onRowClick) return;
+        const target = event.target as HTMLElement | null;
+        if (target && target !== event.currentTarget && target.closest('button, a, input, select, textarea')) {
+            return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onRowClick(original);
+        }
+    };
+
     return (
         <div className={styles['wrapper']}>
             <div className={styles['tableContainer']}>
@@ -61,14 +77,27 @@ export function DataTable<TData, TValue>({
                         {table.getHeaderGroups().map((headerGroup) => (
                             <tr key={headerGroup.id} className={styles['headerRow']}>
                                 {headerGroup.headers.map((header) => {
-                                    const meta = header.column.columnDef.meta as any;
+                                    const meta = header.column.columnDef.meta as ColumnMeta | undefined;
                                     const isSorted = header.column.getIsSorted();
                                     const canSort = header.column.getCanSort();
-                                    const ariaSortValue = isSorted === 'asc' ? 'ascending' : isSorted === 'desc' ? 'descending' : canSort ? 'none' : undefined;
+                                    const ariaSortValue =
+                                        isSorted === 'asc'
+                                            ? 'ascending'
+                                            : isSorted === 'desc'
+                                                ? 'descending'
+                                                : canSort
+                                                    ? 'none'
+                                                    : undefined;
+
+                                    const headerLabel = flexRender(
+                                        header.column.columnDef.header,
+                                        header.getContext()
+                                    );
 
                                     return (
-                                        <th scope="col" 
-                                            key={header.id} 
+                                        <th
+                                            scope="col"
+                                            key={header.id}
                                             className={`${styles['headerCell']} ${meta?.className || ''}`}
                                             aria-sort={ariaSortValue}
                                         >
@@ -79,10 +108,7 @@ export function DataTable<TData, TValue>({
                                                     onClick={header.column.getToggleSortingHandler()}
                                                 >
                                                     <span className={styles['headerContent']}>
-                                                        {flexRender(
-                                                            header.column.columnDef.header,
-                                                            header.getContext()
-                                                        )}
+                                                        <span>{headerLabel}</span>
                                                         {isSorted === 'asc' && (
                                                             <ArrowUp size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
                                                         )}
@@ -95,12 +121,7 @@ export function DataTable<TData, TValue>({
                                                     </span>
                                                 </button>
                                             ) : (
-                                                <div className={styles['headerContent']}>
-                                                    {flexRender(
-                                                        header.column.columnDef.header,
-                                                        header.getContext()
-                                                    )}
-                                                </div>
+                                                <div className={styles['headerContent']}>{headerLabel}</div>
                                             )}
                                         </th>
                                     );
@@ -117,20 +138,15 @@ export function DataTable<TData, TValue>({
                             </tr>
                         ) : table.getRowModel().rows.length > 0 ? (
                             table.getRowModel().rows.map((row) => (
-                                <tr 
-                                    key={row.id} 
+                                <tr
+                                    key={row.id}
                                     className={`${styles['row']} ${onRowClick ? styles['clickableRow'] : ''}`}
-                                    onClick={() => onRowClick?.(row.original)}
+                                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                                    onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, row.original) : undefined}
                                     tabIndex={onRowClick ? 0 : undefined}
-                                    onKeyDown={onRowClick ? (e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            onRowClick(row.original);
-                                        }
-                                    } : undefined}
                                 >
                                     {row.getVisibleCells().map((cell) => {
-                                        const meta = cell.column.columnDef.meta as any;
+                                        const meta = cell.column.columnDef.meta as ColumnMeta | undefined;
                                         return (
                                             <td key={cell.id} className={`${styles['cell']} ${meta?.className || ''}`}>
                                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

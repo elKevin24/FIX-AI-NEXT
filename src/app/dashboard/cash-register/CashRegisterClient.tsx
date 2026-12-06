@@ -7,15 +7,35 @@ import { formatCurrency } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';
 import styles from './cash-register.module.css';
 
+const TRANSACTION_TIME_FORMATTER = new Intl.DateTimeFormat('es-GT', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+  timeZone: 'America/Guatemala',
+});
+
+function formatTransactionTime(value: string | Date): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return TRANSACTION_TIME_FORMATTER.format(parsed);
+}
+
 interface CashRegisterClientProps {
   initialOpenRegister: any;
 }
 
 export default function CashRegisterClient({ initialOpenRegister }: CashRegisterClientProps) {
   const router = useRouter();
-  const [openRegister] = useState(initialOpenRegister);
+  const [prevInitialRegister, setPrevInitialRegister] = useState(initialOpenRegister);
+  const [openRegister, setOpenRegister] = useState(initialOpenRegister);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (initialOpenRegister !== prevInitialRegister) {
+    setPrevInitialRegister(initialOpenRegister);
+    setOpenRegister(initialOpenRegister);
+  }
 
   // Form states
   const [openingBalance, setOpeningBalance] = useState('');
@@ -43,10 +63,17 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
     setLoading(true);
     setError(null);
     try {
-      await openCashRegister({
-        name: `Caja Principal - ${new Date().toLocaleDateString()}`,
+      const created = await openCashRegister({
+        name: `Caja Principal - ${new Date().toLocaleDateString('es-GT')}`,
         openingBalance: parseFloat(openingBalance),
       });
+      if (created) {
+        setOpenRegister({
+          ...created,
+          transactions: Array.isArray((created as any).transactions) ? (created as any).transactions : [],
+        });
+      }
+      setOpeningBalance('');
       router.refresh();
     } catch (err: any) {
       setError(err.message);
@@ -65,6 +92,8 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
         cashRegisterId: openRegister.id,
         closingBalance: parseFloat(closingBalance),
       });
+      setOpenRegister(null);
+      setClosingBalance('');
       router.refresh();
     } catch (err: any) {
       setError(err.message);
@@ -78,12 +107,22 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
     setLoading(true);
     setError(null);
     try {
-      await registerCashTransaction({
+      const created = await registerCashTransaction({
         cashRegisterId: openRegister.id,
         type: transType,
         amount: parseFloat(transAmount),
         description: transDesc,
       });
+      if (created) {
+        setOpenRegister((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                transactions: [created, ...(Array.isArray(prev.transactions) ? prev.transactions : [])],
+              }
+            : prev
+        );
+      }
       setTransAmount('');
       setTransDesc('');
       router.refresh();
@@ -152,7 +191,10 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
                         <div className={styles['transInfo']}>
                           <span className={styles['transDesc']}>{t.description}</span>
                           <span className={styles['transDate']}>
-                            {new Date(t.createdAt).toLocaleTimeString()} {t.reference ? `• Ref: ${t.reference}` : ''}
+                            <time dateTime={new Date(t.createdAt).toISOString()}>
+                              {formatTransactionTime(t.createdAt)}
+                            </time>
+                            {t.reference ? ` • Ref: ${t.reference}` : ''}
                           </span>
                         </div>
                         <span className={`${styles['transAmount']} ${t.type === 'INCOME' ? styles['amount_IN'] : styles['amount_OUT']}`}>

@@ -12,7 +12,11 @@ const themes: { value: Theme; label: string; Icon: React.ComponentType<{ size?: 
     { value: 'dark-colorblind', label: 'Dark Colorblind', Icon: Eye },
 ];
 
-export default function ThemeSwitcher() {
+interface ThemeSwitcherProps {
+    placement?: 'up' | 'down';
+}
+
+export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps = {}) {
     const { theme, setTheme } = useTheme();
     const [isOpen, setIsOpen] = useState(false);
     const [focusedIndex, setFocusedIndex] = useState(0);
@@ -161,7 +165,7 @@ export default function ThemeSwitcher() {
                         role="menu"
                         aria-orientation="vertical"
                         aria-label="Selección de tema"
-                        className={styles['dropdown']}
+                        className={`${styles['dropdown']} ${placement === 'down' ? styles['dropdownDown'] : styles['dropdownUp']}`}
                         onKeyDown={handleKeyDown}
                     >
                         {themes.map((t, index) => (

@@ -165,4 +165,41 @@ describe('NotificationBell', () => {
     });
     consoleSpy.mockRestore();
   });
+
+  it('closes dropdown on Escape key and provides descriptive per-item aria-labels', async () => {
+    await act(async () => { render(<NotificationBell />); });
+    await waitFor(() => { expect(screen.getByText('2')).toBeDefined(); });
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Notificaciones'));
+    });
+
+    expect(screen.getByLabelText('Marcar "Ticket Urgente" como leída')).toBeDefined();
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+
+    expect(screen.queryByRole('region', { name: 'Panel de Notificaciones' })).toBeNull();
+  });
+
+  it('shows error toast when marking notification as read fails', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockMarkAsRead.mockRejectedValue(new Error('DB failure'));
+    await act(async () => { render(<NotificationBell />); });
+    await waitFor(() => { expect(screen.getByText('2')).toBeDefined(); });
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Notificaciones'));
+    });
+
+    const markBtn = screen.getByLabelText('Marcar "Ticket Urgente" como leída');
+    await act(async () => { fireEvent.click(markBtn); });
+
+    expect(mockAddToast).toHaveBeenCalledWith(
+      'No se pudo marcar la notificación como leída.',
+      'ERROR'
+    );
+    consoleSpy.mockRestore();
+  });
 });

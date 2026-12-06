@@ -27,7 +27,7 @@
   border-radius: 50%;
   filter: blur(120px);
   opacity: 0.25;
-  animation: pulse 20s infinite alternate;
+  animation: blobPulse 20s infinite alternate;
 }
 
 .blob1 {
@@ -54,7 +54,7 @@
   background: var(--color-success-100);
 }
 
-@keyframes pulse {
+@keyframes blobPulse {
   0% {
     transform: scale(1) translate(0, 0);
   }
@@ -133,7 +133,7 @@
 @keyframes float {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translateY(0);
   }
 
   50% {
@@ -141,13 +141,41 @@
   }
 }
 
+.backNav {
+  margin-bottom: var(--spacing-4);
+  text-align: center;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .backLink:hover {
+    color: var(--color-primary-600);
+  }
+}
+
+.backIcon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
 .iconWrapper svg {
   width: 2rem;
   height: 2rem;
-  animation: pulse 2s ease-in-out infinite;
+  animation: iconPulse 2s ease-in-out infinite;
 }
 
-@keyframes pulse {
+@keyframes iconPulse {
   0%,
   100% {
     transform: scale(1);
@@ -162,7 +190,7 @@
   font-size: 1.875rem;
   font-weight: 800;
   color: var(--color-text-primary);
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.5rem;
   letter-spacing: -0.02em;
 }
 
@@ -184,6 +212,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .label {
@@ -243,7 +279,8 @@
 }
 
 .input:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--color-primary-600);
   box-shadow: 0 0 0 3px var(--color-primary-100);
   background: var(--color-surface);
@@ -349,8 +386,40 @@
   flex-shrink: 0;
 }
 
-.errorMessage p {
+.errorMessage p,
+.successMessage p {
   margin: 0;
+}
+
+.successMessage {
+  padding: 0.875rem 1rem;
+  background: var(--color-success-50);
+  border: 1px solid var(--color-success-200);
+  border-radius: 0.75rem;
+  color: var(--color-success-700);
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.successMessage svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.loadingText {
+  color: var(--color-text-secondary);
+  text-align: center;
+  font-size: 0.9375rem;
+  margin: 1rem 0;
+}
+
+.linkButton {
+  text-decoration: none;
+  text-align: center;
 }
 
 /* Submit Button */

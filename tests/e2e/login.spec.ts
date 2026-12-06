@@ -41,7 +41,7 @@ test.describe('Login Flow', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test.fixme('BUG-03: clicking Cerrar Sesión should update browser URL to /login', async ({ page }) => {
+  test('BUG-03: clicking Cerrar Sesión should update browser URL to /login', async ({ page }) => {
     await page.goto('/login');
     await page.fill('input[name="email"]', CREDENTIALS.t1Admin.email);
     await page.fill('input[name="password"]', CREDENTIALS.t1Admin.password);

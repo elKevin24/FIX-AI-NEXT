@@ -4,101 +4,127 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { isAdmin, isManager } from "@/lib/auth-utils";
+import styles from "./audit-logs.module.css";
 
 export const metadata = {
     title: "Registros de Auditoría",
     description: "Consulta el historial de acciones y cambios realizados en el sistema.",
 };
 
+interface AuditLogEntry {
+    id: string;
+    createdAt: Date | string;
+    action: string;
+    details: string | null;
+    user?: {
+        name: string | null;
+        email: string | null;
+    } | null;
+}
+
 export default async function AuditLogsPage(props: {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
     const searchParams = await props.searchParams;
     const session = await auth();
 
-    if (!session || (!isAdmin(session.user.role as any) && !isManager(session.user.role as any))) {
+    if (!session || (!isAdmin(session.user.role) && !isManager(session.user.role))) {
         redirect("/dashboard");
     }
 
     const tenantId = session.user.tenantId;
     const limit = Number(searchParams['limit']) || 50;
     const offset = Number(searchParams['offset']) || 0;
+    const actionParam = typeof searchParams['action'] === 'string' ? searchParams['action'] : undefined;
 
     const { logs, total } = await getAuditLogs(tenantId, limit, offset, {
-        action: searchParams['action'] as any
+        action: actionParam as never,
     });
 
+    const buildPageHref = (nextOffset: number) => {
+        const params = new URLSearchParams();
+        params.set('offset', String(nextOffset));
+        if (limit !== 50) params.set('limit', String(limit));
+        if (actionParam) params.set('action', actionParam);
+        return `/dashboard/admin/audit-logs?${params.toString()}`;
+    };
+
     return (
-        <div style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+        <div className={styles['container']}>
             <PageHeader
-                title="Audit Logs"
+                title="Registros de Auditoría"
                 actions={
-                    <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>
+                    <div className={styles['totalBadge']}>
                         Total: {total} registros
                     </div>
                 }
             />
 
-            <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-                  <caption className="sr-only">Registro de auditoría del sistema</caption>
-                    <thead style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
-                        <tr>
-                            <th scope="col" style={{ padding: '0.75rem 1.5rem', fontWeight: 600 }}>Fecha</th>
-                            <th scope="col" style={{ padding: '0.75rem 1.5rem', fontWeight: 600 }}>Usuario</th>
-                            <th scope="col" style={{ padding: '0.75rem 1.5rem', fontWeight: 600 }}>Acción</th>
-                            <th scope="col" style={{ padding: '0.75rem 1.5rem', fontWeight: 600 }}>Detalles</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {logs.map((log: any) => (
-                            <tr key={log.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                                <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
-                                    {new Date(log.createdAt).toLocaleString()}
-                                </td>
-                                <td style={{ padding: '1rem 1.5rem' }}>
-                                    <div style={{ fontWeight: 500 }}>{log.user?.name || 'Sistema'}</div>
-                                    <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{log.user?.email}</div>
-                                </td>
-                                <td style={{ padding: '1rem 1.5rem' }}>
-                                    <span style={{ 
-                                        padding: '0.25rem 0.5rem', 
-                                        borderRadius: '9999px', 
-                                        fontSize: '0.75rem', 
-                                        fontWeight: 500,
-                                        backgroundColor: '#eff6ff',
-                                        color: '#1e40af'
-                                    }}>
-                                        {log.action}
-                                    </span>
-                                </td>
-                                <td style={{ padding: '1rem 1.5rem', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    {log.details || '-'}
-                                </td>
+            <div className={styles['tableCard']}>
+                <div className={styles['tableScroll']}>
+                    <table className={styles['table']}>
+                        <caption className="sr-only">Registro de auditoría del sistema</caption>
+                        <thead className={styles['thead']}>
+                            <tr>
+                                <th scope="col" className={styles['th']}>Fecha</th>
+                                <th scope="col" className={styles['th']}>Usuario</th>
+                                <th scope="col" className={styles['th']}>Acción</th>
+                                <th scope="col" className={styles['th']}>Detalles</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {logs.length === 0 ? (
+                                <tr>
+                                    <td colSpan={4} className={styles['emptyCell']}>
+                                        No hay registros de auditoría disponibles.
+                                    </td>
+                                </tr>
+                            ) : (
+                                (logs as AuditLogEntry[]).map((log) => (
+                                    <tr key={log.id} className={styles['row']}>
+                                        <td className={`${styles['td']} ${styles['dateCell']}`}>
+                                            {new Date(log.createdAt).toLocaleString()}
+                                        </td>
+                                        <td className={styles['td']}>
+                                            <div className={styles['userName']}>{log.user?.name || 'Sistema'}</div>
+                                            {log.user?.email && (
+                                                <div className={styles['userEmail']}>{log.user.email}</div>
+                                            )}
+                                        </td>
+                                        <td className={styles['td']}>
+                                            <span className={styles['actionBadge']}>
+                                                {log.action}
+                                            </span>
+                                        </td>
+                                        <td className={`${styles['td']} ${styles['detailsCell']}`}>
+                                            {log.details || '-'}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
+            <nav className={styles['pagination']} aria-label="Paginación de registros de auditoría">
                 {offset > 0 && (
-                    <Link 
-                        href={`/dashboard/admin/audit-logs?offset=${Math.max(0, offset - limit)}`}
-                        style={{ padding: '0.5rem 1rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', textDecoration: 'none', color: '#374151' }}
+                    <Link
+                        href={buildPageHref(Math.max(0, offset - limit))}
+                        className={styles['pageLink']}
                     >
                         Anterior
                     </Link>
                 )}
                 {offset + limit < total && (
-                    <Link 
-                        href={`/dashboard/admin/audit-logs?offset=${offset + limit}`}
-                        style={{ padding: '0.5rem 1rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', textDecoration: 'none', color: '#374151' }}
+                    <Link
+                        href={buildPageHref(offset + limit)}
+                        className={styles['pageLink']}
                     >
                         Siguiente
                     </Link>
                 )}
-            </div>
+            </nav>
         </div>
     );
 }

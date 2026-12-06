@@ -9,6 +9,7 @@ import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { UpdateTenantSettingsSchema } from '@/lib/schemas';
+import { hasPermission } from '@/lib/auth-utils';
 import {
   TenantSettingsData,
   TenantSettings,
@@ -46,6 +47,10 @@ export async function updateTenantSettings(data: TenantSettingsData): Promise<{
   const session = await auth();
   if (!session?.user?.tenantId) {
     return { success: false, error: 'No autorizado' };
+  }
+
+  if (!hasPermission(session.user.role, 'canManageTenantSettings')) {
+    return { success: false, error: 'No tienes permiso para actualizar la configuración del negocio' };
   }
 
   const validatedFields = UpdateTenantSettingsSchema.safeParse(data);

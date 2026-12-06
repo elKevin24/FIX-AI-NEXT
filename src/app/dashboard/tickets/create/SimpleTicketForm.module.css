@@ -7,6 +7,7 @@
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
+
   /* Transparent background to let liquid glass background through */
   background: transparent;
 }
@@ -174,7 +175,7 @@
 .customerName {
   font-weight: 700;
   font-size: 1rem;
-  margin: 0 0 0.25rem 0;
+  margin: 0 0 0.25rem;
   color: var(--color-text-primary);
 }
 
@@ -422,6 +423,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -432,6 +434,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }

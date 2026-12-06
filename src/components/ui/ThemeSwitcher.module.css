@@ -67,6 +67,20 @@
   animation: slideDown var(--transition-fast);
 }
 
+.dropdownUp {
+  bottom: calc(100% + var(--spacing-1));
+  left: 0;
+  right: 0;
+}
+
+.dropdownDown {
+  top: calc(100% + var(--spacing-1));
+  bottom: auto;
+  right: 0;
+  left: auto;
+  min-width: 12rem;
+}
+
 @keyframes slideDown {
   from {
     opacity: 0;

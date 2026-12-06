@@ -53,14 +53,26 @@ describe('Report Actions', () => {
     (auth as any).mockResolvedValueOnce({
       user: { id: 'user-1', tenantId: 'tenant-1', role: 'TECHNICIAN' }
     });
-    await expect(getReportData()).rejects.toThrow('Solo los administradores pueden generar reportes');
+    await expect(getReportData()).rejects.toThrow('No tienes permiso para generar reportes');
   });
 
-  it('debería lanzar error si el usuario es VIEWER (RBAC)', async () => {
-    (auth as any).mockResolvedValueOnce({
-      user: { id: 'user-1', tenantId: 'tenant-1', role: 'VIEWER' }
-    });
-    await expect(getReportData()).rejects.toThrow('Solo los administradores pueden generar reportes');
+  it('debería permitir acceso a MANAGER y VIEWER (canViewReports)', async () => {
+    for (const role of ['MANAGER', 'VIEWER']) {
+      (auth as any).mockResolvedValueOnce({
+        user: { id: 'user-1', tenantId: 'tenant-1', role }
+      });
+      mockDb.ticket.groupBy.mockResolvedValueOnce([]);
+      mockDb.user.findMany.mockResolvedValueOnce([]);
+      mockDb.invoice.aggregate.mockResolvedValueOnce({ _sum: { total: 0, laborCost: 0, partsCost: 0 } });
+      mockDb.pOSSale.aggregate.mockResolvedValueOnce({ _sum: { total: 0 } });
+      mockDb.invoice.findMany.mockResolvedValueOnce([]);
+      mockDb.pOSSale.findMany.mockResolvedValueOnce([]);
+      mockDb.part.aggregate.mockResolvedValueOnce({ _count: { id: 0 }, _sum: { quantity: 0 } });
+      mockDb.pOSSaleItem.findMany.mockResolvedValueOnce([]);
+
+      const res = await getReportData();
+      expect(res.finances.totalRevenue).toBe(0);
+    }
   });
 
   it('should return aggregated report data correctly', async () => {

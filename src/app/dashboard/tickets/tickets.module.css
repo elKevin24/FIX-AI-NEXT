@@ -10,6 +10,7 @@
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
+
   /* Padding eliminado para igualar ancho con Dashboard */
 }
 
@@ -51,20 +52,6 @@
   display: flex;
   gap: var(--spacing-2);
   align-items: center;
-}
-
-.superAdminBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1) var(--spacing-3);
-  background: var(--color-warning-500);
-  color: white;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  border-radius: var(--radius-base);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 /* ========== SECTION STYLES (Ticket Detail) ========== */
@@ -272,12 +259,15 @@
 .textSuccess {
   color: var(--color-success-600);
 }
+
 .textDanger {
   color: var(--color-error-600);
 }
+
 .textInfo {
   color: var(--color-info-600);
 }
+
 .textMuted {
   color: var(--color-text-tertiary);
 }

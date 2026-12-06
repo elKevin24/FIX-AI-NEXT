@@ -9,7 +9,6 @@ import {
   CheckCircleIcon, 
   PrinterIcon, 
   ArrowRightIcon, 
-  LogInIcon,
   UsersIcon,
   SmartphoneIcon,
   LaptopIcon,
@@ -18,6 +17,7 @@ import {
   CheckIcon
 } from '@/components/home/Icons';
 import HomeTicketSearch from '@/components/home/HomeTicketSearch';
+import LandingHeader from '@/components/home/LandingHeader';
 import styles from './page.module.css';
 
 export const metadata = {
@@ -33,37 +33,10 @@ export default function Home() {
   return (
     <div className={styles['container']}>
       {/* Top Navigation */}
-      <header className={styles['header']}>
-        <div className={styles['navContainer']}>
-          <Link href="/" className={styles['logoArea']}>
-            <div className={styles['logoIcon']}>
-              <WrenchIcon size={22} />
-            </div>
-            <span className={styles['logoTitle']}>FIX Workshop</span>
-          </Link>
+      <LandingHeader />
 
-          <nav className={styles['navMenu']}>
-            <Link href="#servicios" className={styles['navMenuLink']}>Servicios</Link>
-            <Link href="#caracteristicas" className={styles['navMenuLink']}>Funciones</Link>
-            <Link href="#flujo" className={styles['navMenuLink']}>Flujo Operativo</Link>
-            <Link href="#roles" className={styles['navMenuLink']}>Equipo</Link>
-          </nav>
-
-          <div className={styles['navLinks']}>
-            <Link href="/tickets/status" className={styles['navBtnSecondary']}>
-              <SearchIcon size={16} />
-              <span>Consultar Ticket</span>
-            </Link>
-            <Link href="/login" className={styles['navBtnPrimary']}>
-              <LogInIcon size={16} />
-              <span>Acceso al Taller</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
+      <main id="main-content" tabIndex={-1}>
       {/* Hero Section */}
-      <main id="main-content">
       <section className={styles['hero']}>
         <div className={styles['heroContent']}>
           <div className={styles['heroBadge']}>

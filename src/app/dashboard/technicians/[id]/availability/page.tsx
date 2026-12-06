@@ -3,9 +3,10 @@ import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { redirect, notFound } from 'next/navigation';
 import AvailabilityList from '@/components/technicians/AvailabilityList';
-import AvailabilityPageClient from './AvailabilityPageClient'; // Client wrapper for the Add Dialog
+import AvailabilityPageClient from './AvailabilityPageClient';
 import PageHeader from '@/components/PageHeader';
 import { isAdmin } from '@/lib/auth-utils';
+import styles from './availability.module.css';
 
 export const metadata = {
     title: 'Disponibilidad de Técnico',
@@ -29,9 +30,9 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
     if (!targetUser) notFound();
 
     // Security: Only Admin or the User themselves can view/edit
-    const canEdit = isAdmin(session.user.role as any) || session.user.id === targetUserId;
+    const canEdit = isAdmin(session.user.role) || session.user.id === targetUserId;
     if (!canEdit) {
-        return <div>No tienes permiso para ver esta página.</div>;
+        return <div className={styles['forbidden']} role="alert">No tienes permiso para ver esta página.</div>;
     }
 
     // Fetch Unavailabilities
@@ -41,17 +42,19 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
     });
 
     return (
-        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+        <div className={styles['container']}>
             <PageHeader
                 title={`Disponibilidad: ${targetUser.name || targetUser.email}`}
                 subtitle={
                     <span>
                         Estado actual:{' '}
-                        <span style={{
-                            marginLeft: '0.5rem',
-                            fontWeight: 'bold',
-                            color: targetUser.status === 'AVAILABLE' ? '#16a34a' : '#ef4444'
-                        }}>
+                        <span
+                            className={
+                                targetUser.status === 'AVAILABLE'
+                                    ? styles['statusAvailable']
+                                    : styles['statusUnavailable']
+                            }
+                        >
                             {targetUser.status}
                         </span>
                     </span>
@@ -59,12 +62,14 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
                 actions={<AvailabilityPageClient userId={targetUserId} />}
             />
 
-             <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-                 <div style={{ padding: '1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-                     <h3 style={{ fontWeight: 600 }}>Historial de Ausencias</h3>
-                 </div>
-                 <AvailabilityList absences={absences} canEdit={canEdit} />
-             </div>
+            <section className={styles['card']} aria-labelledby="absences-history-heading">
+                <div className={styles['cardHeader']}>
+                    <h2 id="absences-history-heading" className={styles['cardTitle']}>
+                        Historial de Ausencias
+                    </h2>
+                </div>
+                <AvailabilityList absences={absences} canEdit={canEdit} />
+            </section>
         </div>
     );
 }

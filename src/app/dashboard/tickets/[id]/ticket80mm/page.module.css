@@ -31,7 +31,7 @@
   font-size: 18px;
   font-weight: 700;
   color: var(--color-print-ink-body);
-  margin: 0 0 16px 0;
+  margin: 0 0 16px;
 }
 
 .instructions ul {

@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
 import PaginationControls from '@/components/ui/PaginationControls';
+import { Modal } from '@/components/ui/Modal';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
@@ -252,7 +253,7 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
             {/* Filters */}
             <div className={styles['filters']}>
                 <Input
-                    aria-label="Buscar venta por número o cliente"
+                    aria-label="Buscar ventas por número o cliente"
                     placeholder="Buscar por número o cliente..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -278,6 +279,7 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
                 sorting={sorting}
                 onSortingChange={onSortingChange}
                 manualSorting
+                caption="Historial de ventas del punto de venta"
             />
 
             {pagination.totalPages > 1 && (
@@ -291,175 +293,173 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
             )}
 
             {/* Sale Detail Modal */}
-            {selectedSale && !showVoidModal && (
-                <div className={styles['modalOverlay']} onClick={() => setSelectedSale(null)}>
-                    <div className={styles['modal']} onClick={e => e.stopPropagation()}>
-                        <div className={styles['modalHeader']}>
-                            <h2>Venta {selectedSale.saleNumber}</h2>
-                            <button className={styles['modalClose']} onClick={() => setSelectedSale(null)}>
-                                &times;
-                            </button>
-                        </div>
-                        <div className={styles['modalBody']}>
-                            <div className={styles['detailSection']}>
-                                <h3>Información General</h3>
-                                <div className={styles['detailGrid']}>
-                                    <div>
-                                        <span className={styles['detailLabel']}>Fecha</span>
-                                        <span>{formatDate(selectedSale.createdAt)}</span>
-                                    </div>
-                                    <div>
-                                        <span className={styles['detailLabel']}>Estado</span>
-                                        {getStatusBadge(selectedSale.status)}
-                                    </div>
-                                    <div>
-                                        <span className={styles['detailLabel']}>Cliente</span>
-                                        <span>{selectedSale.customerName}</span>
-                                    </div>
-                                    <div>
-                                        <span className={styles['detailLabel']}>NIT</span>
-                                        <span>{selectedSale.customerNIT || 'C/F'}</span>
-                                    </div>
-                                    <div>
-                                        <span className={styles['detailLabel']}>Vendedor</span>
-                                        <span>{selectedSale.createdBy?.name || selectedSale.createdBy?.email}</span>
-                                    </div>
+            <Modal
+                isOpen={Boolean(selectedSale && !showVoidModal)}
+                onClose={() => setSelectedSale(null)}
+                title={selectedSale ? `Venta ${selectedSale.saleNumber}` : 'Detalle de Venta'}
+                size="lg"
+                footer={
+                    <Button variant="outline" onClick={() => setSelectedSale(null)}>
+                        Cerrar
+                    </Button>
+                }
+            >
+                {selectedSale && (
+                    <>
+                        <div className={styles['detailSection']}>
+                            <h3>Información General</h3>
+                            <div className={styles['detailGrid']}>
+                                <div>
+                                    <span className={styles['detailLabel']}>Fecha</span>
+                                    <span>{formatDate(selectedSale.createdAt)}</span>
+                                </div>
+                                <div>
+                                    <span className={styles['detailLabel']}>Estado</span>
+                                    {getStatusBadge(selectedSale.status)}
+                                </div>
+                                <div>
+                                    <span className={styles['detailLabel']}>Cliente</span>
+                                    <span>{selectedSale.customerName}</span>
+                                </div>
+                                <div>
+                                    <span className={styles['detailLabel']}>NIT</span>
+                                    <span>{selectedSale.customerNIT || 'C/F'}</span>
+                                </div>
+                                <div>
+                                    <span className={styles['detailLabel']}>Vendedor</span>
+                                    <span>{selectedSale.createdBy?.name || selectedSale.createdBy?.email}</span>
                                 </div>
                             </div>
+                        </div>
 
-                            <div className={styles['detailSection']}>
-                                <h3>Productos</h3>
-                                <table className={styles['itemsTable']}>
-                                  <caption className="sr-only">Productos vendidos en la venta seleccionada</caption>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Producto</th>
-                                            <th scope="col">Cant.</th>
-                                            <th scope="col">Precio</th>
-                                            <th scope="col">Total</th>
+                        <div className={styles['detailSection']}>
+                            <h3>Productos</h3>
+                            <table className={styles['itemsTable']}>
+                                <caption className="sr-only">Productos vendidos en la venta seleccionada</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Producto</th>
+                                        <th scope="col">Cant.</th>
+                                        <th scope="col">Precio</th>
+                                        <th scope="col">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {selectedSale.items.map(item => (
+                                        <tr key={item.id}>
+                                            <td>{item.partName}</td>
+                                            <td>{item.quantity}</td>
+                                            <td>{formatCurrency(item.unitPrice)}</td>
+                                            <td>{formatCurrency(item.total)}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        {selectedSale.items.map(item => (
-                                            <tr key={item.id}>
-                                                <td>{item.partName}</td>
-                                                <td>{item.quantity}</td>
-                                                <td>{formatCurrency(item.unitPrice)}</td>
-                                                <td>{formatCurrency(item.total)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className={styles['detailSection']}>
-                                <h3>Totales</h3>
-                                <div className={styles['totalsGrid']}>
-                                    <div>
-                                        <span>Subtotal</span>
-                                        <span>{formatCurrency(selectedSale.subtotal)}</span>
-                                    </div>
-                                    {selectedSale.discountAmount > 0 && (
-                                        <div>
-                                            <span>Descuento</span>
-                                            <span>-{formatCurrency(selectedSale.discountAmount)}</span>
-                                        </div>
-                                    )}
-                                    <div>
-                                        <span>IVA ({selectedSale.taxRate}%)</span>
-                                        <span>{formatCurrency(selectedSale.taxAmount)}</span>
-                                    </div>
-                                    <div className={styles['totalRow']}>
-                                        <span>Total</span>
-                                        <span>{formatCurrency(selectedSale.total)}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className={styles['detailSection']}>
-                                <h3>Pagos</h3>
-                                <div className={styles['paymentsList']}>
-                                    {selectedSale.payments.map((payment, idx) => (
-                                        <div key={idx} className={styles['paymentRow']}>
-                                            <span>{getPaymentMethodLabel(payment.paymentMethod)}</span>
-                                            <span>{formatCurrency(payment.amount)}</span>
-                                        </div>
                                     ))}
-                                    {selectedSale.changeGiven > 0 && (
-                                        <div className={styles['changeRow']}>
-                                            <span>Cambio</span>
-                                            <span>{formatCurrency(selectedSale.changeGiven)}</span>
-                                        </div>
-                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className={styles['detailSection']}>
+                            <h3>Totales</h3>
+                            <div className={styles['totalsGrid']}>
+                                <div>
+                                    <span>Subtotal</span>
+                                    <span>{formatCurrency(selectedSale.subtotal)}</span>
+                                </div>
+                                {selectedSale.discountAmount > 0 && (
+                                    <div>
+                                        <span>Descuento</span>
+                                        <span>-{formatCurrency(selectedSale.discountAmount)}</span>
+                                    </div>
+                                )}
+                                <div>
+                                    <span>IVA ({selectedSale.taxRate}%)</span>
+                                    <span>{formatCurrency(selectedSale.taxAmount)}</span>
+                                </div>
+                                <div className={styles['totalRow']}>
+                                    <span>Total</span>
+                                    <span>{formatCurrency(selectedSale.total)}</span>
                                 </div>
                             </div>
+                        </div>
 
-                            {selectedSale.notes && (
-                                <div className={styles['detailSection']}>
-                                    <h3>Notas</h3>
-                                    <p className={styles['notes']}>{selectedSale.notes}</p>
-                                </div>
-                            )}
+                        <div className={styles['detailSection']}>
+                            <h3>Pagos</h3>
+                            <div className={styles['paymentsList']}>
+                                {selectedSale.payments.map((payment, idx) => (
+                                    <div key={idx} className={styles['paymentRow']}>
+                                        <span>{getPaymentMethodLabel(payment.paymentMethod)}</span>
+                                        <span>{formatCurrency(payment.amount)}</span>
+                                    </div>
+                                ))}
+                                {selectedSale.changeGiven > 0 && (
+                                    <div className={styles['changeRow']}>
+                                        <span>Cambio</span>
+                                        <span>{formatCurrency(selectedSale.changeGiven)}</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                        <div className={styles['modalFooter']}>
-                            <Button variant="outline" onClick={() => setSelectedSale(null)}>
-                                Cerrar
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )}
+
+                        {selectedSale.notes && (
+                            <div className={styles['detailSection']}>
+                                <h3>Notas</h3>
+                                <p className={styles['notes']}>{selectedSale.notes}</p>
+                            </div>
+                        )}
+                    </>
+                )}
+            </Modal>
 
             {/* Void Modal */}
-            {showVoidModal && selectedSale && (
-                <div className={styles['modalOverlay']}>
-                    <div className={styles['modal']}>
-                        <div className={styles['modalHeader']}>
-                            <h2>Anular Venta</h2>
-                            <button className={styles['modalClose']} onClick={() => {
+            <Modal
+                isOpen={Boolean(showVoidModal && selectedSale)}
+                onClose={() => {
+                    setShowVoidModal(false);
+                    setVoidReason('');
+                }}
+                title="Anular Venta"
+                size="md"
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => {
                                 setShowVoidModal(false);
                                 setVoidReason('');
-                            }}>
-                                &times;
-                            </button>
+                            }}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleVoidSale}
+                            isLoading={isVoiding}
+                            disabled={isVoiding || !voidReason.trim()}
+                        >
+                            Anular Venta
+                        </Button>
+                    </>
+                }
+            >
+                {selectedSale && (
+                    <>
+                        <p className={styles['voidWarning']}>
+                            Está a punto de anular la venta <strong>{selectedSale.saleNumber}</strong>.
+                            Esto restaurará el inventario y registrará un egreso en la caja si hubo pagos en efectivo.
+                        </p>
+                        <div className={styles['voidField']}>
+                            <label htmlFor="void-reason">Razón de anulación *</label>
+                            <textarea
+                                id="void-reason"
+                                value={voidReason}
+                                onChange={(e) => setVoidReason(e.target.value)}
+                                placeholder="Ingrese la razón..."
+                                className={styles['voidTextarea']}
+                                required
+                            />
                         </div>
-                        <div className={styles['modalBody']}>
-                            <p className={styles['voidWarning']}>
-                                Está a punto de anular la venta <strong>{selectedSale.saleNumber}</strong>.
-                                Esto restaurará el inventario y registrará un egreso en la caja si hubo pagos en efectivo.
-                            </p>
-                            <div className={styles['voidField']}>
-                                <label>Razón de anulación *</label>
-                                <textarea
-                                    value={voidReason}
-                                    onChange={(e) => setVoidReason(e.target.value)}
-                                    placeholder="Ingrese la razón..."
-                                    className={styles['voidTextarea']}
-                                />
-                            </div>
-                        </div>
-                        <div className={styles['modalFooter']}>
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    setShowVoidModal(false);
-                                    setVoidReason('');
-                                }}
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                variant="danger"
-                                onClick={handleVoidSale}
-                                isLoading={isVoiding}
-                                disabled={isVoiding || !voidReason.trim()}
-                            >
-                                Anular Venta
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                    </>
+                )}
+            </Modal>
         </div>
     );
 }

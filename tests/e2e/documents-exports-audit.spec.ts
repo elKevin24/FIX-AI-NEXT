@@ -100,7 +100,7 @@ test.describe('Documents, PDFs, Exports, Vercel Blob Attachments, Print Views & 
     expect(monitors.http5xx).toEqual([]);
   });
 
-  test.fixme('BUG-07: print-half-letter should render a QR code like ticket80mm', async ({ page }) => {
+  test('BUG-07: print-half-letter should render a QR code like ticket80mm', async ({ page }) => {
     const ticketsRes = await page.request.get('/api/tickets');
     const ticketsBody = await ticketsRes.json();
     const tickets = Array.isArray(ticketsBody) ? ticketsBody : ticketsBody.tickets || [];

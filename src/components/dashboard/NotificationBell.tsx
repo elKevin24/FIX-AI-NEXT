@@ -4,20 +4,19 @@ import { useState, useEffect, useRef } from 'react';
 import { getMyNotifications, markMyNotificationAsRead, markAllMyNotificationsAsRead } from '@/lib/notifications';
 import { useToast } from '@/context/ToastContext';
 import Link from 'next/link';
-import { 
-    Bell, 
-    Check, 
-    CheckCheck, 
-    ArrowRight, 
+import {
+    Bell,
+    Check,
+    CheckCheck,
+    ArrowRight,
     Inbox,
-    Info, 
-    AlertTriangle, 
-    AlertCircle, 
-    CheckCircle2 
+    Info,
+    AlertTriangle,
+    AlertCircle,
+    CheckCircle2
 } from 'lucide-react';
 import styles from './NotificationBell.module.css';
 
-// Helper for type
 interface Notification {
     id: string;
     title: string;
@@ -28,10 +27,18 @@ interface Notification {
     createdAt: Date;
 }
 
+function supportsFineHover(): boolean {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return false;
+    }
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 export default function NotificationBell() {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const bellButtonRef = useRef<HTMLButtonElement>(null);
     const timeoutRef = useRef<NodeJS.Timeout | null>(null);
     const { addToast } = useToast();
     const lastNotifIdRef = useRef<string | null>(null);
@@ -40,15 +47,15 @@ export default function NotificationBell() {
         const fetchNotifications = async () => {
             try {
                 const data = await getMyNotifications();
-                const parsedData = data.map((n: any) => ({
+                const parsedData: Notification[] = data.map((n: Notification) => ({
                     ...n,
                     createdAt: new Date(n.createdAt)
                 }));
 
                 if (parsedData.length > 0) {
-                    const latest = parsedData[0];
+                    const latest = parsedData[0]!;
                     if (lastNotifIdRef.current && lastNotifIdRef.current !== latest.id && !latest.isRead) {
-                        addToast(latest.message, latest.type as any, latest.title);
+                        addToast(latest.message, latest.type as 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR', latest.title);
                     }
                     lastNotifIdRef.current = latest.id;
                 }
@@ -64,31 +71,41 @@ export default function NotificationBell() {
         return () => clearInterval(interval);
     }, [addToast]);
 
-    // Close on click outside
+    // Close on click outside or Escape key
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
             }
         };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && isOpen) {
+                setIsOpen(false);
+                bellButtonRef.current?.focus();
+            }
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen]);
 
-    // Manejadores para Hover
+    // Hover handlers only for fine pointer devices (prevents touch double-tap/flicker)
     const handleMouseEnter = () => {
+        if (!supportsFineHover()) return;
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
         setIsOpen(true);
     };
 
     const handleMouseLeave = () => {
-        // Pequeño retraso antes de cerrar (300ms) para mejorar la UX
+        if (!supportsFineHover()) return;
         timeoutRef.current = setTimeout(() => {
             setIsOpen(false);
         }, 300);
     };
 
-    // Limpiar timeout al desmontar
     useEffect(() => {
         return () => {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -99,28 +116,41 @@ export default function NotificationBell() {
 
     const handleMarkAsRead = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        await markMyNotificationAsRead(id);
-        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+        try {
+            await markMyNotificationAsRead(id);
+            setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+        } catch (error) {
+            console.error('Error marking notification as read:', error);
+            addToast('No se pudo marcar la notificación como leída.', 'ERROR');
+        }
     };
 
     const handleMarkAllRead = async () => {
-        await markAllMyNotificationsAsRead();
-        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+        try {
+            await markAllMyNotificationsAsRead();
+            setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+        } catch (error) {
+            console.error('Error marking all notifications as read:', error);
+            addToast('No se pudieron marcar todas las notificaciones como leídas.', 'ERROR');
+        }
     };
 
     return (
-        <div 
-            className={styles['container']} 
+        <div
+            className={styles['container']}
             ref={containerRef}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
-            <button 
+            <button
+                ref={bellButtonRef}
+                type="button"
                 className={`${styles['bellButton']} ${isOpen ? styles['active'] : ''}`}
                 aria-label="Notificaciones"
                 title="Notificaciones"
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => setIsOpen(prev => !prev)}
                 aria-expanded={isOpen}
+                aria-controls="notifications-panel"
             >
                 <Bell size={20} aria-hidden="true" />
                 {unreadCount > 0 && (
@@ -131,7 +161,12 @@ export default function NotificationBell() {
             </button>
 
             {isOpen && (
-                <div className={styles['dropdown']} role="region" aria-label="Panel de Notificaciones">
+                <div
+                    id="notifications-panel"
+                    className={styles['dropdown']}
+                    role="region"
+                    aria-label="Panel de Notificaciones"
+                >
                     <div className={styles['header']}>
                         <div className={styles['headerTitleGroup']}>
                             <h3 className={styles['title']}>Notificaciones</h3>
@@ -142,8 +177,9 @@ export default function NotificationBell() {
                             )}
                         </div>
                         {unreadCount > 0 && (
-                            <button 
-                                onClick={handleMarkAllRead} 
+                            <button
+                                type="button"
+                                onClick={handleMarkAllRead}
                                 className={styles['markAllRead']}
                                 title="Marcar todas como leídas"
                             >
@@ -152,7 +188,7 @@ export default function NotificationBell() {
                             </button>
                         )}
                     </div>
-                    
+
                     <div className={styles['list']}>
                         {notifications.length === 0 ? (
                             <div className={styles['emptyState']}>
@@ -162,8 +198,8 @@ export default function NotificationBell() {
                             </div>
                         ) : (
                             notifications.map(notification => (
-                                <div 
-                                    key={notification.id} 
+                                <div
+                                    key={notification.id}
                                     className={`${styles['notificationItem']} ${!notification.isRead ? styles['unread'] : ''}`}
                                 >
                                     <div className={styles['itemHeader']}>
@@ -174,11 +210,12 @@ export default function NotificationBell() {
                                             </span>
                                         </div>
                                         {!notification.isRead && (
-                                            <button 
+                                            <button
+                                                type="button"
                                                 onClick={(e) => handleMarkAsRead(notification.id, e)}
                                                 className={styles['closeBtn']}
                                                 title="Marcar como leída"
-                                                aria-label="Marcar como leída"
+                                                aria-label={`Marcar "${notification.title}" como leída`}
                                             >
                                                 <Check size={14} aria-hidden="true" />
                                             </button>
@@ -195,8 +232,8 @@ export default function NotificationBell() {
                                             })}
                                         </span>
                                         {notification.link && (
-                                            <Link 
-                                                href={notification.link} 
+                                            <Link
+                                                href={notification.link}
                                                 onClick={() => setIsOpen(false)}
                                                 className={styles['detailsLink']}
                                             >
@@ -209,8 +246,8 @@ export default function NotificationBell() {
                             ))
                         )}
                     </div>
-                    <Link 
-                        href="/dashboard/notifications" 
+                    <Link
+                        href="/dashboard/notifications"
                         onClick={() => setIsOpen(false)}
                         className={styles['viewAll']}
                     >
@@ -225,22 +262,22 @@ export default function NotificationBell() {
 
 function NotificationTypeIcon({ type }: { type: string }) {
     switch (type) {
-        case 'WARNING': 
+        case 'WARNING':
             return <AlertTriangle size={15} className={styles['iconWarning']} aria-hidden="true" />;
-        case 'ERROR': 
+        case 'ERROR':
             return <AlertCircle size={15} className={styles['iconError']} aria-hidden="true" />;
-        case 'SUCCESS': 
+        case 'SUCCESS':
             return <CheckCircle2 size={15} className={styles['iconSuccess']} aria-hidden="true" />;
-        default: 
+        default:
             return <Info size={15} className={styles['iconInfo']} aria-hidden="true" />;
     }
 }
 
-function getNotificationTypeClass(type: string, styles: any) {
+function getNotificationTypeClass(type: string, cssStyles: Record<string, string>) {
     switch (type) {
-        case 'WARNING': return styles['typeWarning'];
-        case 'ERROR': return styles['typeError'];
-        case 'SUCCESS': return styles['typeSuccess'];
-        default: return styles['typeInfo'];
+        case 'WARNING': return cssStyles['typeWarning'];
+        case 'ERROR': return cssStyles['typeError'];
+        case 'SUCCESS': return cssStyles['typeSuccess'];
+        default: return cssStyles['typeInfo'];
     }
 }

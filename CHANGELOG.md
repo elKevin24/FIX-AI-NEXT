@@ -4,6 +4,58 @@ Registro de cambios y nuevas funcionalidades implementadas en el proyecto.
 
 ---
 
+## [Sprint 2026-12-05] - Corrección de Bugs QA/E2E (`BUG-01` a `BUG-09`) y Activación de Suite Playwright
+
+### 🐛 Correcciones Funcionales, Seguridad RBAC y UX Detectadas por E2E
+- **`BUG-01` (Caja Registradora — Serialización `Decimal` y estado inmediato)**: Serializados todos los retornos Prisma (`serializeDecimal`) en `src/lib/cash-register-actions.ts` y sincronizado el estado local de `CashRegisterClient.tsx` (`setOpenRegister` + `useEffect`) al abrir, cerrar o registrar movimientos sin recarga manual.
+- **`BUG-03` (Cierre de sesión)**: Actualizado `signOut({ redirectTo: '/login' })` en `src/app/dashboard/layout.tsx` para redirigir de forma determinista a `/login`.
+- **`BUG-05` (Búsqueda pública de tickets)**: Extendido `PrismaTicketRepository.findPublicByIdOrNumber` para soportar número de ticket (`SAT-2026-00001`), prefijo UUID de 8 caracteres hexadecimales (rango B-tree UUID-safe `gte`/`lte`) y UUID/token completo, manteniendo allowlist estricta y `PUBLIC_TICKET_SELECT` sin PII.
+- **`BUG-06` (Crash RBAC en `/dashboard/reports`)**: Alineado `getReportData()` en `src/lib/report-actions.ts` con `hasPermission(role, 'canViewReports')` para que `MANAGER` y `VIEWER` carguen reportes sin caer en Error Boundary mientras `TECHNICIAN` sigue bloqueado.
+- **`BUG-07` (QR en impresión Media Carta)**: Integrada generación dinámica de código QR de seguimiento (`/tickets/status/[id]`) en `PrintHalfLetterClient.tsx` y `print-half-letter.module.css`, equiparando la funcionalidad con `Ticket80mm`.
+- **`BUG-08` (Hidratación en timestamps de Caja)**: Reemplazado `toLocaleTimeString()` sin configuración por `Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', hour12: false })` en `<time dateTime={...}>` dentro de `CashRegisterClient.tsx`, eliminando el hydration mismatch de React (#418).
+- **`BUG-09` (Brecha RBAC en Configuración del Negocio)**: Añadida validación `canManageTenantSettings` tanto en `src/app/dashboard/settings/business/page.tsx` (vista accesible de Acceso Denegado) como en la Server Action `updateTenantSettings()` (`src/lib/tenant-settings-actions.ts`).
+
+### 🧪 Pruebas
+- Habilitados los 7 casos `test.fixme` en la suite E2E de Playwright (`login.spec.ts`, `public-ticket-status.spec.ts`, `multi-tenant-rbac.spec.ts`, `pos-cash-register.spec.ts`, `documents-exports-audit.spec.ts`).
+- Añadidas pruebas unitarias en `prisma-ticket.repository.test.ts` y `tenant-settings-actions.test.ts`, y actualizadas `report-actions.test.ts`, `cash-register-actions.test.ts` y `TicketSearchClient.test.tsx`.
+
+---
+
+## [Sprint 2026-12-04] - Estabilización de Entorno y Auditoría Frontend, UI/UX y Accesibilidad (WCAG 2.1 AA)
+
+### 🔧 Correcciones Críticas de Plataforma y Compilación
+- **Auth.js (`MissingSecret`)**: Se implementó `resolveAuthSecret()` en `src/auth.config.ts` con lectura prioritaria de `AUTH_SECRET`/`NEXTAUTH_SECRET` y respaldo efímero criptográfico en memoria (`crypto.randomBytes(32)`) cacheado en `globalThis`, eliminando los HTTP 500 en `/api/auth/session`. Se añadieron pruebas unitarias en `src/auth.config.test.ts`.
+- **Encabezados de Embeber (iFrame / Preview)**: Se removió `X-Frame-Options: DENY` y se actualizó CSP `frame-ancestors` en `next.config.base.ts` para permitir la visualización segura en el entorno de preview.
+- **Compilación TypeScript Estricta**: Se corrigieron tipados de `tenantId` en `tx.auditLog.create`, accesos con notación de corchetes para variables de entorno (`process.env['NODE_ENV']`), exportación explícita de `TenantDb` y mocks de pruebas en casos de uso de tickets.
+
+### ♿ Correcciones de Auditoría UI/UX y Accesibilidad (`AUD-001` a `AUD-015`)
+Ver detalle completo de trazabilidad e issues en `docs/issues/README.md`, `docs/issues/AUDIT_2026-12-04_ISSUES.md` y `docs/ROADMAP_FRONTEND_AUDIT.md`.
+
+#### 🔴 Críticos
+- **`AUD-001` (`/forgot-password` y `/reset-password`)**: Corregidas todas las clases inexistentes de `login.module.css` (`cardWrapper`, `card`, `header`, `iconWrapper`, `title`, `subtitle`, `inputContainer`, `successMessage`, `loadingText`), tamaños explícitos y `aria-hidden="true"` en SVGs decorativos y contraste del fallback de `Suspense`.
+- **`AUD-002` (Contraste Dark Mode WCAG AA)**: Corregidos contrastes 1:1 en modo oscuro en `src/app/page.module.css` (`.hero`, `.searchInput`, `.bannerCard`, `.footer`, botones primarios/secundarios) y migradas las páginas `src/app/dashboard/admin/audit-logs/page.tsx` y `src/app/dashboard/technicians/[id]/availability/page.tsx` de estilos inline claros hardcodeados a CSS Modules temáticos (`audit-logs.module.css` y `availability.module.css`).
+- **`AUD-003` (Teclado en Tablas y Modales POS)**: Convertidos los encabezados ordenables de `DataTable.tsx` en `<button type="button">` nativos con `:focus-visible`, habilitada activación por teclado (`Enter`/`Space`) en filas clicables y migrados ambos modales custom de `SalesHistoryClient.tsx` al componente accesible `<Modal>`.
+
+#### 🟠 Altos
+- **`AUD-004` (Landmarks `<main>` y Skip Link)**: Eliminado el `<main>` anidado de `src/app/layout.tsx` y `ticket80mm/page.tsx`; asignado `id="main-content" tabIndex={-1}` a un único `<main>` en `dashboard/layout.tsx` (saltando el `Sidebar`) y en cada ruta pública (`/`, `/login`, `/forgot-password`, `/reset-password`, `/tickets/status`, `/tickets/status/[id]`, `/design-system`, `/~offline`, `not-found`).
+- **`AUD-005` (Drawer Móvil de `Sidebar`)**: Añadidos `inert` y `aria-hidden` cuando el drawer está cerrado en móvil, cierre con `Escape` y retorno de foco, `aria-expanded`/`aria-controls`, `aria-current="page"` y margen izquierdo en `TopNav.module.css` para evitar solapamientos.
+- **`AUD-006` (`ThemeSwitcher` cortado en navbar superior)**: Añadida prop `placement?: 'up' | 'down'` en `ThemeSwitcher.tsx` (`.dropdownUp` / `.dropdownDown`) con uso de `placement="down"` en `/tickets/status` y retorno de foco al pulsar `Escape`.
+- **`AUD-007` (Etiquetas y alertas en formularios)**: Asociados `<label htmlFor>` / `aria-label`, `aria-invalid`, `aria-describedby` y `role="alert"` en `TicketSearchClient.tsx`, `POSClient.tsx` y `SalesHistoryClient.tsx`.
+- **`AUD-008` (Overflow en Audit Logs y solapamiento a 320px)**: Envolta tabla de auditoría en contenedor con `overflow-x: auto`, añadido estado vacío y preservación de filtro `action` en paginación; movido `.errorMessage` en `status.module.css` a flujo normal para evitar solapamiento sobre botones demo en viewports de 320px.
+
+#### 🟡 Medios
+- **`AUD-009` (Visibilidad RBAC en Sidebar)**: Ocultados enlaces sin permiso en `Sidebar.tsx` (`Reportes` oculto para `TECHNICIAN`; `Plantillas` habilitado para `SUPER_ADMIN`, `ADMIN` y `MANAGER`).
+- **`AUD-010` (`NotificationBell`)**: Agregado cierre con `Escape`, restricción de apertura por hover solo a punteros finos `(hover: hover) and (pointer: fine)` para evitar parpadeos táctiles y manejo `try/catch` con toast de error al marcar notificaciones como leídas.
+- **`AUD-011` (Menú móvil en Landing)**: Creado `src/components/home/LandingHeader.tsx` con drawer móvil accesible (`aria-expanded`, `aria-controls`, `Escape`) mostrando los enlaces de sección y ambos CTAs en pantallas `< 900px`.
+- **`AUD-012` (Modo Alto Contraste y `id` de Modal)**: Reemplazado `outline: none` por `outline: 2px solid transparent; outline-offset: 2px;` en controles de formulario y actualizado `Modal.tsx` para generar `titleId` únicos vía `useId()`.
+- **`AUD-013` (Rendimiento LCP y `position: fixed` en Dashboard)**: Removida la animación `fadeInUp` con `transform` de `.mainContent` en `src/app/dashboard/dashboard.module.css`.
+
+#### 🔵 Bajos
+- **`AUD-014` (Tokens, Keyframes y Marca)**: Definido `--color-text-muted` en `:root`, `[data-theme="dark"]` y `[data-theme="dark-colorblind"]` en `globals.css`; renombrados keyframes duplicados `pulse` a `blobPulse`/`iconPulse` en `login.module.css`; unificada la marca visible a `FIX Workshop` en `Sidebar.tsx` y `TicketSearchClient.tsx`.
+- **`AUD-015` (Feedback vacío y `aria-label` descriptivos)**: Añadido mensaje de validación accesible al enviar búsqueda vacía en `/tickets/status` y etiquetas `aria-label` únicas por notificación en `NotificationBell.tsx`.
+
+---
+
 ## [Sprint 2026-02-01] - Flujo de Trabajo Avanzado y Disponibilidad de Técnicos
 
 ### ✨ Nuevas Funcionalidades
