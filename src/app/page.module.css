@@ -744,14 +744,14 @@
 
 .footerBottom {
   padding-top: 2rem;
-  border-top: 1px solid var(--color-text-primary);
+  border-top: 1px solid rgba(203, 213, 225, 0.2);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
   font-size: 0.8rem;
-  color: var(--color-text-tertiary);
+  color: #cbd5e1;
 }
 
 /* Responsiveness */
