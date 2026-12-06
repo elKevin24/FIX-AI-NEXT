@@ -90,3 +90,27 @@ export function useDebouncedUrlSearch(paramKey = 'search', delayMs = 220) {
 
     return [value, onChangeValue] as const;
 }
+
+/**
+ * Calcula ventana de paginación sincronizada con el parámetro `?page=` de la URL.
+ */
+export function useUrlPagination(totalItems: number, pageSize = 20) {
+    const { getParam } = useUrlTableState();
+    const rawPage = Number(getParam('page', '1'));
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    const currentPage = Number.isFinite(rawPage) && rawPage >= 1
+        ? Math.min(Math.floor(rawPage), totalPages)
+        : 1;
+
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+
+    return {
+        currentPage,
+        totalPages,
+        hasNextPage: currentPage < totalPages,
+        hasPrevPage: currentPage > 1,
+        startIndex,
+        endIndex,
+    };
+}

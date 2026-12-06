@@ -4,10 +4,10 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, PaginationControls } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch, useUrlPagination } from '@/hooks/useUrlTableState';
 import styles from './invoices.module.css';
 import { formatCurrency } from '@/lib/utils';
 
@@ -38,13 +38,15 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
   const [invoices] = useState(initialInvoices);
   const filterStatus = getParam('status', 'all');
 
-  // Filtrado local
-  const filteredInvoices = invoices.filter((inv) => {
+  const matchesSearchFilter = (inv: Invoice) => {
     const matchesStatus = filterStatus === 'all' || inv.status === filterStatus;
     const matchesSearch = inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) || 
                          inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesStatus && matchesSearch;
-  });
+  };
+  const filteredInvoices = invoices.filter(matchesSearchFilter);
+  const pagination = useUrlPagination(filteredInvoices.length, 20);
+  const paginatedInvoices = filteredInvoices.slice(pagination.startIndex, pagination.endIndex);
 
   // Estadísticas rápidas
   const stats = {
@@ -171,7 +173,7 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
             id={statusId}
             className={styles['select']}
             value={filterStatus}
-            onChange={(e) => setParams({ status: e.target.value === 'all' ? null : e.target.value })}
+            onChange={(e) => setParams({ status: e.target.value === 'all' ? null : e.target.value, page: null })}
           >
             <option value="all">Todos los estados</option>
             <option value="PAID">Pagados</option>
@@ -183,10 +185,20 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
 
       <DataTable
         columns={columns}
-        data={filteredInvoices}
+        data={paginatedInvoices}
         sorting={sorting}
         onSortingChange={onSortingChange}
       />
+
+      {pagination.totalPages > 1 && (
+        <PaginationControls
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          hasNextPage={pagination.hasNextPage}
+          hasPrevPage={pagination.hasPrevPage}
+          totalItems={filteredInvoices.length}
+        />
+      )}
     </div>
   );
 }

@@ -10,10 +10,11 @@ import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
+import PaginationControls from '@/components/ui/PaginationControls';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch, useUrlPagination } from '@/hooks/useUrlTableState';
 import styles from './history.module.css';
 
 // ... (Types remain the same)
@@ -114,6 +115,8 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
         const matchesStatus = !statusFilter || sale.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
+    const pagination = useUrlPagination(filteredSales.length, 20);
+    const paginatedSales = filteredSales.slice(pagination.startIndex, pagination.endIndex);
 
     // Handle void sale
     const handleVoidSale = async () => {
@@ -261,7 +264,7 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                 <select
                     aria-label="Filtrar ventas por estado"
                     value={statusFilter}
-                    onChange={(e) => setParams({ status: e.target.value || null })}
+                    onChange={(e) => setParams({ status: e.target.value || null, page: null })}
                     className={styles['select']}
                 >
                     <option value="">Todos los estados</option>
@@ -275,10 +278,20 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             {/* Sales Table - Premium DataTable */}
             <DataTable 
                 columns={columns} 
-                data={filteredSales}
+                data={paginatedSales}
                 sorting={sorting}
                 onSortingChange={onSortingChange}
             />
+
+            {pagination.totalPages > 1 && (
+                <PaginationControls
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    hasNextPage={pagination.hasNextPage}
+                    hasPrevPage={pagination.hasPrevPage}
+                    totalItems={filteredSales.length}
+                />
+            )}
 
             {/* Sale Detail Modal */}
             {selectedSale && !showVoidModal && (
