@@ -1,12 +1,16 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { QuotationStatus, PaymentMethod } from '@prisma/client';
+import { QuotationStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import {
     QuotationItemSchema,
     CreateQuotationSchema,
     ConvertToSaleSchema,
     QuotationListItem,
+    QuotationListFilters,
+    QuotationSortField,
+    QuotationPaginatedFilters,
+    PaginatedQuotationsResult,
 } from './types';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
@@ -110,67 +114,148 @@ export class CreateQuotationUseCase {
     }
 }
 
+function buildQuotationOrderBy(
+    sortBy: string | undefined,
+    sortDir: Prisma.SortOrder
+): Prisma.POSQuotationOrderByWithRelationInput[] {
+    switch (sortBy) {
+        case 'quotationNumber':
+            return [{ quotationNumber: sortDir }, { id: 'desc' }];
+        case 'createdAt':
+            return [{ createdAt: sortDir }, { id: 'desc' }];
+        case 'customerName':
+            return [{ customerName: sortDir }, { id: 'desc' }];
+        case 'total':
+            return [{ total: sortDir }, { id: 'desc' }];
+        case 'status':
+            return [{ status: sortDir }, { id: 'desc' }];
+        case 'validUntil':
+            return [{ validUntil: sortDir }, { id: 'desc' }];
+        default:
+            return [{ createdAt: 'desc' }, { id: 'desc' }];
+    }
+}
+
+function buildQuotationWhere(filters: QuotationListFilters | undefined): Prisma.POSQuotationWhereInput {
+    const where: Prisma.POSQuotationWhereInput = {};
+
+    if (filters?.status) {
+        where.status = filters.status;
+    }
+
+    if (filters?.customerId) {
+        where.customerId = filters.customerId;
+    }
+
+    const trimmedSearch = filters?.search?.trim();
+    if (trimmedSearch) {
+        where.OR = [
+            { quotationNumber: { contains: trimmedSearch, mode: 'insensitive' } },
+            { customerName: { contains: trimmedSearch, mode: 'insensitive' } },
+            { customer: { name: { contains: trimmedSearch, mode: 'insensitive' } } },
+        ];
+    }
+
+    if (filters?.startDate || filters?.endDate) {
+        where.createdAt = {
+            ...(filters.startDate ? { gte: filters.startDate } : {}),
+            ...(filters.endDate ? { lte: filters.endDate } : {}),
+        };
+    }
+
+    return where;
+}
+
+const QUOTATION_LIST_INCLUDE = {
+    customer: { select: { id: true, name: true, email: true } },
+    createdBy: { select: { id: true, name: true } },
+    convertedToSale: { select: { id: true, saleNumber: true } },
+} satisfies Prisma.POSQuotationInclude;
+
+type RawQuotationListRow = Prisma.POSQuotationGetPayload<{ include: typeof QUOTATION_LIST_INCLUDE }>;
+
+function mapQuotationListRow(q: RawQuotationListRow): QuotationListItem {
+    return {
+        id: q.id,
+        quotationNumber: q.quotationNumber,
+        customerName: q.customerName,
+        customerEmail: q.customerEmail,
+        customerPhone: q.customerPhone,
+        customer: q.customer,
+        status: q.status,
+        subtotal: Number(q.subtotal),
+        taxAmount: Number(q.taxAmount),
+        total: Number(q.total),
+        validUntil: q.validUntil as Date,
+        createdAt: q.createdAt,
+        createdBy: q.createdBy,
+        convertedToSale: q.convertedToSale,
+    };
+}
+
 export class GetQuotationsUseCase {
     static async execute(
-        filters: {
-            status?: QuotationStatus;
-            customerId?: string;
-            search?: string;
-            startDate?: Date;
-            endDate?: Date;
-        } | undefined,
+        filters: QuotationListFilters | undefined,
         db: TenantDb
     ): Promise<QuotationListItem[]> {
-        const where: Record<string, unknown> = {};
-
-        if (filters?.status) {
-            where['status'] = filters.status;
-        }
-
-        if (filters?.customerId) {
-            where['customerId'] = filters.customerId;
-        }
-
-        if (filters?.search) {
-            where['OR'] = [
-                { quotationNumber: { contains: filters.search, mode: 'insensitive' } },
-                { customerName: { contains: filters.search, mode: 'insensitive' } },
-                { customer: { name: { contains: filters.search, mode: 'insensitive' } } },
-            ];
-        }
-
-        if (filters?.startDate || filters?.endDate) {
-            where['createdAt'] = {} as Record<string, Date>;
-            if (filters.startDate) (where['createdAt'] as Record<string, Date>)['gte'] = filters.startDate;
-            if (filters.endDate) (where['createdAt'] as Record<string, Date>)['lte'] = filters.endDate;
-        }
+        const where = buildQuotationWhere(filters);
 
         const quotations = await db.pOSQuotation.findMany({
             where,
-            include: {
-                customer: { select: { id: true, name: true, email: true } },
-                createdBy: { select: { id: true, name: true } },
-                convertedToSale: { select: { id: true, saleNumber: true } },
-            },
+            include: QUOTATION_LIST_INCLUDE,
             orderBy: { createdAt: 'desc' },
         });
 
-        return quotations.map((q: typeof quotations[number]) => ({
-            id: q.id,
-            quotationNumber: q.quotationNumber,
-            customerName: q.customerName,
-            customerEmail: q.customerEmail,
-            customerPhone: q.customerPhone,
-            customer: q.customer,
-            status: q.status,
-            subtotal: Number(q.subtotal),
-            taxAmount: Number(q.taxAmount),
-            total: Number(q.total),
-            validUntil: q.validUntil,
-            createdAt: q.createdAt,
-            createdBy: q.createdBy,
-            convertedToSale: q.convertedToSale,
-        })) as QuotationListItem[];
+        return quotations.map(mapQuotationListRow);
+    }
+}
+
+export class GetQuotationsPaginatedUseCase {
+    static async execute(
+        filters: QuotationPaginatedFilters | undefined,
+        db: TenantDb
+    ): Promise<PaginatedQuotationsResult> {
+        const where = buildQuotationWhere(filters);
+        const pageSize = Math.min(Math.max(1, Math.floor(filters?.pageSize ?? 20)), 100);
+        const rawPage = filters?.page ?? 1;
+        const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+        const totalItems = await db.pOSQuotation.count({ where });
+        const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+        const currentPage = Math.min(requestedPage, totalPages);
+
+        if (totalItems === 0) {
+            return {
+                items: [],
+                totalItems: 0,
+                currentPage: 1,
+                pageSize,
+                totalPages: 1,
+                hasNextPage: false,
+                hasPrevPage: false,
+            };
+        }
+
+        const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
+        const orderBy = buildQuotationOrderBy(filters?.sortBy, sortDir);
+
+        const quotations = await db.pOSQuotation.findMany({
+            where,
+            include: QUOTATION_LIST_INCLUDE,
+            orderBy,
+            skip: (currentPage - 1) * pageSize,
+            take: pageSize,
+        });
+
+        return {
+            items: quotations.map(mapQuotationListRow),
+            totalItems,
+            currentPage,
+            pageSize,
+            totalPages,
+            hasNextPage: currentPage < totalPages,
+            hasPrevPage: currentPage > 1,
+        };
     }
 }
 

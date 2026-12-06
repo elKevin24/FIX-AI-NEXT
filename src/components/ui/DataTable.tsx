@@ -7,6 +7,7 @@ import {
     flexRender,
     ColumnDef,
     getSortedRowModel,
+    OnChangeFn,
     SortingState,
 } from '@tanstack/react-table';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
@@ -22,6 +23,9 @@ interface DataTableProps<TData, TValue> {
     onRowClick?: (row: TData) => void;
     isLoading?: boolean;
     caption?: string;
+    sorting?: SortingState;
+    onSortingChange?: OnChangeFn<SortingState>;
+    manualSorting?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -30,8 +34,14 @@ export function DataTable<TData, TValue>({
     onRowClick,
     isLoading = false,
     caption,
+    sorting: controlledSorting,
+    onSortingChange: controlledOnSortingChange,
+    manualSorting = false,
 }: DataTableProps<TData, TValue>) {
-    const [sorting, setSorting] = React.useState<SortingState>([]);
+    'use no memo';
+    const [internalSorting, setInternalSorting] = React.useState<SortingState>([]);
+    const sorting = controlledSorting ?? internalSorting;
+    const onSortingChange = controlledOnSortingChange ?? setInternalSorting;
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
@@ -40,9 +50,10 @@ export function DataTable<TData, TValue>({
         state: {
             sorting,
         },
-        onSortingChange: setSorting,
+        onSortingChange,
+        manualSorting,
         getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        ...(manualSorting ? {} : { getSortedRowModel: getSortedRowModel() }),
     });
 
     const handleRowKeyDown = (event: React.KeyboardEvent<HTMLTableRowElement>, original: TData) => {
@@ -96,16 +107,18 @@ export function DataTable<TData, TValue>({
                                                     className={styles['sortButton']}
                                                     onClick={header.column.getToggleSortingHandler()}
                                                 >
-                                                    <span>{headerLabel}</span>
-                                                    {isSorted === 'asc' && (
-                                                        <ArrowUp size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
-                                                    )}
-                                                    {isSorted === 'desc' && (
-                                                        <ArrowDown size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
-                                                    )}
-                                                    {!isSorted && (
-                                                        <ArrowUpDown size={12} className={styles['sortPlaceholderIcon'] || ''} aria-hidden="true" />
-                                                    )}
+                                                    <span className={styles['headerContent']}>
+                                                        <span>{headerLabel}</span>
+                                                        {isSorted === 'asc' && (
+                                                            <ArrowUp size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                        {isSorted === 'desc' && (
+                                                            <ArrowDown size={14} className={styles['sortIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                        {!isSorted && (
+                                                            <ArrowUpDown size={12} className={styles['sortPlaceholderIcon'] || ''} aria-hidden="true" />
+                                                        )}
+                                                    </span>
                                                 </button>
                                             ) : (
                                                 <div className={styles['headerContent']}>{headerLabel}</div>

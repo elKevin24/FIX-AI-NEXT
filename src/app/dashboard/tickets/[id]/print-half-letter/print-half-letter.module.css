@@ -2,7 +2,7 @@
 
 .pageWrapper {
   min-height: 100vh;
-  background-color: var(--color-bg-secondary, #f3f4f6);
+  background-color: var(--color-bg-secondary);
   padding: 1.5rem 1rem;
   display: flex;
   flex-direction: column;
@@ -31,12 +31,10 @@
 .sheet {
   width: 5.5in;
   min-height: 8.5in;
-  background-color: #ffffff;
-  color: #111827;
+  background-color: var(--color-print-paper);
+  color: var(--color-print-ink-primary);
   padding: 0.35in 0.4in;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-print-sheet);
   border-radius: 6px;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
@@ -54,7 +52,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  border-bottom: 2px solid #2563eb;
+  border-bottom: 2px solid var(--color-print-accent-line);
   padding-bottom: 0.5rem;
   margin-bottom: 0.6rem;
 }
@@ -66,22 +64,22 @@
 .companyName {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #1e40af;
-  margin: 0 0 0.2rem 0;
+  color: var(--color-print-accent-text);
+  margin: 0 0 0.2rem;
   line-height: 1.2;
 }
 
 .companyMeta {
   font-size: 0.68rem;
-  color: #4b5563;
+  color: var(--color-print-ink-muted);
   line-height: 1.3;
   margin: 0;
 }
 
 .folioBadge {
   text-align: right;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--color-print-accent-bg);
+  border: 1px solid var(--color-print-accent-border);
   border-radius: 4px;
   padding: 0.35rem 0.55rem;
 }
@@ -89,7 +87,7 @@
 .folioTitle {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #1e40af;
+  color: var(--color-print-accent-text);
   text-transform: uppercase;
   margin: 0;
 }
@@ -97,13 +95,13 @@
 .folioNumber {
   font-size: 0.95rem;
   font-weight: 800;
-  color: #111827;
+  color: var(--color-print-ink-primary);
   margin: 0.1rem 0;
 }
 
 .folioDate {
   font-size: 0.65rem;
-  color: #6b7280;
+  color: var(--color-print-ink-subtle);
   margin: 0;
 }
 
@@ -116,21 +114,21 @@
 }
 
 .cardBox {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-print-border);
   border-radius: 4px;
   padding: 0.45rem 0.55rem;
-  background-color: #f9fafb;
+  background-color: var(--color-print-bg-subtle);
 }
 
 .boxTitle {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--color-print-heading);
   text-transform: uppercase;
   letter-spacing: 0.025em;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-print-border);
   padding-bottom: 0.2rem;
-  margin: 0 0 0.35rem 0;
+  margin: 0 0 0.35rem;
 }
 
 .fieldRow {
@@ -142,28 +140,28 @@
 .fieldLabel {
   width: 40%;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--color-print-ink-muted);
 }
 
 .fieldValue {
   width: 60%;
-  color: #111827;
-  word-break: break-word;
+  color: var(--color-print-ink-primary);
+  overflow-wrap: anywhere;
 }
 
 /* Cajas de Sección General */
 .sectionBox {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-print-border);
   border-radius: 4px;
   padding: 0.45rem 0.55rem;
   margin-bottom: 0.55rem;
-  background-color: #ffffff;
+  background-color: var(--color-print-paper);
 }
 
 .descText {
   font-size: 0.72rem;
   line-height: 1.35;
-  color: #1f2937;
+  color: var(--color-print-ink-body);
   white-space: pre-wrap;
   margin: 0;
 }
@@ -177,18 +175,18 @@
 }
 
 .itemsTable th {
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: var(--color-print-bg-muted);
+  color: var(--color-print-ink-secondary);
   font-weight: 700;
   text-align: left;
   padding: 0.25rem 0.35rem;
-  border-bottom: 1px solid #d1d5db;
+  border-bottom: 1px solid var(--color-print-border-strong);
 }
 
 .itemsTable td {
   padding: 0.25rem 0.35rem;
-  border-bottom: 1px solid #f3f4f6;
-  color: #1f2937;
+  border-bottom: 1px solid var(--color-print-bg-muted);
+  color: var(--color-print-ink-body);
 }
 
 .itemsTable .alignRight {
@@ -201,8 +199,8 @@
 
 /* Términos y Condiciones */
 .termsBox {
-  border: 1px solid #e2e8f0;
-  background-color: #f8fafc;
+  border: 1px solid var(--color-print-border-terms);
+  background-color: var(--color-print-bg-terms);
   border-radius: 4px;
   padding: 0.4rem 0.5rem;
   margin-bottom: 0.55rem;
@@ -211,16 +209,16 @@
 .termsTitle {
   font-size: 0.62rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--color-print-ink-slate);
   text-transform: uppercase;
-  margin: 0 0 0.2rem 0;
+  margin: 0 0 0.2rem;
 }
 
 .termsList {
   margin: 0;
   padding-left: 1rem;
   font-size: 0.58rem;
-  color: #64748b;
+  color: var(--color-print-ink-terms);
   line-height: 1.25;
 }
 
@@ -242,27 +240,27 @@
 }
 
 .signatureLine {
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--color-print-ink-secondary);
   margin-bottom: 0.25rem;
 }
 
 .signatureName {
   font-size: 0.68rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-print-ink-primary);
   margin: 0;
 }
 
 .signatureRole {
   font-size: 0.58rem;
-  color: #6b7280;
+  color: var(--color-print-ink-subtle);
   margin: 0;
 }
 
 /* Footer */
 .footer {
-  border-top: 1px solid #e5e7eb;
-  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-print-border);
+  padding-top: 0.3rem;
   margin-top: 0.4rem;
 }
 
@@ -275,7 +273,7 @@
 
 .footerText {
   font-size: 0.58rem;
-  color: #6b7280;
+  color: var(--color-print-ink-footer);
   margin: 0;
 }
 
@@ -291,16 +289,16 @@
   display: block;
   width: 64px;
   height: 64px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-print-border);
   border-radius: 4px;
   padding: 2px;
-  background: #ffffff;
+  background: var(--color-print-paper);
 }
 
 .qrCaption {
   font-size: 0.52rem;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--color-print-ink-muted);
 }
 
 /* Badges de Estado */
@@ -313,23 +311,23 @@
 }
 
 .badgeOpen {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: var(--color-print-badge-open-bg);
+  color: var(--color-print-accent-text);
 }
 
 .badgeProgress {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--color-print-badge-progress-bg);
+  color: var(--color-print-badge-progress-text);
 }
 
 .badgeResolved {
-  background-color: #d1fae5;
-  color: #065f46;
+  background-color: var(--color-print-badge-resolved-bg);
+  color: var(--color-print-badge-resolved-text);
 }
 
 .badgeClosed {
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: var(--color-print-bg-muted);
+  color: var(--color-print-ink-secondary);
 }
 
 /* REGLAS DE IMPRESIÓN */
@@ -341,7 +339,7 @@
 
   body,
   html {
-    background-color: #ffffff !important;
+    background-color: var(--color-print-paper) !important;
     margin: 0 !important;
     padding: 0 !important;
   }

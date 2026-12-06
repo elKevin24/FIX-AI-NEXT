@@ -26,8 +26,8 @@ jobs:
         with:
           # Fail on high and critical vulnerabilities
           fail-on-severity: high
-          # Also check for license issues
-          deny-licenses: GPL-3.0, AGPL-3.0
+          # Also check for incompatible licenses (repo itself is AGPL-3.0-only)
+          deny-licenses: GPL-3.0
           # Comment on PR with findings
           comment-summary-in-pr: always
 
@@ -114,7 +114,7 @@ jobs:
           fetch-depth: 0
 
       - name: TruffleHog OSS
-        uses: trufflesecurity/trufflehog@v3
+        uses: trufflesecurity/trufflehog@main
         with:
           path: ./
           extra_args: --only-verified

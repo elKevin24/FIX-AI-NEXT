@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getAllMyNotifications, createNotification } from './notifications';
+import { getAllMyNotifications } from './notifications';
+import { createNotification } from './notification-service';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { ZodError } from 'zod';

@@ -2,7 +2,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { UserRole, TicketStatus } from '@prisma/client';
+import { TicketStatus } from '@prisma/client';
 
 /**
  * @swagger
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     // Get all technicians in the tenant
     const technicians = await db.user.findMany({
       where: {
-        role: UserRole.TECHNICIAN,
+        role: 'TECHNICIAN',
       },
       select: {
         id: true,

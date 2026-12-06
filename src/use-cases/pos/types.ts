@@ -29,6 +29,25 @@ export interface POSSaleFilters {
   search?: string;
 }
 
+export type POSSaleSortField = 'saleNumber' | 'createdAt' | 'customerName' | 'total' | 'status';
+
+export interface POSSalePaginatedFilters extends POSSaleFilters {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface PaginatedPOSSalesResult<T> {
+  items: T[];
+  totalItems: number;
+  currentPage: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 export interface SaleLineItem {
   partId: string;
   partName: string;

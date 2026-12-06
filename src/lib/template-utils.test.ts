@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+vi.mock('@/auth', () => ({ auth: vi.fn() }));
 vi.mock('./tenant-prisma', () => ({
   getTenantPrisma: vi.fn(),
 }));
+
+import { auth } from '@/auth';
 
 import {
   calculateEstimatedDate,
@@ -93,6 +96,19 @@ describe('template-utils', () => {
   });
 
   describe('validateTemplateStock', () => {
+    beforeEach(() => {
+      (auth as any).mockResolvedValue({ user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' } });
+    });
+
+    it('rejects unauthenticated requests', async () => {
+      (auth as any).mockResolvedValueOnce(null);
+      await expect(validateTemplateStock('template-1', 'tenant-1')).rejects.toThrow('No autorizado');
+    });
+
+    it('rejects cross-tenant requests', async () => {
+      await expect(validateTemplateStock('template-1', 'other-tenant')).rejects.toThrow('No autorizado');
+    });
+
     it('returns invalid when template is not found', async () => {
       (getTenantPrisma as any).mockReturnValue({
         serviceTemplate: {
@@ -102,7 +118,7 @@ describe('template-utils', () => {
 
       const result = await validateTemplateStock('template-1', 'tenant-1');
       expect(result).toEqual({ valid: false, missingParts: [] });
-      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'system');
+      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
 
     it('returns valid when all required parts have sufficient stock', async () => {

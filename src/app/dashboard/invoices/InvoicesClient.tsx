@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId } from 'react';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, PaginationControls } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
+import type { InvoiceSummaryStats } from '@/lib/invoice-actions';
 import styles from './invoices.module.css';
 import { formatCurrency } from '@/lib/utils';
 
@@ -25,30 +27,26 @@ interface Invoice {
   } | null;
 }
 
-interface InvoicesClientProps {
-  initialInvoices: Invoice[];
+interface PaginationMeta {
+  currentPage: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  totalItems: number;
 }
 
-export default function InvoicesClient({ initialInvoices }: InvoicesClientProps) {
-  const [invoices] = useState(initialInvoices);
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+interface InvoicesClientProps {
+  invoices: Invoice[];
+  pagination: PaginationMeta;
+  summaryStats: InvoiceSummaryStats;
+}
 
-  // Filtrado local
-  const filteredInvoices = invoices.filter((inv) => {
-    const matchesStatus = filterStatus === 'all' || inv.status === filterStatus;
-    const matchesSearch = inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
-
-  // Estadísticas rápidas
-  const stats = {
-    total: invoices.reduce((sum, inv) => sum + Number(inv.total), 0),
-    paid: invoices.filter(inv => inv.status === 'PAID').reduce((sum, inv) => sum + Number(inv.total), 0),
-    pending: invoices.filter(inv => inv.status === 'PENDING').reduce((sum, inv) => sum + Number(inv.total), 0),
-    count: invoices.length
-  };
+export default function InvoicesClient({ invoices, pagination, summaryStats }: InvoicesClientProps) {
+  const searchId = useId();
+  const statusId = useId();
+  const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
+  const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
+  const filterStatus = getParam('status', 'all');
 
 
 
@@ -133,26 +131,27 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
       <section className={styles['statsGrid']}>
         <div className={styles['statCard']}>
           <span className={styles['statLabel']}>Total Facturado</span>
-          <span className={styles['statValue']}>{formatCurrency(stats.total)}</span>
+          <span className={styles['statValue']}>{formatCurrency(summaryStats.total)}</span>
         </div>
         <div className={styles['statCard']}>
           <span className={styles['statLabel']}>Cobrado</span>
-          <span className={`${styles['statValue']} ${styles['valuePaid']}`}>{formatCurrency(stats.paid)}</span>
+          <span className={`${styles['statValue']} ${styles['valuePaid']}`}>{formatCurrency(summaryStats.paid)}</span>
         </div>
         <div className={styles['statCard']}>
           <span className={styles['statLabel']}>Pendiente</span>
-          <span className={`${styles['statValue']} ${styles['valuePending']}`}>{formatCurrency(stats.pending)}</span>
+          <span className={`${styles['statValue']} ${styles['valuePending']}`}>{formatCurrency(summaryStats.pending)}</span>
         </div>
         <div className={styles['statCard']}>
           <span className={styles['statLabel']}>Cant. Facturas</span>
-          <span className={styles['statValue']}>{stats.count}</span>
+          <span className={styles['statValue']}>{summaryStats.count}</span>
         </div>
       </section>
 
       <div className={styles['filters']}>
         <div className={styles['filterGroup']}>
-          <label>Buscar</label>
+          <label htmlFor={searchId}>Buscar</label>
           <input 
+            id={searchId}
             type="text" 
             placeholder="No. Factura o Cliente..." 
             className={styles['input']}
@@ -161,11 +160,12 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
           />
         </div>
         <div className={styles['filterGroup']}>
-          <label>Estado</label>
+          <label htmlFor={statusId}>Estado</label>
           <select 
+            id={statusId}
             className={styles['select']}
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e) => setParams({ status: e.target.value === 'all' ? null : e.target.value, page: null })}
           >
             <option value="all">Todos los estados</option>
             <option value="PAID">Pagados</option>
@@ -175,7 +175,23 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
         </div>
       </div>
 
-      <DataTable columns={columns} data={filteredInvoices} />
+      <DataTable
+        columns={columns}
+        data={invoices}
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+        manualSorting
+      />
+
+      {pagination.totalPages > 1 && (
+        <PaginationControls
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          hasNextPage={pagination.hasNextPage}
+          hasPrevPage={pagination.hasPrevPage}
+          totalItems={pagination.totalItems}
+        />
+      )}
     </div>
   );
 }

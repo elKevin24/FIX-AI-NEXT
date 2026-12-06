@@ -14,8 +14,12 @@ import {
     CreateQuotationSchema,
     ConvertToSaleSchema,
     QuotationListItem,
+    QuotationListFilters,
+    QuotationPaginatedFilters,
+    PaginatedQuotationsResult,
     CreateQuotationUseCase,
     GetQuotationsUseCase,
+    GetQuotationsPaginatedUseCase,
     GetQuotationByIdUseCase,
     UpdateQuotationStatusUseCase,
     ConvertQuotationToSaleUseCase,
@@ -25,7 +29,12 @@ import {
     MarkExpiredQuotationsUseCase,
 } from '@/use-cases/quotations';
 
-export type { QuotationListItem };
+export type {
+    QuotationListItem,
+    QuotationListFilters,
+    QuotationPaginatedFilters,
+    PaginatedQuotationsResult,
+};
 
 /**
  * Create a new quotation
@@ -52,15 +61,17 @@ export async function createQuotation(data: z.infer<typeof CreateQuotationSchema
 /**
  * Get all quotations with filters
  */
-export async function getQuotations(filters?: {
-    status?: QuotationStatus;
-    customerId?: string;
-    search?: string;
-    startDate?: Date;
-    endDate?: Date;
-}) {
+export async function getQuotations(filters?: QuotationListFilters) {
     const { db } = await requireTenantSession();
     return await GetQuotationsUseCase.execute(filters, db);
+}
+
+/**
+ * Get paginated and server-sorted quotations with filters
+ */
+export async function getQuotationsPaginated(filters?: QuotationPaginatedFilters) {
+    const { db } = await requireTenantSession();
+    return await GetQuotationsPaginatedUseCase.execute(filters, db);
 }
 
 /**
@@ -75,8 +86,11 @@ export async function getQuotationById(id: string) {
  * Update quotation status
  */
 export async function updateQuotationStatus(id: string, status: QuotationStatus) {
-    const { db } = await requireTenantSession();
-    const updated = await UpdateQuotationStatusUseCase.execute(id, status, db);
+    const { userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'actualizar cotizaciones');
+    const validId = z.string().trim().min(1, 'ID requerido').parse(id);
+    const validStatus = z.nativeEnum(QuotationStatus).parse(status);
+    const updated = await UpdateQuotationStatusUseCase.execute(validId, validStatus, db);
 
     revalidatePath('/dashboard/pos/quotations');
     return { success: true, data: updated };
@@ -86,7 +100,8 @@ export async function updateQuotationStatus(id: string, status: QuotationStatus)
  * Convert quotation to POS sale
  */
 export async function convertQuotationToSale(data: z.infer<typeof ConvertToSaleSchema>) {
-    const { tenantId, userId, db } = await requireTenantSession();
+    const { tenantId, userId, userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'convertir cotizaciones en ventas');
     const validated = ConvertToSaleSchema.parse(data);
 
     const sale = await ConvertQuotationToSaleUseCase.execute(
@@ -105,8 +120,10 @@ export async function convertQuotationToSale(data: z.infer<typeof ConvertToSaleS
  * Duplicate a quotation
  */
 export async function duplicateQuotation(id: string) {
-    const { tenantId, userId, db } = await requireTenantSession();
-    const duplicate = await DuplicateQuotationUseCase.execute(id, tenantId, userId, db);
+    const { tenantId, userId, userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'duplicar cotizaciones');
+    const validId = z.string().trim().min(1, 'ID requerido').parse(id);
+    const duplicate = await DuplicateQuotationUseCase.execute(validId, tenantId, userId, db);
 
     revalidatePath('/dashboard/pos/quotations');
     return { success: true, data: duplicate };
@@ -116,8 +133,10 @@ export async function duplicateQuotation(id: string) {
  * Delete a quotation (only drafts)
  */
 export async function deleteQuotation(id: string) {
-    const { db } = await requireTenantSession();
-    const result = await DeleteQuotationUseCase.execute(id, db);
+    const { userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'eliminar cotizaciones');
+    const validId = z.string().trim().min(1, 'ID requerido').parse(id);
+    const result = await DeleteQuotationUseCase.execute(validId, db);
 
     revalidatePath('/dashboard/pos/quotations');
     return result;
@@ -135,7 +154,8 @@ export async function getQuotationStats() {
  * Mark expired quotations
  */
 export async function markExpiredQuotations() {
-    const { db } = await requireTenantSession();
+    const { userRole, db } = await requireTenantSession();
+    await assertNotViewer(userRole, 'actualizar cotizaciones expiradas');
     const result = await MarkExpiredQuotationsUseCase.execute(db);
 
     if (result.expiredCount > 0) {

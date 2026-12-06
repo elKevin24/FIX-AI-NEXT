@@ -1,6 +1,6 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { createNotification } from '@/lib/notifications';
+import { createNotification } from '@/lib/notification-service';
 
 export interface AddTicketNoteParams {
     ticketId: string;

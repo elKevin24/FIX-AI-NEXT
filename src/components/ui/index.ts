@@ -1,6 +1,8 @@
 // Export all UI components from a single entry point
 export { Button } from './Button';
 export type { ButtonProps } from './Button';
+export { SubmitButton } from './SubmitButton';
+export type { SubmitButtonProps } from './SubmitButton';
 
 export { Card, CardHeader, CardTitle, CardDescription, CardBody, CardFooter } from './Card';
 export type { CardProps, CardHeaderProps, CardTitleProps, CardDescriptionProps, CardBodyProps, CardFooterProps } from './Card';

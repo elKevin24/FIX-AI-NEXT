@@ -134,73 +134,228 @@ export class GenerateInvoiceFromTicketUseCase {
   }
 }
 
+export interface InvoiceListFilters {
+  status?: InvoiceStatus;
+  customerId?: string;
+  from?: Date;
+  to?: Date;
+  search?: string;
+}
+
+export type InvoiceSortField = 'invoiceNumber' | 'createdAt' | 'customerName' | 'status' | 'total';
+
+export interface InvoicePaginatedFilters extends InvoiceListFilters {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface PaginatedInvoicesResult<T> {
+  items: T[];
+  totalItems: number;
+  currentPage: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface InvoiceSummaryStats {
+  total: number;
+  paid: number;
+  pending: number;
+  count: number;
+}
+
+function buildInvoiceOrderBy(
+  sortBy: string | undefined,
+  sortDir: Prisma.SortOrder
+): Prisma.InvoiceOrderByWithRelationInput[] {
+  switch (sortBy) {
+    case 'invoiceNumber':
+      return [{ invoiceNumber: sortDir }, { id: 'desc' }];
+    case 'createdAt':
+      return [{ createdAt: sortDir }, { id: 'desc' }];
+    case 'customerName':
+      return [{ customerName: sortDir }, { id: 'desc' }];
+    case 'status':
+      return [{ status: sortDir }, { id: 'desc' }];
+    case 'total':
+      return [{ total: sortDir }, { id: 'desc' }];
+    default:
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+  }
+}
+
+function buildInvoiceWhere(
+  filters: InvoiceListFilters | undefined,
+  tenantId: string
+): Prisma.InvoiceWhereInput {
+  const where: Prisma.InvoiceWhereInput = { tenantId };
+
+  if (filters?.status) {
+    where.status = filters.status;
+  }
+
+  if (filters?.customerId) {
+    where.customerId = filters.customerId;
+  }
+
+  if (filters?.from || filters?.to) {
+    where.issuedAt = {
+      ...(filters.from ? { gte: filters.from } : {}),
+      ...(filters.to ? { lte: filters.to } : {}),
+    };
+  }
+
+  const trimmedSearch = filters?.search?.trim();
+  if (trimmedSearch) {
+    where.OR = [
+      { invoiceNumber: { contains: trimmedSearch, mode: 'insensitive' } },
+      { customerName: { contains: trimmedSearch, mode: 'insensitive' } },
+      { customerNIT: { contains: trimmedSearch, mode: 'insensitive' } },
+      { ticket: { ticketNumber: { contains: trimmedSearch, mode: 'insensitive' } } },
+    ];
+  }
+
+  return where;
+}
+
+const INVOICE_LIST_INCLUDE = {
+  customer: true,
+  ticket: {
+    select: {
+      ticketNumber: true,
+      deviceType: true,
+      deviceModel: true,
+    },
+  },
+  payments: {
+    select: {
+      amount: true,
+      paidAt: true,
+      paymentMethod: true,
+    },
+  },
+} satisfies Prisma.InvoiceInclude;
+
+type RawInvoiceListRow = Prisma.InvoiceGetPayload<{ include: typeof INVOICE_LIST_INCLUDE }>;
+
+function mapInvoiceListRow(invoice: RawInvoiceListRow) {
+  return {
+    ...invoice,
+    laborCost: Number(invoice.laborCost),
+    partsCost: Number(invoice.partsCost),
+    partsMarkup: Number(invoice.partsMarkup),
+    subtotal: Number(invoice.subtotal),
+    taxRate: Number(invoice.taxRate),
+    taxAmount: Number(invoice.taxAmount),
+    discountAmount: Number(invoice.discountAmount),
+    total: Number(invoice.total),
+    payments: invoice.payments.map((payment) => ({
+      ...payment,
+      amount: Number(payment.amount),
+    })),
+  };
+}
+
 export class GetInvoicesUseCase {
   static async execute(
-    filters: {
-      status?: InvoiceStatus;
-      customerId?: string;
-      from?: Date;
-      to?: Date;
-    } | undefined,
+    filters: InvoiceListFilters | undefined,
     tenantId: string,
     db: TenantDb
   ) {
-    const where: Prisma.InvoiceWhereInput = { tenantId };
-
-    if (filters?.status) {
-      where.status = filters.status;
-    }
-
-    if (filters?.customerId) {
-      where.customerId = filters.customerId;
-    }
-
-    if (filters?.from || filters?.to) {
-      where.issuedAt = {
-        ...(filters.from ? { gte: filters.from } : {}),
-        ...(filters.to ? { lte: filters.to } : {}),
-      };
-    }
+    const where = buildInvoiceWhere(filters, tenantId);
 
     const invoices = await db.invoice.findMany({
       where,
-      include: {
-        customer: true,
-        ticket: {
-          select: {
-            ticketNumber: true,
-            deviceType: true,
-            deviceModel: true,
-          },
-        },
-        payments: {
-          select: {
-            amount: true,
-            paidAt: true,
-            paymentMethod: true,
-          },
-        },
-      },
+      include: INVOICE_LIST_INCLUDE,
       orderBy: {
         createdAt: 'desc',
       },
     });
 
-    return invoices.map((invoice) => ({
-      ...invoice,
-      laborCost: Number(invoice.laborCost),
-      partsCost: Number(invoice.partsCost),
-      partsMarkup: Number(invoice.partsMarkup),
-      subtotal: Number(invoice.subtotal),
-      taxRate: Number(invoice.taxRate),
-      taxAmount: Number(invoice.taxAmount),
-      discountAmount: Number(invoice.discountAmount),
-      total: Number(invoice.total),
-      payments: invoice.payments.map((payment) => ({
-        ...payment,
-        amount: Number(payment.amount),
-      })),
-    }));
+    return invoices.map(mapInvoiceListRow);
+  }
+}
+
+export class GetInvoicesPaginatedUseCase {
+  static async execute(
+    filters: InvoicePaginatedFilters | undefined,
+    tenantId: string,
+    db: TenantDb
+  ): Promise<PaginatedInvoicesResult<ReturnType<typeof mapInvoiceListRow>>> {
+    const where = buildInvoiceWhere(filters, tenantId);
+    const pageSize = Math.min(Math.max(1, Math.floor(filters?.pageSize ?? 20)), 100);
+    const rawPage = filters?.page ?? 1;
+    const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+    const totalItems = await db.invoice.count({ where });
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    const currentPage = Math.min(requestedPage, totalPages);
+
+    if (totalItems === 0) {
+      return {
+        items: [],
+        totalItems: 0,
+        currentPage: 1,
+        pageSize,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      };
+    }
+
+    const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
+    const orderBy = buildInvoiceOrderBy(filters?.sortBy, sortDir);
+
+    const invoices = await db.invoice.findMany({
+      where,
+      include: INVOICE_LIST_INCLUDE,
+      orderBy,
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    });
+
+    return {
+      items: invoices.map(mapInvoiceListRow),
+      totalItems,
+      currentPage,
+      pageSize,
+      totalPages,
+      hasNextPage: currentPage < totalPages,
+      hasPrevPage: currentPage > 1,
+    };
+  }
+}
+
+export class GetInvoiceSummaryStatsUseCase {
+  static async execute(tenantId: string, db: TenantDb): Promise<InvoiceSummaryStats> {
+    const grouped = await db.invoice.groupBy({
+      by: ['status'],
+      where: { tenantId },
+      _sum: { total: true },
+      _count: { _all: true },
+    });
+
+    let total = 0;
+    let paid = 0;
+    let pending = 0;
+    let count = 0;
+
+    for (const row of grouped) {
+      const statusSum = Number(row._sum.total ?? 0);
+      total += statusSum;
+      count += row._count._all;
+      if (row.status === InvoiceStatus.PAID) {
+        paid += statusSum;
+      } else if (row.status === InvoiceStatus.PENDING) {
+        pending += statusSum;
+      }
+    }
+
+    return { total, paid, pending, count };
   }
 }
 

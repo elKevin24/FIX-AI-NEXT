@@ -5,7 +5,8 @@ import { updateTicket, deleteTicket, addTicketNote, deleteTicketNote } from '@/l
 import { generateInvoiceFromTicket } from '@/lib/invoice-actions';
 import styles from '../tickets.module.css';
 import PageHeader from '@/components/PageHeader';
-import { Button } from '@/components/ui/Button';
+import { Badge, Button, Card } from '@/components/ui';
+import type { BadgeProps } from '@/components/ui';
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -17,6 +18,14 @@ import { TimelineEvent } from '@/lib/timeline';
 import TicketWorkflowActions from '@/components/tickets/TicketWorkflowActions';
 import { buildWhatsAppUrl } from '@/lib/whatsapp-utils';
 import { MessageSquare } from 'lucide-react';
+
+const TIMELINE_EVENT_BADGE: Record<string, { label: string; variant: NonNullable<BadgeProps['variant']> }> = {
+    NOTE: { label: 'Nota', variant: 'primary' },
+    STATUS_CHANGE: { label: 'Estado', variant: 'success' },
+    INVENTORY_MOVEMENT: { label: 'Inventario', variant: 'warning' },
+    SERVICE_USAGE: { label: 'Servicio', variant: 'info' },
+    LOG: { label: 'Sistema', variant: 'gray' },
+};
 
 interface Part {
     id: string;
@@ -116,6 +125,7 @@ interface Props {
     isSuperAdmin: boolean;
     isAdmin: boolean;
     currentUserId: string;
+    userRole?: string;
     timelineEvents: TimelineEvent[];
 }
 
@@ -135,7 +145,7 @@ const PRIORITY_OPTIONS = [
     { value: 'High', label: 'Alta' },
 ];
 
-export default function TicketDetailView({ ticket, availableUsers, availableParts, availableServices, isSuperAdmin, isAdmin, currentUserId, timelineEvents }: Props) {
+export default function TicketDetailView({ ticket, availableUsers, availableParts, availableServices, isSuperAdmin, isAdmin, currentUserId, userRole, timelineEvents }: Props) {
     const router = useRouter();
     const { addToast } = useToast();
     const [updateState, updateAction, isUpdating] = useActionState(updateTicket, null);
@@ -377,8 +387,8 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
 
                     {/* WhatsApp Customer Notification */}
                     {ticket.customer.phone && (
-                        <div className={styles['section']} style={{ padding: '1.25rem', marginTop: 0, backgroundColor: 'rgba(34, 197, 94, 0.05)', borderColor: 'rgba(34, 197, 94, 0.3)' }}>
-                            <h3 className={styles['label']} style={{ marginBottom: '0.75rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Card>
+                            <h3 className={styles['label']} style={{ marginBottom: '0.75rem', color: 'var(--color-success-700)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <MessageSquare size={16} aria-hidden="true" />
                                 Notificación al Cliente
                             </h3>
@@ -413,7 +423,7 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                             >
                                 Enviar WhatsApp ({ticket.customer.phone})
                             </Button>
-                        </div>
+                        </Card>
                     )}
 
                     {/* PDF Documents */}
@@ -525,14 +535,6 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                         </div>
                     </div>
 
-                    {/* File Attachments */}
-                    <div className={styles['section']} style={{ padding: 0, marginTop: 0, border: 'none' }}>
-                         <AttachmentsSection 
-                             ticketId={ticket.id} 
-                             initialAttachments={ticket.attachments || []} 
-                         />
-                    </div>
-
                     {/* Delete Zone - Only for admins */}
                     {isAdmin && (
                         <div className={styles['dangerZone']} style={{ marginTop: 0 }}>
@@ -613,6 +615,15 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                 </div>
             </div>
 
+            {/* Photo Evidence & Attachments Section */}
+            <AttachmentsSection
+                ticketId={ticket.id}
+                ticketStatus={ticket.status}
+                initialAttachments={ticket.attachments || []}
+                currentUserId={currentUserId}
+                userRole={userRole}
+            />
+
             {/* Services Section */}
             <ServicesSection
                 ticketId={ticket.id}
@@ -677,43 +688,21 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                         </div>
                     ) : (
                         timelineEvents.map((event) => {
-                            let entryClass;
-                            let Badge = null;
-
-                            switch (event.type) {
-                                case 'NOTE':
-                                    entryClass = `${styles['logEntry']} ${styles['logEntryNote']}`;
-                                    break;
-                                case 'STATUS_CHANGE':
-                                    entryClass = `${styles['logEntry']} ${styles['logEntryStatus']}`;
-                                    Badge = <span className={styles['statusTag']}>Estado</span>;
-                                    break;
-                                case 'INVENTORY_MOVEMENT':
-                                    entryClass = `${styles['logEntry']} ${styles['logEntryInventory']}`;
-                                    Badge = <span className={styles['inventoryTag']}>Inventario</span>;
-                                    break;
-                                case 'SERVICE_USAGE':
-                                    entryClass = `${styles['logEntry']} ${styles['logEntryService']}`;
-                                    Badge = <span className={styles['serviceTag']}>Servicio</span>;
-                                    break;
-                                case 'LOG':
-                                default:
-                                    entryClass = `${styles['logEntry']} ${styles['logEntrySystem']}`;
-                                    Badge = <span className={styles['systemTag']}>Sistema</span>;
-                                    break;
-                            }
+                            const badgeConfig = TIMELINE_EVENT_BADGE[event.type] ?? TIMELINE_EVENT_BADGE['LOG']!;
 
                             return (
-                                <div
+                                <Card
                                     key={event.id}
-                                    className={entryClass}
+                                    interactive
                                 >
                                     <div className={styles['logHeader']}>
                                         <div className={styles['logMeta']}>
                                             <span className={styles['authorName']}>
                                                 {event.author.name || event.author.email || 'Sistema'}
                                             </span>
-                                            {Badge}
+                                            <Badge variant={badgeConfig.variant} size="sm">
+                                                {badgeConfig.label}
+                                            </Badge>
                                             <span className={styles['logDate']}>
                                                 {new Date(event.date).toLocaleString('es-ES')}
                                             </span>
@@ -745,7 +734,7 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                                     <p className={styles['logContent']}>
                                         {event.content}
                                     </p>
-                                </div>
+                                </Card>
                             );
                         })
                     )}

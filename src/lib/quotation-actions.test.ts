@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   createQuotation,
   getQuotations,
+  getQuotationsPaginated,
   getQuotationById,
   updateQuotationStatus,
   convertQuotationToSale,
@@ -296,6 +297,33 @@ describe('quotation-actions', () => {
     it('throws when there is no session', async () => {
       vi.mocked(auth).mockResolvedValue(null as any);
       await expect(markExpiredQuotations()).rejects.toThrow('No autorizado');
+    });
+  });
+
+  describe('getQuotationsPaginated', () => {
+    it('returns SQL-paginated quotations with search, clamped page, and whitelisted sort', async () => {
+      mockDb.pOSQuotation.count.mockResolvedValue(21);
+      mockDb.pOSQuotation.findMany.mockResolvedValue([mockQuotation]);
+
+      const result = await getQuotationsPaginated({
+        search: 'Juan',
+        sortBy: 'validUntil',
+        sortOrder: 'asc',
+        page: 4,
+        pageSize: 20,
+      });
+
+      expect(result.currentPage).toBe(2);
+      expect(result.totalPages).toBe(2);
+      expect(result.totalItems).toBe(21);
+      expect(result.items).toHaveLength(1);
+      expect(mockDb.pOSQuotation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 20,
+          take: 20,
+          orderBy: [{ validUntil: 'asc' }, { id: 'desc' }],
+        })
+      );
     });
   });
 });

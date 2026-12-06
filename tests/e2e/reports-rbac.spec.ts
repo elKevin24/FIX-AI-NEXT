@@ -20,11 +20,12 @@ test.describe('Reports RBAC Flow', () => {
     await page.goto('/dashboard/reports');
 
     const accessDenied = page.getByText(/Acceso denegado|No tienes permiso|Unauthorized/i);
-    const isRedirected = !page.url().includes('/dashboard/reports');
 
-    if (!isRedirected) {
-      await expect(accessDenied).toBeVisible({ timeout: 10000 });
-    }
+    await expect(async () => {
+      const redirected = !page.url().includes('/dashboard/reports');
+      const denied = await accessDenied.isVisible().catch(() => false);
+      expect(redirected || denied).toBe(true);
+    }).toPass({ timeout: 10000 });
 
     await context.close();
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createPOSSale, voidPOSSale } from './pos-actions';
+import { createPOSSale, voidPOSSale, getPOSSalesPaginated } from './pos-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { revalidatePath } from 'next/cache';
@@ -30,6 +30,8 @@ describe('POS Actions', () => {
     },
     pOSSale: {
         findFirst: vi.fn(),
+        findMany: vi.fn(),
+        count: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
     },
@@ -118,6 +120,70 @@ describe('POS Actions', () => {
               expect.objectContaining({ 
                   where: { id: validSaleId },
                   data: expect.objectContaining({ status: 'VOIDED' }) 
+              })
+          );
+      });
+  });
+
+  describe('getPOSSalesPaginated', () => {
+      it('paginates, clamps out-of-range page, and whitelists sort columns', async () => {
+          mockDb.pOSSale.count.mockResolvedValue(25);
+          mockDb.pOSSale.findMany.mockResolvedValue([
+              {
+                  id: 'sale-21',
+                  saleNumber: 'POS-0021',
+                  customerName: 'Ana',
+                  subtotal: 100,
+                  taxRate: 12,
+                  taxAmount: 12,
+                  discountAmount: 0,
+                  total: 112,
+                  amountPaid: 112,
+                  changeGiven: 0,
+                  status: 'COMPLETED',
+                  notes: null,
+                  createdAt: new Date('2026-01-10T00:00:00Z'),
+                  customer: { id: 'c-1', name: 'Ana', nit: '123456-7' },
+                  items: [{ id: 'it-1', quantity: 1, unitPrice: 100, part: { name: 'Pantalla' } }],
+                  payments: [{ method: 'CASH', amount: 112 }],
+                  createdBy: { name: 'Admin', email: 'admin@test.com' },
+              },
+          ]);
+
+          const result = await getPOSSalesPaginated({
+              search: 'Ana',
+              page: 99,
+              pageSize: 20,
+              sortBy: 'total',
+              sortOrder: 'asc',
+          });
+
+          expect(result.currentPage).toBe(2);
+          expect(result.totalPages).toBe(2);
+          expect(result.totalItems).toBe(25);
+          expect(result.hasPrevPage).toBe(true);
+          expect(result.hasNextPage).toBe(false);
+          expect(mockDb.pOSSale.findMany).toHaveBeenCalledWith(
+              expect.objectContaining({
+                  skip: 20,
+                  take: 20,
+                  orderBy: [{ total: 'asc' }, { id: 'desc' }],
+              })
+          );
+      });
+
+      it('falls back to createdAt desc when sortBy is not whitelisted', async () => {
+          mockDb.pOSSale.count.mockResolvedValue(1);
+          mockDb.pOSSale.findMany.mockResolvedValue([]);
+
+          await getPOSSalesPaginated({
+              sortBy: 'arbitrarySqlColumn',
+              sortOrder: 'asc',
+          });
+
+          expect(mockDb.pOSSale.findMany).toHaveBeenCalledWith(
+              expect.objectContaining({
+                  orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
               })
           );
       });

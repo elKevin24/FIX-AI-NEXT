@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
-vi.mock('@/lib/notifications', () => ({
+vi.mock('@/lib/notification-service', () => ({
   createNotification: vi.fn(),
 }));
 vi.mock('./ticket-notifications', () => ({

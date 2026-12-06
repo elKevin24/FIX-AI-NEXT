@@ -25,6 +25,9 @@ interface Attachment {
 interface Props {
     ticketId: string;
     initialAttachments: Attachment[];
+    ticketStatus?: string;
+    currentUserId?: string;
+    userRole?: string;
 }
 
 export default function AttachmentsSection({ ticketId, initialAttachments }: Props) {

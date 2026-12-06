@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { requireTenantSession } from '@/lib/auth-context';
+import { z } from 'zod';
+import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
 import {
   CreateServiceTemplateSchema,
   UpdateServiceTemplateSchema,
@@ -49,9 +49,13 @@ async function requireTemplateAdminSession() {
  */
 export async function validateTemplateStock(
   templateId: string,
-  tenantId: string
+  requestedTenantId?: string
 ): Promise<TemplateStockValidation> {
-  const db = getTenantPrisma(tenantId, 'system');
+  const { tenantId, db } = await requireTenantSession();
+  if (requestedTenantId && requestedTenantId !== tenantId) {
+    throw new Error('No autorizado');
+  }
+  z.string().trim().min(1, 'ID de plantilla requerido').parse(templateId);
 
   const template = await db.serviceTemplate.findUnique({
     where: { id: templateId },
@@ -190,6 +194,7 @@ export async function duplicateServiceTemplate(id: string) {
 
 export async function createTicketFromTemplate(formData: FormData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
+  await assertNotViewer(userRole, 'crear tickets desde plantilla');
 
   const formDataObj = Object.fromEntries(formData);
 

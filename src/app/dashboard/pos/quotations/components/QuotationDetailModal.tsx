@@ -3,7 +3,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { QuotationStatus } from '@prisma/client';
+import type { QuotationStatus } from '@prisma/client';
 import { QuotationDetail } from '../types';
 import styles from '../quotations.module.css';
 

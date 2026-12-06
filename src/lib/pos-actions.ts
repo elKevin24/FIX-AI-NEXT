@@ -14,15 +14,17 @@ import {
   POSPaymentItem,
   CreatePOSSaleData,
   POSSaleFilters,
+  POSSalePaginatedFilters,
   CreatePOSSaleUseCase,
   VoidPOSSaleUseCase,
   GetPOSSalesUseCase,
+  GetPOSSalesPaginatedUseCase,
   GetPartsForPOSUseCase,
   GetCustomersForPOSUseCase,
   GetPOSSalesStatsUseCase,
 } from '@/use-cases/pos';
 
-export type { POSCartItem, POSPaymentItem, CreatePOSSaleData, POSSaleFilters };
+export type { POSCartItem, POSPaymentItem, CreatePOSSaleData, POSSaleFilters, POSSalePaginatedFilters };
 
 function revalidatePOSPaths() {
   revalidatePath('/dashboard/pos');
@@ -89,6 +91,14 @@ export async function voidPOSSale(saleId: string, reason: string) {
 export async function getPOSSales(filters?: POSSaleFilters) {
   const { tenantId, db } = await requireTenantSession();
   return await GetPOSSalesUseCase.execute(filters, tenantId, db);
+}
+
+/**
+ * Returns paginated and server-sorted POS sales with optional filters applied.
+ */
+export async function getPOSSalesPaginated(filters?: POSSalePaginatedFilters) {
+  const { tenantId, db } = await requireTenantSession();
+  return await GetPOSSalesPaginatedUseCase.execute(filters, tenantId, db);
 }
 
 /**

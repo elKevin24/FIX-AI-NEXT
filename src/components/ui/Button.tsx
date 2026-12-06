@@ -50,6 +50,7 @@ export function Button({
     <Component 
       className={classes} 
       disabled={disabled || isLoading} 
+      aria-busy={isLoading ? true : undefined}
       {...props}
     >
       {isLoading && <span className={styles['spinner']} aria-hidden="true" />}

@@ -164,6 +164,7 @@
 .utilizationLow .progressText {
   color: var(--color-on-progress-low);
 }
+
 .utilizationMedium .progressText {
   color: var(--color-on-progress-medium);
 }

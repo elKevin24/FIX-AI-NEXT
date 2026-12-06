@@ -1,6 +1,6 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { createNotification } from './notifications';
+import { createNotification } from './notification-service';
 import { sendEmail } from './email-service';
 import { TicketCreatedEmail } from '@/emails/TicketCreated';
 import { TicketStatusChangedEmail } from '@/emails/TicketStatusChanged';
