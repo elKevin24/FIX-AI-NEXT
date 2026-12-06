@@ -114,17 +114,26 @@ export class CreateQuotationUseCase {
     }
 }
 
-const QUOTATION_SORTABLE_FIELDS = new Set<QuotationSortField>([
-    'quotationNumber',
-    'createdAt',
-    'customerName',
-    'total',
-    'status',
-    'validUntil',
-]);
-
-function isQuotationSortField(value: string | undefined): value is QuotationSortField {
-    return Boolean(value && QUOTATION_SORTABLE_FIELDS.has(value as QuotationSortField));
+function buildQuotationOrderBy(
+    sortBy: string | undefined,
+    sortDir: Prisma.SortOrder
+): Prisma.POSQuotationOrderByWithRelationInput[] {
+    switch (sortBy) {
+        case 'quotationNumber':
+            return [{ quotationNumber: sortDir }, { id: 'desc' }];
+        case 'createdAt':
+            return [{ createdAt: sortDir }, { id: 'desc' }];
+        case 'customerName':
+            return [{ customerName: sortDir }, { id: 'desc' }];
+        case 'total':
+            return [{ total: sortDir }, { id: 'desc' }];
+        case 'status':
+            return [{ status: sortDir }, { id: 'desc' }];
+        case 'validUntil':
+            return [{ validUntil: sortDir }, { id: 'desc' }];
+        default:
+            return [{ createdAt: 'desc' }, { id: 'desc' }];
+    }
 }
 
 function buildQuotationWhere(filters: QuotationListFilters | undefined): Prisma.POSQuotationWhereInput {
@@ -228,9 +237,7 @@ export class GetQuotationsPaginatedUseCase {
         }
 
         const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
-        const orderBy: Prisma.POSQuotationOrderByWithRelationInput[] = isQuotationSortField(filters?.sortBy)
-            ? [{ [filters.sortBy]: sortDir }, { id: 'desc' }]
-            : [{ createdAt: 'desc' }, { id: 'desc' }];
+        const orderBy = buildQuotationOrderBy(filters?.sortBy, sortDir);
 
         const quotations = await db.pOSQuotation.findMany({
             where,

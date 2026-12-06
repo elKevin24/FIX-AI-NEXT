@@ -73,6 +73,9 @@ serwist.setCatchHandler(async ({ request }) => {
 
 // Permitir activación controlada cuando el usuario pulsa "Actualizar" en PWAProvider
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) {
+    return;
+  }
   if (event.data && event.data.type === "SKIP_WAITING") {
     void self.skipWaiting();
   }

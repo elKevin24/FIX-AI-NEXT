@@ -168,16 +168,24 @@ export interface InvoiceSummaryStats {
   count: number;
 }
 
-const INVOICE_SORTABLE_FIELDS = new Set<InvoiceSortField>([
-  'invoiceNumber',
-  'createdAt',
-  'customerName',
-  'status',
-  'total',
-]);
-
-function isInvoiceSortField(value: string | undefined): value is InvoiceSortField {
-  return Boolean(value && INVOICE_SORTABLE_FIELDS.has(value as InvoiceSortField));
+function buildInvoiceOrderBy(
+  sortBy: string | undefined,
+  sortDir: Prisma.SortOrder
+): Prisma.InvoiceOrderByWithRelationInput[] {
+  switch (sortBy) {
+    case 'invoiceNumber':
+      return [{ invoiceNumber: sortDir }, { id: 'desc' }];
+    case 'createdAt':
+      return [{ createdAt: sortDir }, { id: 'desc' }];
+    case 'customerName':
+      return [{ customerName: sortDir }, { id: 'desc' }];
+    case 'status':
+      return [{ status: sortDir }, { id: 'desc' }];
+    case 'total':
+      return [{ total: sortDir }, { id: 'desc' }];
+    default:
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+  }
 }
 
 function buildInvoiceWhere(
@@ -300,9 +308,7 @@ export class GetInvoicesPaginatedUseCase {
     }
 
     const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.InvoiceOrderByWithRelationInput[] = isInvoiceSortField(filters?.sortBy)
-      ? [{ [filters.sortBy]: sortDir }, { id: 'desc' }]
-      : [{ createdAt: 'desc' }, { id: 'desc' }];
+    const orderBy = buildInvoiceOrderBy(filters?.sortBy, sortDir);
 
     const invoices = await db.invoice.findMany({
       where,

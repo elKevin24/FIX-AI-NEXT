@@ -236,16 +236,24 @@ export class VoidPOSSaleUseCase {
   }
 }
 
-const POS_SALE_SORTABLE_FIELDS = new Set<POSSaleSortField>([
-  'saleNumber',
-  'createdAt',
-  'customerName',
-  'total',
-  'status',
-]);
-
-function isPOSSaleSortField(value: string | undefined): value is POSSaleSortField {
-  return Boolean(value && POS_SALE_SORTABLE_FIELDS.has(value as POSSaleSortField));
+function buildPOSSaleOrderBy(
+  sortBy: string | undefined,
+  sortDir: Prisma.SortOrder
+): Prisma.POSSaleOrderByWithRelationInput[] {
+  switch (sortBy) {
+    case 'saleNumber':
+      return [{ saleNumber: sortDir }, { id: 'desc' }];
+    case 'createdAt':
+      return [{ createdAt: sortDir }, { id: 'desc' }];
+    case 'customerName':
+      return [{ customerName: sortDir }, { id: 'desc' }];
+    case 'total':
+      return [{ total: sortDir }, { id: 'desc' }];
+    case 'status':
+      return [{ status: sortDir }, { id: 'desc' }];
+    default:
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+  }
 }
 
 function buildPOSSaleWhere(filters: POSSaleFilters | undefined, tenantId: string): Prisma.POSSaleWhereInput {
@@ -342,9 +350,7 @@ export class GetPOSSalesPaginatedUseCase {
     }
 
     const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.POSSaleOrderByWithRelationInput[] = isPOSSaleSortField(filters?.sortBy)
-      ? [{ [filters.sortBy]: sortDir }, { id: 'desc' }]
-      : [{ createdAt: 'desc' }, { id: 'desc' }];
+    const orderBy = buildPOSSaleOrderBy(filters?.sortBy, sortDir);
 
     const sales = await db.pOSSale.findMany({
       where,
