@@ -48,11 +48,14 @@ export default function ThemeSwitcher() {
         }
     }, [focusedIndex, isOpen]);
 
-    const handleThemeChange = (newTheme: Theme) => {
+    const handleThemeChange = (newTheme: Theme, returnFocus = true) => {
         const themeLabel = themes.find(t => t.value === newTheme)?.label;
         setTheme(newTheme);
         setAnnouncement(`Tema cambiado a ${themeLabel}`);
         setIsOpen(false);
+        if (returnFocus) {
+            mainButtonRef.current?.focus();
+        }
         
         // Limpiar anuncio después de 3 segundos
         setTimeout(() => setAnnouncement(''), 3000);
@@ -91,6 +94,9 @@ export default function ThemeSwitcher() {
             case 'End':
                 e.preventDefault();
                 setFocusedIndex(themes.length - 1);
+                break;
+            case 'Tab':
+                setIsOpen(false);
                 break;
         }
     };

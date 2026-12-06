@@ -18,7 +18,7 @@ import type { CreditNoteStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './returns.module.css';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import {
     ReturnsProps,
     SaleSearchResult,
@@ -34,10 +34,10 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     const router = useRouter();
     const { addToast } = useToast();
     const { getParam, setParams } = useUrlTableState();
+    const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
 
     // State
     const [creditNotes] = useState(initialCreditNotes);
-    const searchTerm = getParam('search', '');
     const statusFilter = getParam('status', '') as CreditNoteStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
@@ -371,7 +371,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
                     type="text"
                     placeholder="Buscar por número de NC, venta o cliente..."
                     value={searchTerm}
-                    onChange={(e) => setParams({ search: e.target.value })}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className={styles['searchInput']}
                     aria-label="Buscar por número de nota de crédito, venta o cliente"
                 />

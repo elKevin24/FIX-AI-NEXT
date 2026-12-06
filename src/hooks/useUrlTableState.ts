@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { OnChangeFn, SortingState } from '@tanstack/react-table';
 
@@ -59,4 +59,34 @@ export function useUrlTableState() {
         sorting,
         onSortingChange,
     };
+}
+
+/**
+ * Input controlado local con sincronización debounced a `searchParams`
+ * para evitar pérdida de pulsaciones al escribir rápido en tablas.
+ */
+export function useDebouncedUrlSearch(paramKey = 'search', delayMs = 220) {
+    const { getParam, setParams } = useUrlTableState();
+    const initialValue = getParam(paramKey, '');
+    const [value, setValue] = useState(initialValue);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (timerRef.current) clearTimeout(timerRef.current);
+        };
+    }, []);
+
+    const onChangeValue = useCallback(
+        (nextValue: string) => {
+            setValue(nextValue);
+            if (timerRef.current) clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => {
+                setParams({ [paramKey]: nextValue || null, page: null });
+            }, delayMs);
+        },
+        [delayMs, paramKey, setParams]
+    );
+
+    return [value, onChangeValue] as const;
 }

@@ -18,7 +18,7 @@ import type { QuotationStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './quotations.module.css';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import { Part, Customer, CartItem, Payment, QuotationDetail, QuotationsProps } from './types';
 import { QuotationCreateModal } from './components/QuotationCreateModal';
 import { QuotationDetailModal } from './components/QuotationDetailModal';
@@ -34,10 +34,10 @@ export function QuotationsClient({
     const router = useRouter();
     const { addToast } = useToast();
     const { getParam, setParams } = useUrlTableState();
+    const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
 
     // State
     const [quotations] = useState(initialQuotations);
-    const searchTerm = getParam('search', '');
     const statusFilter = getParam('status', '') as QuotationStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
@@ -429,7 +429,7 @@ export function QuotationsClient({
                     type="text"
                     placeholder="Buscar por número o cliente..."
                     value={searchTerm}
-                    onChange={(e) => setParams({ search: e.target.value })}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className={styles['searchInput']}
                     aria-label="Buscar cotización por número o cliente"
                 />

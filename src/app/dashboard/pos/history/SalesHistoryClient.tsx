@@ -13,7 +13,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import styles from './history.module.css';
 
 // ... (Types remain the same)
@@ -67,8 +67,8 @@ interface SalesHistoryClientProps {
 export default function SalesHistoryClient({ initialSales, stats }: SalesHistoryClientProps) {
     const router = useRouter();
     const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
+    const [search, setSearch] = useDebouncedUrlSearch('search');
     const [sales, setSales] = useState<Sale[]>(initialSales);
-    const search = getParam('search', '');
     const statusFilter = getParam('status', '') as POSSaleStatus | '';
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
     const [showVoidModal, setShowVoidModal] = useState(false);
@@ -256,7 +256,7 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                     aria-label="Buscar venta por número o cliente"
                     placeholder="Buscar por número o cliente..."
                     value={search}
-                    onChange={(e) => setParams({ search: e.target.value })}
+                    onChange={(e) => setSearch(e.target.value)}
                 />
                 <select
                     aria-label="Filtrar ventas por estado"

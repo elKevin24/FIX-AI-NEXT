@@ -7,7 +7,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Badge, Button } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
-import { useUrlTableState } from '@/hooks/useUrlTableState';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import styles from './invoices.module.css';
 import { formatCurrency } from '@/lib/utils';
 
@@ -34,9 +34,9 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
   const searchId = useId();
   const statusId = useId();
   const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
+  const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
   const [invoices] = useState(initialInvoices);
   const filterStatus = getParam('status', 'all');
-  const searchTerm = getParam('search', '');
 
   // Filtrado local
   const filteredInvoices = invoices.filter((inv) => {
@@ -162,7 +162,7 @@ export default function InvoicesClient({ initialInvoices }: InvoicesClientProps)
             placeholder="No. Factura o Cliente..." 
             className={styles['input']}
             value={searchTerm}
-            onChange={(e) => setParams({ search: e.target.value })}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <div className={styles['filterGroup']}>
