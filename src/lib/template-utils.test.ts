@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+vi.mock('@/auth', () => ({
+  auth: vi.fn(),
+}));
+
 vi.mock('./tenant-prisma', () => ({
   getTenantPrisma: vi.fn(),
 }));
@@ -13,6 +17,7 @@ import {
   getCategoryConfig,
 } from './template-utils';
 import { validateTemplateStock } from './service-template-actions';
+import { auth } from '@/auth';
 import { getTenantPrisma } from './tenant-prisma';
 
 describe('template-utils', () => {
@@ -93,20 +98,45 @@ describe('template-utils', () => {
   });
 
   describe('validateTemplateStock', () => {
+    const validTemplateId = '11111111-1111-4111-8111-111111111111';
+
+    beforeEach(() => {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' },
+      } as never);
+    });
+
+    it('rejects unauthenticated callers with No autorizado', async () => {
+      vi.mocked(auth).mockResolvedValueOnce(null as never);
+
+      await expect(validateTemplateStock(validTemplateId)).rejects.toThrow('No autorizado');
+      expect(getTenantPrisma).not.toHaveBeenCalled();
+    });
+
+    it('rejects non-UUID templateId via Zod validation', async () => {
+      const findUnique = vi.fn();
+      vi.mocked(getTenantPrisma).mockReturnValue({
+        serviceTemplate: { findUnique },
+      } as never);
+
+      await expect(validateTemplateStock('template-1')).rejects.toThrow('Error de validación');
+      expect(findUnique).not.toHaveBeenCalled();
+    });
+
     it('returns invalid when template is not found', async () => {
-      (getTenantPrisma as any).mockReturnValue({
+      vi.mocked(getTenantPrisma).mockReturnValue({
         serviceTemplate: {
           findUnique: vi.fn().mockResolvedValue(null),
         },
-      });
+      } as never);
 
-      const result = await validateTemplateStock('template-1', 'tenant-1');
+      const result = await validateTemplateStock(validTemplateId);
       expect(result).toEqual({ valid: false, missingParts: [] });
-      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'system');
+      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
 
     it('returns valid when all required parts have sufficient stock', async () => {
-      (getTenantPrisma as any).mockReturnValue({
+      vi.mocked(getTenantPrisma).mockReturnValue({
         serviceTemplate: {
           findUnique: vi.fn().mockResolvedValue({
             defaultParts: [
@@ -118,14 +148,15 @@ describe('template-utils', () => {
             ],
           }),
         },
-      });
+      } as never);
 
-      const result = await validateTemplateStock('template-1', 'tenant-1');
+      const result = await validateTemplateStock(validTemplateId);
       expect(result).toEqual({ valid: true, missingParts: [] });
+      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
 
     it('returns missing parts when stock is insufficient', async () => {
-      (getTenantPrisma as any).mockReturnValue({
+      vi.mocked(getTenantPrisma).mockReturnValue({
         serviceTemplate: {
           findUnique: vi.fn().mockResolvedValue({
             defaultParts: [
@@ -137,9 +168,9 @@ describe('template-utils', () => {
             ],
           }),
         },
-      });
+      } as never);
 
-      const result = await validateTemplateStock('template-1', 'tenant-1');
+      const result = await validateTemplateStock(validTemplateId);
       expect(result).toEqual({
         valid: false,
         missingParts: [
@@ -151,6 +182,7 @@ describe('template-utils', () => {
           },
         ],
       });
+      expect(getTenantPrisma).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
   });
 });

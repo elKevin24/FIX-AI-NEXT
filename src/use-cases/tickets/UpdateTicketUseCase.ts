@@ -5,6 +5,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { notifyTicketStatusChange, notifyTechnicianAssigned } from '@/lib/ticket-notifications';
 import { UpdateTicketInput } from '@/lib/schemas';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
+import { ValidationError } from '@/lib/errors';
 
 export interface UpdateTicketParams {
     validatedData: UpdateTicketInput;
@@ -31,21 +32,6 @@ export class UpdateTicketUseCase {
              throw new Error('Ticket no encontrado');
         }
 
-        if (assignedToId && assignedToId !== existingTicket.assignedToId) {
-             const unavailableRecord = await tenantDb.technicianUnavailability.findFirst({
-                 where: {
-                     userId: assignedToId,
-                     startDate: { lte: new Date() },
-                     endDate: { gte: new Date() },
-                     isActive: true
-                 }
-             });
-
-             if (unavailableRecord) {
-                 throw new Error(`El técnico seleccionado no está disponible (Motivo: ${unavailableRecord.reason}).`);
-             }
-        }
-
         const updateData: Prisma.TicketUncheckedUpdateInput = {};
         if (title) updateData.title = title;
         if (description) updateData.description = description;
@@ -67,6 +53,37 @@ export class UpdateTicketUseCase {
         await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
              // We cannot use getTenantPrisma with tx because tx doesn't support $extends.
              // We must apply the tenant constraint manually.
+
+             if (assignedToId && assignedToId !== existingTicket.assignedToId) {
+                 const assignee = await tx.user.findFirst({
+                     where: { id: assignedToId, tenantId: existingTicket.tenantId },
+                     select: { id: true },
+                 });
+
+                 if (!assignee) {
+                     throw new ValidationError(
+                         'El técnico asignado no pertenece a tu organización',
+                         'assignedToId'
+                     );
+                 }
+
+                 const unavailableRecord = await tx.technicianUnavailability.findFirst({
+                     where: {
+                         userId: assignedToId,
+                         user: { tenantId: existingTicket.tenantId },
+                         startDate: { lte: new Date() },
+                         endDate: { gte: new Date() },
+                         isActive: true,
+                     },
+                 });
+
+                 if (unavailableRecord) {
+                     throw new ValidationError(
+                         `El técnico seleccionado no está disponible (Motivo: ${unavailableRecord.reason}).`,
+                         'assignedToId'
+                     );
+                 }
+             }
 
              if (isTerminal && existingTicket.status !== 'CANCELLED' && existingTicket.status !== 'DELETED') {
                  if (existingTicket.partsUsed.length > 0) {

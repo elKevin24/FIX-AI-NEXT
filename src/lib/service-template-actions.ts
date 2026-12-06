@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { z } from 'zod';
 import { requireTenantSession } from '@/lib/auth-context';
 import {
   CreateServiceTemplateSchema,
@@ -44,17 +44,24 @@ async function requireTemplateAdminSession() {
   return session;
 }
 
+const ValidateTemplateStockSchema = z.object({
+  templateId: z.guid({ error: 'ID de plantilla inválido' }),
+});
+
 /**
  * Validate if there's sufficient stock for all required parts in a template
  */
 export async function validateTemplateStock(
-  templateId: string,
-  tenantId: string
+  templateId: string
 ): Promise<TemplateStockValidation> {
-  const db = getTenantPrisma(tenantId, 'system');
+  const { db } = await requireTenantSession();
+  const parsed = ValidateTemplateStockSchema.safeParse({ templateId });
+  if (!parsed.success) {
+    throw new Error(`Error de validación: ${parsed.error.issues[0]?.message ?? 'ID de plantilla inválido'}`);
+  }
 
   const template = await db.serviceTemplate.findUnique({
-    where: { id: templateId },
+    where: { id: parsed.data.templateId },
     include: {
       defaultParts: {
         where: { required: true },

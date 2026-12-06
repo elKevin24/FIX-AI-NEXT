@@ -33,6 +33,7 @@ const mockDb: any = {
     updateMany: vi.fn(),
   },
   pOSSale: { findFirst: vi.fn(), create: vi.fn() },
+  customer: { findFirst: vi.fn() },
   cashRegister: { findFirst: vi.fn() },
   cashTransaction: { create: vi.fn() },
   part: { findMany: vi.fn(), update: vi.fn() },
@@ -73,6 +74,7 @@ describe('quotation-actions', () => {
     vi.mocked(auth).mockResolvedValue(mockSession as any);
     vi.mocked(getTenantPrisma).mockReturnValue(mockDb as any);
     mockDb.$transaction.mockImplementation(async (fn: any) => fn(mockDb));
+    mockDb.customer.findFirst.mockResolvedValue({ id: 'cust-1' });
   });
 
   describe('createQuotation', () => {
@@ -121,6 +123,24 @@ describe('quotation-actions', () => {
         globalDiscount: 0,
       });
       expect(result.success).toBe(true);
+    });
+
+    it('rejects cross-tenant customerId (#95)', async () => {
+      mockDb.part.findMany.mockResolvedValue([{ id: 'part-1', name: 'Part A', price: 50, quantity: 10 }]);
+      mockDb.customer.findFirst.mockResolvedValueOnce(null);
+
+      await expect(createQuotation({
+        customerId: 'cust-foreign',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+        validDays: 15,
+        globalDiscount: 0,
+      })).rejects.toThrow('Cliente no encontrado (cust-foreign)');
+
+      expect(mockDb.customer.findFirst).toHaveBeenCalledWith({
+        where: { id: 'cust-foreign', tenantId: 'tnt-1' },
+        select: { id: true },
+      });
+      expect(mockDb.pOSQuotation.create).not.toHaveBeenCalled();
     });
   });
 
@@ -300,6 +320,50 @@ describe('quotation-actions', () => {
         quotationId: 'qt-1',
         payments: [{ method: 'CASH' as any, amount: 1 }],
       })).rejects.toThrow('no coincide con el total');
+    });
+
+    it('rejects cross-tenant cashRegisterId (#95)', async () => {
+      mockDb.pOSQuotation.findUnique.mockResolvedValue({
+        ...mockQuotation,
+        status: 'ACCEPTED',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
+      });
+      mockDb.cashRegister.findFirst.mockResolvedValueOnce(null);
+
+      await expect(convertQuotationToSale({
+        quotationId: 'qt-1',
+        cashRegisterId: 'reg-foreign',
+        payments: [{ method: 'CARD' as any, amount: 100.8 }],
+      })).rejects.toThrow('Caja registradora no encontrado (reg-foreign)');
+
+      expect(mockDb.cashRegister.findFirst).toHaveBeenCalledWith({
+        where: { id: 'reg-foreign', tenantId: 'tnt-1' },
+        select: { id: true },
+      });
+      expect(mockDb.$transaction).not.toHaveBeenCalled();
+      expect(mockDb.pOSSale.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects cross-tenant customerId on quotation conversion (#95)', async () => {
+      mockDb.pOSQuotation.findUnique.mockResolvedValue({
+        ...mockQuotation,
+        customerId: 'cust-foreign',
+        status: 'ACCEPTED',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
+      });
+      mockDb.customer.findFirst.mockResolvedValueOnce(null);
+
+      await expect(convertQuotationToSale({
+        quotationId: 'qt-1',
+        payments: [{ method: 'CARD' as any, amount: 100.8 }],
+      })).rejects.toThrow('Cliente no encontrado (cust-foreign)');
+
+      expect(mockDb.customer.findFirst).toHaveBeenCalledWith({
+        where: { id: 'cust-foreign', tenantId: 'tnt-1' },
+        select: { id: true },
+      });
+      expect(mockDb.pOSQuotation.updateMany).not.toHaveBeenCalled();
+      expect(mockDb.pOSSale.create).not.toHaveBeenCalled();
     });
   });
 

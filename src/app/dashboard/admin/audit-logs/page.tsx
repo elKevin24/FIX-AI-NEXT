@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { isAdmin, isManager } from "@/lib/auth-utils";
+import { AuditAction } from "@prisma/client";
 import styles from "./audit-logs.module.css";
 
 export const metadata = {
@@ -33,12 +34,28 @@ export default async function AuditLogsPage(props: {
     }
 
     const tenantId = session.user.tenantId;
-    const limit = Number(searchParams['limit']) || 50;
-    const offset = Number(searchParams['offset']) || 0;
-    const actionParam = typeof searchParams['action'] === 'string' ? searchParams['action'] : undefined;
+    const rawLimit = typeof searchParams['limit'] === 'string' && searchParams['limit'].trim() !== ''
+        ? Number(searchParams['limit'])
+        : NaN;
+    const limit = Number.isFinite(rawLimit)
+        ? Math.min(Math.max(1, Math.trunc(rawLimit)), 100)
+        : 50;
+
+    const rawOffset = typeof searchParams['offset'] === 'string' && searchParams['offset'].trim() !== ''
+        ? Number(searchParams['offset'])
+        : NaN;
+    const offset = Number.isFinite(rawOffset)
+        ? Math.max(0, Math.trunc(rawOffset))
+        : 0;
+
+    const rawAction = typeof searchParams['action'] === 'string' ? searchParams['action'] : undefined;
+    const validActions = new Set<string>(Object.values(AuditAction));
+    const actionParam = rawAction && validActions.has(rawAction)
+        ? (rawAction as AuditAction)
+        : undefined;
 
     const { logs, total } = await getAuditLogs(tenantId, limit, offset, {
-        action: actionParam as never,
+        ...(actionParam ? { action: actionParam } : {}),
     });
 
     const buildPageHref = (nextOffset: number) => {

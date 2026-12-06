@@ -15,7 +15,7 @@ vi.mock('@/lib/ticket-notifications', () => ({
   notifyLowStock: vi.fn(),
   notifyPartsApprovalRequired: vi.fn(),
 }));
-vi.mock('@/lib/notifications', () => ({
+vi.mock('@/lib/notification-service', () => ({
   createNotification: vi.fn(),
 }));
 
@@ -182,7 +182,10 @@ function makeDb() {
     }),
     findFirst: vi.fn(({ where }: any) => {
       for (const u of Array.from(state.users.values())) {
-        if (where?.email && u.email === where.email) return u;
+        if (where?.id && u.id !== where.id) continue;
+        if (where?.tenantId && u.tenantId !== where.tenantId) continue;
+        if (where?.email && u.email !== where.email) continue;
+        return u;
       }
       return null;
     }),
@@ -287,6 +290,10 @@ function makeDb() {
   self.technicianUnavailability = {
     findFirst: vi.fn(({ where }: any) => {
       for (const u of Array.from(state.technicianUnavailabilities.values())) {
+        if (where?.user?.tenantId) {
+          const owner = state.users.get(u.userId);
+          if (!owner || owner.tenantId !== where.user.tenantId) continue;
+        }
         if (u.userId === where?.userId && u.isActive) {
           if (where?.startDate?.lte && where?.endDate?.gte) {
             return u;

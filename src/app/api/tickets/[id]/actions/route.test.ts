@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { POST } from './route';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { notifyTechnicianAssigned, notifyTicketStatusChange } from '@/lib/ticket-notifications';
 
 // Mock dependencies
 vi.mock('@/auth');
@@ -29,7 +30,7 @@ describe('Ticket Actions API', () => {
   };
 
   const mockTx: any = {
-    user: { findUnique: vi.fn() },
+    user: { findFirst: vi.fn() },
     ticket: { findUnique: vi.fn(), update: vi.fn() },
   };
 
@@ -37,6 +38,7 @@ describe('Ticket Actions API', () => {
     vi.clearAllMocks();
     (auth as any).mockResolvedValue(mockSession);
     (getTenantPrisma as any).mockReturnValue(mockDb);
+    mockDb.$transaction.mockImplementation((callback: any) => callback(mockTx));
   });
 
   const createReq = (body: any) => ({
@@ -54,7 +56,7 @@ describe('Ticket Actions API', () => {
         assignedTo: null
       });
 
-      mockTx.user.findUnique.mockResolvedValue({
+      mockTx.user.findFirst.mockResolvedValue({
         id: 'tech-1',
         status: 'AVAILABLE',
         maxConcurrentTickets: 3,
@@ -83,7 +85,7 @@ describe('Ticket Actions API', () => {
       const ticketId = 'tick-1';
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1', assignedToId: null });
 
-      mockTx.user.findUnique.mockResolvedValue({
+      mockTx.user.findFirst.mockResolvedValue({
         id: 'tech-1',
         status: 'AVAILABLE',
         maxConcurrentTickets: 2,
@@ -100,7 +102,7 @@ describe('Ticket Actions API', () => {
       const ticketId = 'tick-1';
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1', assignedToId: null });
 
-      mockTx.user.findUnique.mockResolvedValue({
+      mockTx.user.findFirst.mockResolvedValue({
         id: 'tech-1',
         status: 'AVAILABLE',
         maxConcurrentTickets: 5,
@@ -125,6 +127,35 @@ describe('Ticket Actions API', () => {
 
       expect(res.status).toBe(500);
       expect((res as any).data.error).toBe('Internal Server Error');
+    });
+
+    it('should reject assign action with cross-tenant technician (HTTP 400, #95)', async () => {
+      const ticketId = 'tick-1';
+      mockDb.ticket.findUnique.mockResolvedValue({
+        id: ticketId,
+        tenantId: 'tenant-1',
+        status: 'OPEN',
+        assignedToId: null,
+        customer: { id: 'c1', name: 'Cust' },
+        assignedTo: null,
+      });
+      mockTx.user.findFirst.mockResolvedValue(null);
+
+      const res = await POST(
+        createReq({ action: 'assign', assignedToId: 'tech-foreign' }),
+        { params: Promise.resolve({ id: ticketId }) }
+      );
+
+      expect(res.status).toBe(400);
+      expect((res as any).data.error).toBe('Technician not found');
+      expect(mockTx.user.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tech-foreign', tenantId: 'tenant-1' },
+        })
+      );
+      expect(mockTx.ticket.update).not.toHaveBeenCalled();
+      expect(notifyTicketStatusChange).not.toHaveBeenCalled();
+      expect(notifyTechnicianAssigned).not.toHaveBeenCalled();
     });
   });
 });

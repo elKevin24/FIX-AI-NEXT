@@ -3,6 +3,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { QuotationStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireOpenCashRegister } from '@/use-cases/pos/POSUseCases';
+import { NotFoundError } from '@/lib/errors';
 import {
     QuotationItemSchema,
     CreateQuotationSchema,
@@ -52,6 +53,16 @@ export class CreateQuotationUseCase {
 
         if (parts.length !== partIds.length) {
             throw new Error('Uno o más productos no fueron encontrados');
+        }
+
+        if (validated.customerId) {
+            const customer = await db.customer.findFirst({
+                where: { id: validated.customerId, tenantId },
+                select: { id: true },
+            });
+            if (!customer) {
+                throw new NotFoundError('Cliente', validated.customerId);
+            }
         }
 
         // Calculate totals
@@ -285,6 +296,16 @@ export class ConvertQuotationToSaleUseCase {
             throw new Error(`El total de pagos (Q${totalPayments.toFixed(2)}) no coincide con el total de la cotización (Q${quotationTotal.toFixed(2)})`);
         }
 
+        if (validated.cashRegisterId) {
+            const cashRegister = await db.cashRegister.findFirst({
+                where: { id: validated.cashRegisterId, tenantId },
+                select: { id: true },
+            });
+            if (!cashRegister) {
+                throw new NotFoundError('Caja registradora', validated.cashRegisterId);
+            }
+        }
+
         // Cash payments must land in an open cash register (same rule as regular POS sales).
         // The client-supplied cashRegisterId is intentionally NOT trusted.
         const hasCashPayment = validated.payments.some((p: { method: PaymentMethod }) => p.method === PaymentMethod.CASH);
@@ -292,9 +313,19 @@ export class ConvertQuotationToSaleUseCase {
 
         return await db.$transaction(
             async (tx: Prisma.TransactionClient) => {
+                if (quotation.customerId) {
+                    const customer = await tx.customer.findFirst({
+                        where: { id: quotation.customerId, tenantId },
+                        select: { id: true },
+                    });
+                    if (!customer) {
+                        throw new NotFoundError('Cliente', quotation.customerId);
+                    }
+                }
+
                 // Atomic claim: only one concurrent request can move ACCEPTED -> CONVERTED.
                 const claimed = await tx.pOSQuotation.updateMany({
-                    where: { id: quotation.id, status: 'ACCEPTED' },
+                    where: { id: quotation.id, tenantId, status: 'ACCEPTED' },
                     data: { status: 'CONVERTED' },
                 });
                 if (claimed.count !== 1) {

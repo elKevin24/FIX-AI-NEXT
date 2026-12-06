@@ -126,4 +126,47 @@ describe('UserManagementUseCases (Unit Testing)', () => {
             DeleteUserUseCase.execute('super-admin-id', 'tenant-1', 'other-user-id', mockDb)
         ).rejects.toThrow('No es posible eliminar al Super Administrador del sistema');
     });
+
+    it('should NOT persist bcrypt password hash in auditLog.create when updating password', async () => {
+        mockDb.user.findUnique.mockResolvedValueOnce({
+            id: 'user-tech-1',
+            name: 'Tech User',
+            firstName: 'Tech',
+            lastName: 'User',
+            email: 'tech@example.com',
+            role: 'TECHNICIAN',
+            tenantId: 'tenant-1',
+        });
+        mockDb.user.update.mockResolvedValueOnce({
+            id: 'user-tech-1',
+            email: 'tech@example.com',
+            role: 'TECHNICIAN',
+            tenantId: 'tenant-1',
+        });
+        mockDb.auditLog.create.mockClear();
+        mockDb.auditLog.create.mockResolvedValueOnce({});
+
+        const newPlainPassword = 'NewSecurePassword123!';
+        await UpdateManagedUserUseCase.execute(
+            {
+                userId: 'user-tech-1',
+                name: 'Tech User Updated',
+                password: newPlainPassword,
+            },
+            'admin-1',
+            'ADMIN',
+            'tenant-1',
+            mockDb
+        );
+
+        expect(mockDb.auditLog.create).toHaveBeenCalledTimes(1);
+        const auditArg = mockDb.auditLog.create.mock.calls[0]?.[0];
+        const rawDetails: string = auditArg.data.details;
+        const parsedDetails = JSON.parse(rawDetails);
+
+        expect(parsedDetails.changes.passwordChanged).toBe(true);
+        expect(parsedDetails.changes.password).toBeUndefined();
+        expect(rawDetails).not.toContain('$2');
+        expect(rawDetails).not.toContain(newPlainPassword);
+    });
 });

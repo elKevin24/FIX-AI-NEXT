@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { createNotification } from '@/lib/notifications';
+import { createNotification } from '@/lib/notification-service';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import type { Prisma, TicketStatus } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/lib/errors';

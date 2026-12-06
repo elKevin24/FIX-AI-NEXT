@@ -165,4 +165,34 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
       })
     );
   });
+
+  it('rechaza acción "assign" con ValidationError cuando el técnico pertenece a otro tenant (#95)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValueOnce(baseTicket);
+    mockTx.user.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      ExecuteTicketActionUseCase.execute(
+        {
+          ...baseParams,
+          userRole: 'ADMIN' as UserRole,
+          action: 'assign',
+          assignedToId: 'foreign-tech-1',
+        },
+        {
+          db: mockDb as unknown as ExecuteTicketActionDependencies['db'],
+          statusNotifier: mockStatusNotifier,
+          techNotifier: mockTechNotifier,
+        }
+      )
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(mockTx.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'foreign-tech-1', tenantId: 'tenant-1' },
+      })
+    );
+    expect(mockTx.ticket.update).not.toHaveBeenCalled();
+    expect(mockStatusNotifier).not.toHaveBeenCalled();
+    expect(mockTechNotifier).not.toHaveBeenCalled();
+  });
 });

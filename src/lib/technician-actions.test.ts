@@ -1,69 +1,85 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createUnavailability, deleteUnavailability } from '@/lib/technician-actions';
+import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 
-// Mocks
 vi.mock('@/auth', () => ({
-  auth: vi.fn(() => Promise.resolve({
-    user: {
-      id: '123e4567-e89b-12d3-a456-426614174000', // Valid UUID
-      tenantId: '123e4567-e89b-12d3-a456-426614174001',
-      role: 'ADMIN',
-      email: 'admin@test.com'
-    }
-  }))
+  auth: vi.fn(),
 }));
 
 vi.mock('@/lib/tenant-prisma', () => ({
-  getTenantPrisma: vi.fn()
+  getTenantPrisma: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({
-  revalidatePath: vi.fn()
+  revalidatePath: vi.fn(),
 }));
 
-describe('Technician Availability Actions', () => {
+describe('Technician Availability Actions (#94)', () => {
+  const ADMIN_ID = '123e4567-e89b-12d3-a456-426614174000';
+  const TENANT_ID = '123e4567-e89b-12d3-a456-426614174001';
+  const TECH_ID = '123e4567-e89b-12d3-a456-426614174002';
+  const VIEWER_ID = '123e4567-e89b-12d3-a456-426614174003';
+
   const mockTenantDb = {
     technicianUnavailability: {
       findFirst: vi.fn(),
       create: vi.fn(),
-      findUnique: vi.fn(),
-      delete: vi.fn(),
+      deleteMany: vi.fn(),
     },
     user: {
-      update: vi.fn(),
-    }
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (getTenantPrisma as any).mockReturnValue(mockTenantDb);
+    vi.mocked(auth).mockResolvedValue({
+      user: {
+        id: ADMIN_ID,
+        tenantId: TENANT_ID,
+        role: 'ADMIN',
+        email: 'admin@test.com',
+      },
+    } as never);
+    vi.mocked(getTenantPrisma).mockReturnValue(mockTenantDb as never);
+    mockTenantDb.$transaction.mockImplementation(async (cb: (tx: typeof mockTenantDb) => Promise<unknown>) =>
+      cb(mockTenantDb)
+    );
+    mockTenantDb.user.findFirst.mockResolvedValue({ id: TECH_ID });
+    mockTenantDb.user.updateMany.mockResolvedValue({ count: 1 });
+    mockTenantDb.technicianUnavailability.deleteMany.mockResolvedValue({ count: 1 });
   });
 
   it('should create unavailability successfully', async () => {
     const formData = new FormData();
-    formData.append('userId', '123e4567-e89b-12d3-a456-426614174002'); // Valid UUID
+    formData.append('userId', TECH_ID);
     formData.append('startDate', '2026-01-01');
     formData.append('endDate', '2026-01-05');
     formData.append('reason', 'ON_VACATION');
-    
+
     mockTenantDb.technicianUnavailability.findFirst.mockResolvedValue(null);
     mockTenantDb.technicianUnavailability.create.mockResolvedValue({ id: '1' });
 
     const result = await createUnavailability(null, formData);
 
     expect(result.success).toBe(true);
+    expect(mockTenantDb.user.findFirst).toHaveBeenCalledWith({
+      where: { id: TECH_ID, tenantId: TENANT_ID },
+      select: { id: true },
+    });
     expect(mockTenantDb.technicianUnavailability.create).toHaveBeenCalled();
   });
 
   it('should prevent overlapping absences', async () => {
     const formData = new FormData();
-    formData.append('userId', '123e4567-e89b-12d3-a456-426614174002');
+    formData.append('userId', TECH_ID);
     formData.append('startDate', '2026-01-01');
     formData.append('endDate', '2026-01-05');
     formData.append('reason', 'ON_VACATION');
-    
-    // Simulate existing overlap
+
     mockTenantDb.technicianUnavailability.findFirst.mockResolvedValue({ id: 'existing' });
 
     const result = await createUnavailability(null, formData);
@@ -75,65 +91,157 @@ describe('Technician Availability Actions', () => {
 
   it('should validate end date after start date', async () => {
     const formData = new FormData();
-    // No userId provided (optional)
     formData.append('startDate', '2026-01-05');
-    formData.append('endDate', '2026-01-01'); // Invalid range
+    formData.append('endDate', '2026-01-01');
     formData.append('reason', 'ON_VACATION');
 
     const result = await createUnavailability(null, formData);
 
     expect(result.success).toBe(false);
-    // expect(result.errors?.endDate).toBeDefined(); // Removed specific check
   });
 
   it('should update user status if absence is active today', async () => {
-     // Use a range that definitely includes "now"
-     // Start yesterday, End tomorrow
-     const now = new Date();
-     const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-     const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
-     
-     const startStr = yesterday.toISOString().split('T')[0] as string;
-     const endStr = tomorrow.toISOString().split('T')[0] as string;
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
 
-     const formData = new FormData();
-     formData.append('userId', '123e4567-e89b-12d3-a456-426614174002');
-     formData.append('startDate', startStr);
-     formData.append('endDate', endStr);
-     formData.append('reason', 'SICK_LEAVE');
+    const startStr = yesterday.toISOString().split('T')[0] as string;
+    const endStr = tomorrow.toISOString().split('T')[0] as string;
 
-     mockTenantDb.technicianUnavailability.findFirst.mockResolvedValue(null);
-     mockTenantDb.technicianUnavailability.create.mockResolvedValue({ id: '1' });
+    const formData = new FormData();
+    formData.append('userId', TECH_ID);
+    formData.append('startDate', startStr);
+    formData.append('endDate', endStr);
+    formData.append('reason', 'SICK_LEAVE');
 
-     await createUnavailability(null, formData);
+    mockTenantDb.technicianUnavailability.findFirst.mockResolvedValue(null);
+    mockTenantDb.technicianUnavailability.create.mockResolvedValue({ id: '1' });
 
-     expect(mockTenantDb.user.update).toHaveBeenCalledWith({
-         where: { id: '123e4567-e89b-12d3-a456-426614174002' },
-         data: expect.objectContaining({ status: 'SICK_LEAVE' })
-     });
+    const result = await createUnavailability(null, formData);
+
+    expect(result.success).toBe(true);
+    expect(mockTenantDb.user.updateMany).toHaveBeenCalledWith({
+      where: { id: TECH_ID, tenantId: TENANT_ID },
+      data: expect.objectContaining({ status: 'SICK_LEAVE' }),
+    });
   });
 
   it('should delete unavailability and restore status', async () => {
-      const now = new Date();
-      const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-      const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
+
+    const formData = new FormData();
+    formData.append('id', 'abs-1');
+
+    mockTenantDb.technicianUnavailability.findFirst.mockResolvedValue({
+      id: 'abs-1',
+      userId: TECH_ID,
+      startDate: yesterday,
+      endDate: tomorrow,
+    });
+
+    const result = await deleteUnavailability(null, formData);
+
+    expect(result.success).toBe(true);
+    expect(mockTenantDb.technicianUnavailability.findFirst).toHaveBeenCalledWith({
+      where: { id: 'abs-1', user: { tenantId: TENANT_ID } },
+    });
+    expect(mockTenantDb.technicianUnavailability.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'abs-1', user: { tenantId: TENANT_ID } },
+    });
+    expect(mockTenantDb.user.updateMany).toHaveBeenCalledWith({
+      where: { id: TECH_ID, tenantId: TENANT_ID },
+      data: expect.objectContaining({ status: 'AVAILABLE', statusReason: null }),
+    });
+  });
+
+  describe('Security: RBAC & Cross-Tenant Isolation (#94)', () => {
+    it('blocks VIEWER from creating unavailability for self or another user', async () => {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: VIEWER_ID, tenantId: TENANT_ID, role: 'VIEWER', email: 'viewer@test.com' },
+      } as never);
+
+      const selfForm = new FormData();
+      selfForm.append('userId', VIEWER_ID);
+      selfForm.append('startDate', '2026-02-01');
+      selfForm.append('endDate', '2026-02-05');
+      selfForm.append('reason', 'ON_VACATION');
+
+      const selfRes = await createUnavailability(null, selfForm);
+      expect(selfRes.success).toBe(false);
+      expect(selfRes.message).toContain('observadores');
+
+      const otherForm = new FormData();
+      otherForm.append('userId', TECH_ID);
+      otherForm.append('startDate', '2026-02-01');
+      otherForm.append('endDate', '2026-02-05');
+      otherForm.append('reason', 'ON_VACATION');
+
+      const otherRes = await createUnavailability(null, otherForm);
+      expect(otherRes.success).toBe(false);
+      expect(otherRes.message).toContain('observadores');
+
+      expect(mockTenantDb.$transaction).not.toHaveBeenCalled();
+      expect(mockTenantDb.technicianUnavailability.create).not.toHaveBeenCalled();
+    });
+
+    it('blocks VIEWER from deleting unavailability (self or other)', async () => {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: VIEWER_ID, tenantId: TENANT_ID, role: 'VIEWER', email: 'viewer@test.com' },
+      } as never);
 
       const formData = new FormData();
-      formData.append('id', 'abs-1');
+      formData.append('id', 'abs-own');
 
-      mockTenantDb.technicianUnavailability.findUnique.mockResolvedValue({
-          id: 'abs-1',
-          userId: '123e4567-e89b-12d3-a456-426614174002',
-          startDate: yesterday,
-          endDate: tomorrow
+      const res = await deleteUnavailability(null, formData);
+      expect(res.success).toBe(false);
+      expect(res.message).toContain('observadores');
+      expect(mockTenantDb.$transaction).not.toHaveBeenCalled();
+      expect(mockTenantDb.technicianUnavailability.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects createUnavailability when target userId belongs to another tenant (tx.user.findFirst returns null)', async () => {
+      const foreignUserId = '999e4567-e89b-12d3-a456-426614174999';
+      mockTenantDb.user.findFirst.mockResolvedValueOnce(null);
+
+      const formData = new FormData();
+      formData.append('userId', foreignUserId);
+      formData.append('startDate', '2026-01-01');
+      formData.append('endDate', '2026-01-05');
+      formData.append('reason', 'ON_VACATION');
+
+      const result = await createUnavailability(null, formData);
+
+      expect(result.success).toBe(false);
+      expect(result.message).toBe('Usuario no encontrado en tu organización');
+      expect(mockTenantDb.user.findFirst).toHaveBeenCalledWith({
+        where: { id: foreignUserId, tenantId: TENANT_ID },
+        select: { id: true },
       });
+      expect(mockTenantDb.technicianUnavailability.create).not.toHaveBeenCalled();
+      expect(mockTenantDb.user.updateMany).not.toHaveBeenCalled();
+    });
 
-      await deleteUnavailability(null, formData);
+    it('rejects deleteUnavailability when record belongs to another tenant even as ADMIN', async () => {
+      mockTenantDb.technicianUnavailability.findFirst.mockResolvedValueOnce(null);
 
-      expect(mockTenantDb.technicianUnavailability.delete).toHaveBeenCalled();
-      expect(mockTenantDb.user.update).toHaveBeenCalledWith({
-          where: { id: '123e4567-e89b-12d3-a456-426614174002' },
-          data: expect.objectContaining({ status: 'AVAILABLE' })
+      const formData = new FormData();
+      formData.append('id', 'foreign-abs-1');
+
+      const result = await deleteUnavailability(null, formData);
+
+      expect(result.success).toBe(false);
+      expect(result.message).toBe('Registro no encontrado');
+      expect(mockTenantDb.technicianUnavailability.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-abs-1', user: { tenantId: TENANT_ID } },
       });
+      expect(mockTenantDb.technicianUnavailability.deleteMany).not.toHaveBeenCalled();
+      expect(mockTenantDb.user.updateMany).not.toHaveBeenCalled();
+    });
   });
 });

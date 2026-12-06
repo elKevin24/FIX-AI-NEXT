@@ -1,6 +1,7 @@
 import 'server-only';
 import { PaymentMethod, POSSaleStatus, Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { NotFoundError } from '@/lib/errors';
 import { z } from 'zod';
 import { CreatePOSSaleSchema } from '@/lib/schemas';
 import {
@@ -102,6 +103,27 @@ export class CreatePOSSaleUseCase {
 
     const sale = await db.$transaction(
       async (tx: Prisma.TransactionClient) => {
+        if (data.customerId) {
+          const customer = await tx.customer.findFirst({
+            where: { id: data.customerId, tenantId },
+            select: { id: true },
+          });
+          if (!customer) {
+            throw new NotFoundError('Cliente', data.customerId);
+          }
+        }
+
+        const requestedRegisterId = (data as { cashRegisterId?: string | null }).cashRegisterId;
+        if (requestedRegisterId) {
+          const register = await tx.cashRegister.findFirst({
+            where: { id: requestedRegisterId, tenantId },
+            select: { id: true },
+          });
+          if (!register) {
+            throw new NotFoundError('Caja registradora', requestedRegisterId);
+          }
+        }
+
         const newSale = await tx.pOSSale.create({
           data: {
             saleNumber: '', // Assigned by DB trigger trg_assign_sale_number
@@ -198,7 +220,7 @@ export class VoidPOSSaleUseCase {
     await db.$transaction(
       async (tx: Prisma.TransactionClient) => {
         await tx.pOSSale.update({
-          where: { id: saleId },
+          where: { id: saleId, tenantId },
           data: {
             status: POSSaleStatus.VOIDED,
             notes: sale.notes ? `${sale.notes}\n\nANULADA: ${reason}` : `ANULADA: ${reason}`,

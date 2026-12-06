@@ -65,40 +65,22 @@ async function verifyTechnicianCapacity(
   technicianId: string,
   tenantId: string
 ): Promise<void> {
-  const hasFindUnique = typeof tx.user?.findUnique === 'function';
-  const technician = hasFindUnique
-    ? await tx.user.findUnique({
-        where: { id: technicianId },
-        include: {
-          _count: {
-            select: {
-              assignedTickets: {
-                where: {
-                  status: {
-                    in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
-                  },
-                },
+  const technician = await tx.user.findFirst({
+    where: { id: technicianId, tenantId },
+    include: {
+      _count: {
+        select: {
+          assignedTickets: {
+            where: {
+              status: {
+                in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
               },
             },
           },
         },
-      })
-    : await tx.user.findFirst({
-        where: { id: technicianId, tenantId },
-        include: {
-          _count: {
-            select: {
-              assignedTickets: {
-                where: {
-                  status: {
-                    in: ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_PARTS'],
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
+      },
+    },
+  });
 
   if (!technician) {
     throw new ValidationError('Technician not found', 'assignedToId');

@@ -225,13 +225,18 @@ export class UpdateManagedUserUseCase {
       data: updateData,
     });
 
+    const { password: updatedPasswordHash, ...safeChanges } = updateData;
+    const auditChanges = updatedPasswordHash
+      ? { ...safeChanges, passwordChanged: true }
+      : safeChanges;
+
     await db.auditLog.create({
       data: {
         action: 'USER_UPDATED',
         module: 'USERS',
         details: JSON.stringify({
           userId: input.userId,
-          changes: updateData,
+          changes: auditChanges,
           updatedBy: actorId,
         }),
         userId: actorId,

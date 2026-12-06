@@ -5,7 +5,7 @@ import { redirect, notFound } from 'next/navigation';
 import AvailabilityList from '@/components/technicians/AvailabilityList';
 import AvailabilityPageClient from './AvailabilityPageClient';
 import PageHeader from '@/components/PageHeader';
-import { isAdmin } from '@/lib/auth-utils';
+import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import styles from './availability.module.css';
 
 export const metadata = {
@@ -16,7 +16,7 @@ export const metadata = {
 export default async function AvailabilityPage(props: { params: Promise<{ id: string }> }) {
     const params = await props.params;
     const session = await auth();
-    if (!session?.user) redirect('/login');
+    if (!session?.user?.tenantId) redirect('/login');
 
     const tenantDb = getTenantPrisma(session.user.tenantId, session.user.id);
     const targetUserId = params.id;
@@ -29,15 +29,20 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
 
     if (!targetUser) notFound();
 
-    // Security: Only Admin or the User themselves can view/edit
-    const canEdit = isAdmin(session.user.role) || session.user.id === targetUserId;
+    // Security: Admin, Manager, or the User themselves (excluding VIEWER) can view/edit
+    const canEdit =
+        !isViewer(session.user.role) &&
+        (isAdmin(session.user.role) || isManager(session.user.role) || session.user.id === targetUserId);
     if (!canEdit) {
         return <div className={styles['forbidden']} role="alert">No tienes permiso para ver esta página.</div>;
     }
 
     // Fetch Unavailabilities
     const absences = await tenantDb.technicianUnavailability.findMany({
-        where: { userId: targetUserId },
+        where: {
+            userId: targetUserId,
+            user: { tenantId: session.user.tenantId },
+        },
         orderBy: { startDate: 'desc' }
     });
 

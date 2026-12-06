@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { createNotification } from '@/lib/notifications';
+import { createNotification } from '@/lib/notification-service';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { UpdateTicketStatusUseCase, type UpdateTicketStatusDependencies } from './UpdateTicketStatusUseCase';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 vi.mock('@/lib/tenant-prisma');
-vi.mock('@/lib/notifications');
+vi.mock('@/lib/notification-service');
 vi.mock('@/lib/ticket-notifications');
 
 const getTenantPrismaMock = vi.mocked(getTenantPrisma);

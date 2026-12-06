@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ServiceCategory } from '@prisma/client';
+import { ServiceCategory, AuditAction, AuditModule } from '@prisma/client';
 import { passwordSchema } from '@/lib/password-utils';
 
 // Postgres UUID columns accept any 8-4-4-4-12 hex GUID (including seeded/legacy non-RFC-v4 IDs).
@@ -439,4 +439,21 @@ export const UpdateTenantSettingsSchema = z.object({
   currency: z.string().optional(),
   defaultPaymentTerms: z.string().nullable().optional(),
   invoiceFooter: z.string().nullable().optional(),
+});
+
+// ============================================================================
+// AUDIT LOG SCHEMAS
+// ============================================================================
+
+export const GetAuditLogsSchema = z.object({
+  tenantId: z.string().min(1).optional(),
+  limit: z.number().int().min(1, 'El límite mínimo es 1').max(100, 'El límite máximo es 100').default(50),
+  offset: z.number().int().min(0, 'El offset no puede ser negativo').default(0),
+  filters: z.object({
+    userId: uuidField('ID de usuario inválido').optional(),
+    action: z.nativeEnum(AuditAction).optional(),
+    module: z.nativeEnum(AuditModule).optional(),
+    startDate: z.coerce.date().optional(),
+    endDate: z.coerce.date().optional(),
+  }).optional(),
 });

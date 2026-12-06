@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
     redirect: vi.fn(),
     notFound: vi.fn(),
 }));
-vi.mock('@/lib/notifications');
+vi.mock('@/lib/notification-service');
 vi.mock('./ticket-notifications');
 vi.mock('@/lib/prisma', () => ({
     prisma: {

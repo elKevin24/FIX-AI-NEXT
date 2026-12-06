@@ -27,6 +27,7 @@ let state: {
   quotations: Map<string, any>;
   sales: Map<string, any>;
   parts: Map<string, any>;
+  customers: Map<string, any>;
   cashTransactions: any[];
   openCashRegister: { id: string; tenantId: string; isOpen: boolean } | null;
   lastQuotationNumber: string | null;
@@ -121,11 +122,20 @@ const makeDb = () => {
         return sale;
       }),
     },
+    customer: {
+      findFirst: vi.fn(({ where }: any) => {
+        const c = where?.id ? state.customers.get(where.id) : null;
+        if (!c) return null;
+        if (where?.tenantId && c.tenantId !== where.tenantId) return null;
+        return c;
+      }),
+    },
     cashRegister: {
       findFirst: vi.fn(({ where }: any) => {
         if (
           state.openCashRegister &&
           state.openCashRegister.isOpen &&
+          (!where?.id || state.openCashRegister.id === where.id) &&
           (!where?.tenantId || state.openCashRegister.tenantId === where.tenantId)
         ) {
           return state.openCashRegister;
@@ -166,6 +176,10 @@ describe('Quotation Integration — Full Workflows', () => {
       quotations: new Map(),
       sales: new Map(),
       parts: new Map([['part-1', { id: 'part-1', name: 'Motherboard', price: 350, quantity: 5 }]]),
+      customers: new Map([
+        ['cust-1', { id: 'cust-1', name: 'Carlos López', tenantId: 'tnt-1' }],
+        ['cust-other', { id: 'cust-other', name: 'Foreign Customer', tenantId: 'tnt-2' }],
+      ]),
       cashTransactions: [],
       openCashRegister: { id: 'reg-1', tenantId: 'tnt-1', isOpen: true },
       lastQuotationNumber: null,
@@ -349,6 +363,63 @@ describe('Quotation Integration — Full Workflows', () => {
       quotationId: created.data.id,
       payments: [{ method: 'CASH' as any, amount: 112 }],
     })).rejects.toThrow('No hay una caja abierta');
+
+    expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
+    expect(state.sales.size).toBe(0);
+  });
+
+  it('COT-13: reject cross-tenant customerId on createQuotation (#95)', async () => {
+    await expect(createQuotation({
+      customerId: 'cust-other',
+      customerName: 'Foreign Customer',
+      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      validDays: 15,
+      globalDiscount: 0,
+    })).rejects.toThrow('Cliente no encontrado (cust-other)');
+
+    expect(state.quotations.size).toBe(0);
+  });
+
+  it('COT-14: reject cross-tenant cashRegisterId on convertQuotationToSale (#95)', async () => {
+    const created = await createQuotation({
+      customerId: 'cust-1',
+      customerName: 'Carlos López',
+      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      validDays: 15,
+      globalDiscount: 0,
+    });
+    await updateQuotationStatus(created.data.id, 'SENT' as any);
+    await updateQuotationStatus(created.data.id, 'ACCEPTED' as any);
+
+    await expect(convertQuotationToSale({
+      quotationId: created.data.id,
+      cashRegisterId: 'reg-other-tenant',
+      payments: [{ method: 'CARD' as any, amount: 112 }],
+    })).rejects.toThrow('Caja registradora no encontrado (reg-other-tenant)');
+
+    expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
+    expect(state.sales.size).toBe(0);
+  });
+
+  it('COT-15: reject cross-tenant customerId on convertQuotationToSale (#95)', async () => {
+    const created = await createQuotation({
+      customerId: 'cust-1',
+      customerName: 'Carlos López',
+      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      validDays: 15,
+      globalDiscount: 0,
+    });
+    await updateQuotationStatus(created.data.id, 'SENT' as any);
+    await updateQuotationStatus(created.data.id, 'ACCEPTED' as any);
+
+    // Simulate tampered/cross-tenant customerId on stored quotation
+    const stored = state.quotations.get(created.data.id);
+    stored.customerId = 'cust-other';
+
+    await expect(convertQuotationToSale({
+      quotationId: created.data.id,
+      payments: [{ method: 'CARD' as any, amount: 112 }],
+    })).rejects.toThrow('Cliente no encontrado (cust-other)');
 
     expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
     expect(state.sales.size).toBe(0);

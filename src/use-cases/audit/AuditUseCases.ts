@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from "@/lib/prisma";
+import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { AuditAction, AuditModule, Prisma } from "@prisma/client";
 
 export class LogActionUseCase {
@@ -17,7 +18,8 @@ export class LogActionUseCase {
       userAgent?: string;
     }
   ) {
-    return await prisma.auditLog.create({
+    const db = getTenantPrisma(details.tenantId, details.userId || undefined);
+    return await db.auditLog.create({
       data: {
         action,
         module: auditModule,
@@ -42,7 +44,8 @@ export class CreateSessionLogUseCase {
     ipAddress: string;
     userAgent: string;
   }) {
-    return await prisma.sessionLog.create({
+    const db = getTenantPrisma(data.tenantId, data.userId);
+    return await db.sessionLog.create({
       data: {
         userId: data.userId,
         tenantId: data.tenantId,
@@ -94,6 +97,14 @@ export class GetAuditLogsUseCase {
       endDate?: Date;
     }
   ) {
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(Math.max(1, Math.trunc(limit)), 100)
+      : 50;
+    const safeOffset = Number.isFinite(offset)
+      ? Math.max(0, Math.trunc(offset))
+      : 0;
+
+    const db = getTenantPrisma(tenantId);
     const whereClause: Prisma.AuditLogWhereInput = { tenantId };
     if (filters?.userId) whereClause.userId = filters.userId;
     if (filters?.action) whereClause.action = filters.action;
@@ -106,16 +117,16 @@ export class GetAuditLogsUseCase {
     }
 
     const [logs, total] = await Promise.all([
-      prisma.auditLog.findMany({
+      db.auditLog.findMany({
         where: whereClause,
         orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip: offset,
+        take: safeLimit,
+        skip: safeOffset,
         include: {
           user: { select: { name: true, email: true } },
         },
       }),
-      prisma.auditLog.count({ where: whereClause }),
+      db.auditLog.count({ where: whereClause }),
     ]);
 
     return { logs, total };
