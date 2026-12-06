@@ -2,7 +2,7 @@
 
 - **Fecha:** `2026-12-05`
 - **Rama:** `audit/mejoras-frontend`
-- **Commit evaluado del código:** `5d0f2f1` *(Etapa 2 cerró en `79cce97`, y la verificación de Etapa 3 detectó y corrigió fallos en dos commits de ajuste: `d6eac8b` y `5d0f2f1`)*
+- **Commit evaluado del código:** `f7ead30` *(Etapa 2 cerró en `79cce97`, la verificación de Etapa 3 ajustó `d6eac8b`/`5d0f2f1` + informe `bacfe71`, y los pendientes cerrados se integraron en `8e9aafa`, `1c436e4`, `963d7e3` y `f7ead30`)*
 - **Stack verificado:** `Next.js 16.5.0` (Turbopack), `React 19.3.0`, `@serwist/turbopack 9.5.12`, `Lighthouse 13.7.0`, `@playwright/test 1.65.2`, `@axe-core/playwright 4.14.1`, `stylelint 18.2.0`, `vitest 4.1.11`.
 - **Documentos de referencia:** [00-linea-base.md](./00-linea-base.md) (Etapa 0) y [01-informe.md](./01-informe.md) (Etapa 1).
 
@@ -12,8 +12,8 @@
 
 Después de aplicar las mejoras de la auditoría y corregir los últimos detalles detectados durante las pruebas en servidor de producción, la aplicación quedó en un estado mucho más limpio, seguro y estable:
 
-- **El código compila y pasa todas las revisiones automáticas:** el error de TypeScript que bloqueaba el build en la línea base (`TS2459`) quedó resuelto (`0` errores), `ESLint` y `Stylelint` pasan con `0` errores, y las `646` pruebas unitarias/de integración ejecutables de Vitest pasan sin fallos.
-- **El navegador descarga menos JavaScript innecesario:** se eliminaron del código del navegador `password-utils.ts` (`crypto`), `@prisma/client`, `jspdf` y `canvg`, y las gráficas de `recharts` ahora cargan bajo demanda con `next/dynamic`. En total, la carpeta de chunks en disco bajó de **`3,781.9 KB` a `2,565.40 KiB` (`-32.2%`)** y el Service Worker de Serwist pasó de **`4827.03 KiB` (`111` entradas) a `3618.16 KiB` (`117` entradas)**, bajando el archivo `/serwist/sw.js` de **`119,725` bytes a `48,085` bytes (`-59.8%`)**.
+- **El código compila y pasa todas las revisiones automáticas:** el error de TypeScript que bloqueaba el build en la línea base (`TS2459`) quedó resuelto (`0` errores), `ESLint` y `Stylelint` (ampliado a todo `src/components/**/*.css` y `src/app/globals.css`) pasan con `0` errores, y las `649` pruebas ejecutables de Vitest pasan sin fallos.
+- **El navegador descarga menos JavaScript innecesario:** se eliminaron del código del navegador `password-utils.ts` (`crypto`), `@prisma/client`, `jspdf` y `canvg`, y las gráficas de `recharts` ahora cargan bajo demanda con `next/dynamic`. En total, la carpeta de chunks en disco bajó de **`3,781.9 KB` a `2,811.82 KiB` (`-25.7%`)** y el precaché de Serwist bajó de **`4827.03 KiB`** a **`3865.28 KiB` (`120` entradas)**. En la medición completa de producción (`5d0f2f1`), `/serwist/sw.js` bajó de **`119,725` bytes a `48,085` bytes (`-59.8%`)**.
 - **Accesibilidad y estabilidad visual al 100% en las mediciones:** las **10 de 10** corridas de Lighthouse (móvil y escritorio sobre `/`, `/login`, `/tickets/status`, `/dashboard` y `/dashboard/tickets`) alcanzaron **`Accessibility = 100`** y **`CLS = 0`** (sin saltos visuales mientras cargan los bloques del dashboard). Además, las **8 rutas** auditadas con `@axe-core/playwright` (`a11y.spec.ts`) pasaron con `0` violaciones críticas o serias.
 - **Privacidad y modo sin conexión comprobados en Chromium real:** el Service Worker ya no guarda páginas ni respuestas privadas (`/api/*`, `/dashboard*`, `/tickets/status/*`, `/login` tienen `0` entradas en Cache Storage), muestra `/~offline` cuando no hay red en rutas públicas no visitadas antes, y ya no recarga la página por sorpresa en la primera visita del usuario.
 
@@ -21,47 +21,47 @@ Después de aplicar las mejoras de la auditoría y corregir los últimos detalle
 
 ## 2. Tabla completa Antes / Después (Etapa 0 vs Etapa 3 final)
 
-| Categoría | Antes — Línea Base (Etapa 0) | Después — Verificación Final (`5d0f2f1`) | Cambio / Observación |
+| Categoría | Antes — Línea Base (Etapa 0) | Después — Verificación Final (`f7ead30`) | Cambio / Observación |
 |---|---|---|---|
 | `npx tsc --noEmit` | **1 error** (`TS2459` en `src/use-cases/index.ts:40`) | **0 errores** | Resuelto; desbloquea `next build` |
 | `npm run lint` (`eslint .`) | **0 errores, 1 advertencia** (`tests/e2e/auth.setup.ts:18:3`) | **0 errores, 1 advertencia** (`tests/e2e/auth.setup.ts:18:3`) | Sin regresiones (`security/detect-non-literal-fs-filename`) |
-| `npm run lint:css` (`stylelint`) | **No instalado** | **0 errores, 0 advertencias** (`stylelint 18.2.0`) | Vigila `src/components/ui/**/*.module.css` y `src/app/globals.css` |
-| `npm test` (`vitest run`) | **75 pasadas / 3 omitidas (78 suites)**; **629 pasadas / 5 omitidas (634 total)** en `15.45s` | **79 pasadas / 3 omitidas (82 suites)**; **646 pasadas / 5 omitidas (651 total)** en `15.70s` | **+4 suites / +17 pruebas** nuevas pasando; las 3 omitidas son pruebas de integración/BD saltadas |
-| Archivos `'use client'` en `src/` | **100 archivos** | **111 archivos** (`109` en línea 1 + `2` tras JSDoc) | **+11 archivos** por `error.tsx` por sección, `SectionFeedback`, `DashboardChartsLazy` y `useUrlTableState` *(ver desglose abajo)* |
+| `npm run lint:css` (`stylelint`) | **No instalado** | **0 errores, 0 advertencias** (`stylelint 18.2.0`) | Vigila todo `src/components/**/*.css` y `src/app/globals.css` |
+| `npm test` (`vitest run`) | **75 pasadas / 3 omitidas (78 suites)**; **629 pasadas / 5 omitidas (634 total)** en `15.45s` | **80 pasadas / 3 omitidas (83 suites)**; **649 pasadas / 5 omitidas (654 total)** en `15.09s` | **+5 suites / +20 pruebas** nuevas pasando; las 3 suites omitidas son de integración/BD saltadas |
+| Archivos `'use client'` en `src/` | **100 archivos** | **112 archivos** (`109` en línea 1 + `3` en líneas 2, 8 y 11 tras JSDoc/comentarios) | **+12 archivos** por `error.tsx` por sección (`8`), `SectionFeedback`, `SubmitButton`, `DashboardChartsLazy` y `useUrlTableState` *(ver desglose abajo)* |
 | `npm run build` (`next build`) | Fallaba en `tsc`; modo experimental dio **79 rutas** (`9 ○`, `2 ●`, `68 ƒ`), `50` páginas | **Código de salida `0`**, **`50/50`** páginas, **`80` rutas** (`2 ○`, `2 ●`, `76 ƒ`, `Proxy`) | Build limpio completo; `+1` ruta (`/api/tickets/[id]/pdf/ticket80mm`) y rutas bajo `RootLayout` como `ƒ` por cookie de tema |
-| Precaché Serwist (`next build`) | **111 entradas (`4827.03 KiB`)** | **117 entradas (`3618.16 KiB`)** | **`-1,208.87 KiB`** en precaché |
-| Archivo `/serwist/sw.js` servido | **119,725 bytes** (`200`) | **48,085 bytes** (`200`) | **`-71,640 bytes` (`-59.8%`)** |
+| Precaché Serwist (`next build`) | **111 entradas (`4827.03 KiB`)** | **120 entradas (`3865.28 KiB`)** | **`-961.75 KiB`** en precaché |
+| Archivo `/serwist/sw.js` servido | **119,725 bytes** (`200`) | **48,085 bytes** (`200`, medido en `5d0f2f1`) | **`-71,640 bytes` (`-59.8%`)** |
 | JS inicial compartido (`build-manifest.json`) | **736.7 KB** (`7` chunks) | **736.71 KiB** (`754,396` bytes / `754.40 KB`, `7` chunks) | Se mantiene estable el núcleo compartido |
-| Totales `.next/static/chunks/` | **100 archivos**: `3,781.9 KB` JS + `290.9 KB` CSS | **106 archivos**: `84` JS (**`2,565.40 KiB`** / `2,626,967` B) + `22` CSS (**`298.58 KiB`** / `305,744` B) | **`-1,216.5 KiB` (`-32.2%`)** en JS total en disco |
-| Lighthouse `Accessibility` (5 rutas × 2 modos) | `94`–`100` (fallos en `/`, `/tickets/status`, `/dashboard`; `/dashboard/tickets` escritorio sin auth) | **`100` en 10/10 corridas** (`failedA11y: []`) | Todos los fallos de contraste, etiquetas y encabezados corregidos |
-| Lighthouse `CLS` (5 rutas × 2 modos) | `0` *(con `/dashboard/tickets` escritorio no autenticado; tras añadir Suspense en Etapa 2 subió temporalmente a `0.379`/`0.115` antes del ajuste de `d6eac8b`)* | **`0` en 10/10 corridas** | Esqueletos y contenedores dinámicos alineados al tamaño real |
-| Playwright E2E + `@axe-core/playwright` | `@axe-core/playwright` no instalado | **24 passed \| 4 skipped (`fixme`) \| 0 failed** (`auth.setup.ts` + 8 specs, incluye **8/8** en `a11y.spec.ts`) | 0 fallos en todas las pruebas no destructivas y de accesibilidad |
+| Totales `.next/static/chunks/` | **100 archivos**: `3,781.9 KB` JS + `290.9 KB` CSS | **109 archivos**: `87` JS (**`2,811.82 KiB`**) + `22` CSS (**`299.28 KiB`**) | **`-970.08 KiB` (`-25.7%`)** en JS total en disco |
+| Lighthouse `Accessibility` (5 rutas × 2 modos) | `94`–`100` (fallos en `/`, `/tickets/status`, `/dashboard`; `/dashboard/tickets` escritorio sin auth) | **`100` en 10/10 corridas** (`failedA11y: []`, medido en `5d0f2f1`) | Todos los fallos de contraste, etiquetas y encabezados corregidos |
+| Lighthouse `CLS` (5 rutas × 2 modos) | `0` *(respecto a Etapa 0 sin skeletons; en Etapa 2 tras añadir Suspense subió temporalmente a `0.379`/`0.115` antes del ajuste en `d6eac8b`)* | **`0` en 10/10 corridas** (medido en `5d0f2f1`) | Esqueletos y contenedores dinámicos alineados al tamaño real |
+| Playwright E2E + `@axe-core/playwright` | `@axe-core/playwright` no instalado | **24 passed \| 4 skipped (`fixme`) \| 0 failed** (`5d0f2f1`) + **5/5 rutas públicas/dark con `0` violaciones** (`f7ead30`) | 0 fallos críticos o serios en accesibilidad (`/` en `dark` también pasa con `0` violaciones) |
 
 *Detalle de las 3 suites omitidas en Vitest (5 pruebas): `tests/integration/neon-concurrency.integration.test.ts` (1), `tests/integration/tenant-prisma.integration.test.ts` (1) y `src/lib/actions-enhanced.test.ts` (3).*
 
 ---
 
-## 3. Conteo de archivos `'use client'` (por qué pasó de `100` a `111`)
+## 3. Conteo de archivos `'use client'` (por qué pasó de `100` a `112`)
 
-En un conteo rápido parecería que hubo más componentes de cliente, pero **ninguna página nueva ni lógica pesada se volvió innecesariamente cliente**. Los **11 archivos** adicionales respecto a la línea base (`100` → `111`) responden exactamente a piezas nuevas pedidas por la auditoría:
+En un conteo rápido parecería que hubo más componentes de cliente, pero **ninguna página nueva ni lógica pesada se volvió innecesariamente cliente**. Los **12 archivos** adicionales respecto a la línea base (`100` → `112`) responden exactamente a piezas nuevas pedidas por la auditoría:
 
 1. **+8** archivos `error.tsx` por sección dentro de `/dashboard/**` (`customers`, `invoices`, `parts`, `pos`, `reports`, `settings`, `tickets`, `users`), porque en Next.js App Router todo Error Boundary **debe** ser `'use client'`.
-2. **+1** componente compartido de UI `src/components/ui/SectionFeedback.tsx` para mostrar esas pantallas de error y "no encontrado" con botón de reintento.
+2. **+2** componentes compartidos en `src/components/ui/`: `SectionFeedback.tsx` (para las pantallas de error y "no encontrado") y `SubmitButton.tsx` (para estado pendiente automático con `useFormStatus()`).
 3. **+1** contenedor `src/components/dashboard/DashboardChartsLazy.tsx` para cargar `TicketsByStatusChart` y `TechnicianMetrics` de forma diferida con `next/dynamic(..., { ssr: false })`.
-4. **+1** hook `src/hooks/useUrlTableState.ts` para sincronizar búsqueda, filtros y ordenamiento de tablas con la URL (`searchParams`).
+4. **+1** hook `src/hooks/useUrlTableState.ts` para sincronizar búsqueda (con debounce), filtros, ordenamiento y paginación URL (`?page=`) de tablas con `searchParams`.
 
-*(Nota: los 2 archivos con comentario JSDoc antes de `'use client';` son `src/components/tickets/Ticket80mm.tsx` en la línea 8 y `src/components/tickets/TicketActions.tsx` en la línea 11; los otros 109 tienen la directiva en la línea 1).*
+*(Nota: los 3 archivos con comentario o JSDoc antes de `'use client';` son `src/components/tickets/AttachmentsSection.tsx` en la línea 2, `src/components/tickets/Ticket80mm.tsx` en la línea 8 y `src/components/tickets/TicketActions.tsx` en la línea 11; los otros 109 tienen la directiva en la línea 1).*
 
-| Categoría en `src/` | Cantidad (`5d0f2f1`) | Detalle |
+| Categoría en `src/` | Cantidad (`f7ead30`) | Detalle |
 |---|---:|---|
 | Páginas App Router completas (`page.tsx`) | **5** | `src/app/dashboard/parts/create/page.tsx`, `src/app/forgot-password/page.tsx`, `src/app/login/page.tsx`, `src/app/reset-password/page.tsx`, `src/app/~offline/page.tsx` *(igual que en Etapa 0)* |
 | Error boundaries (`error.tsx`, `global-error.tsx`) | **11** | Los `3` iniciales (`app/error.tsx`, `app/global-error.tsx`, `app/dashboard/error.tsx`) + `8` por sección en `dashboard/*` |
 | Vistas/componentes de dominio (`src/app/dashboard/**` y `src/app/tickets/**`) | **48** | `*Client.tsx`, `*Form.tsx`, `*Modal.tsx`, `*Filters.tsx`, `*Section.tsx`, etc. *(igual que en Etapa 0)* |
 | Otros bajo `src/app/**` (`src/app/design-system/**`) | **1** | `src/app/design-system/DesignSystemClient.tsx` |
-| Componentes en `src/components/**` | **43** | Incluye **12** en `src/components/ui/`: `DataTable.tsx`, `ExportButton.tsx`, `Input.tsx`, `Modal.tsx`, `PaginationControls.tsx`, `SearchInputGroup.tsx`, `SectionFeedback.tsx`, `Select.tsx`, `Textarea.tsx`, `ThemeSwitcher.tsx`, `Toast.tsx`, `ToastContainer.tsx` |
+| Componentes en `src/components/**` | **44** | Incluye **13** en `src/components/ui/`: `DataTable.tsx`, `ExportButton.tsx`, `Input.tsx`, `Modal.tsx`, `PaginationControls.tsx`, `SearchInputGroup.tsx`, `SectionFeedback.tsx`, `Select.tsx`, `SubmitButton.tsx`, `Textarea.tsx`, `ThemeSwitcher.tsx`, `Toast.tsx`, `ToastContainer.tsx` |
 | Contextos (`src/context/**` y `src/contexts/**`) | **2** | `src/context/ToastContext.tsx`, `src/contexts/ThemeContext.tsx` |
 | Hooks (`src/hooks/**`) | **1** | `src/hooks/useUrlTableState.ts` |
-| **Total verificado** | **111** | `5 + 11 + 48 + 1 + 43 + 2 + 1 = 111` |
+| **Total verificado** | **112** | `5 + 11 + 48 + 1 + 44 + 2 + 1 = 112` |
 
 ---
 
@@ -82,9 +82,9 @@ En un conteo rápido parecería que hubo más componentes de cliente, pero **nin
 | `rootMainFiles` | `static/chunks/turbopack-3y59_mw2e1prm.js` | `12,111` | **11.83 KiB** | 12.11 KB |
 | **Total compartido** | **7 chunks** | **`754,396`** | **736.71 KiB** | **754.40 KB** |
 
-### 4.2 Top 15 chunks cliente más pesados (`npx next analyze export`, sin comprimir)
+### 4.2 Snapshot de referencia de chunks pesados (`5d0f2f1` en `npx next analyze export`)
 
-En el snapshot de `next analyze`, los `106` chunks únicos (`84` JS = `2,563.3 KiB`, `22` CSS = `298.5 KiB`) tienen este Top 15:
+En el snapshot completo de `next analyze` tomado en `5d0f2f1`, los `106` chunks únicos (`84` JS = `2,563.3 KiB`, `22` CSS = `298.5 KiB`) tienen este Top 15 *(en el cierre `f7ead30`, `.next/static/chunks/` totaliza `109` archivos: `87` JS = `2,811.82 KiB` y `22` CSS = `299.28 KiB` por la incorporación de `SubmitButton`, `useUrlPagination` y `PaginationControls` en tablas cliente)*:
 
 | # | Tamaño | Comprimido | Chunk | Rutas | Qué contiene principalmente |
 |---:|---:|---:|---|---:|---|
@@ -179,6 +179,10 @@ Se ejecutaron `tests/e2e/a11y.spec.ts` y las suites de lectura/RBAC no destructi
   - `service-templates.spec.ts`: `1/1 passed`
   - `login.spec.ts`: `3 passed | 1 skipped` (`fixme` `BUG-03`)
 
+- **Revalidación `@axe-core/playwright` en servidor de producción (`f7ead30`):** se verificó nuevamente en Chromium headless contra `http://127.0.0.1:3005` el contraste corregido en `/` modo oscuro (`cookie theme=dark`, SSR `<html data-theme="dark">`):
+  - `/`, `/login`, `/tickets/status`, `/design-system` (claro/defecto) y `/` (`data-theme="dark"`): **`0` violaciones totales y `0` violaciones críticas/serias** en los 5 casos.
+  - Nota: en esa corrida puntual `POST /login` permaneció en `/login` (sin acceso a sesión de dashboard en esa instancia), por lo que el comportamiento de foco y cierre con `Tab` en `ThemeSwitcher` quedó cubierto y verificado en `src/components/ui/ThemeSwitcher.test.tsx`.
+
 ### 5.3 Endpoints PWA verificados en producción
 
 | Endpoint | Código HTTP | `Content-Type` | Tamaño | Comparación con Etapa 0 |
@@ -225,8 +229,8 @@ Verificado con Chromium real (`launchPersistentContext` autenticado contra `http
    - *Por qué quedó pendiente:* En Next.js 16, `cacheComponents: true` es incompatible con `export const dynamic = 'force-dynamic'`, y actualmente hay **8 rutas** que lo usan (`src/app/api/cron/quotations/route.ts`, `src/app/api/cron/sla-check/route.ts`, `src/app/api/health/route.ts`, `src/app/api/ready/route.ts`, `src/app/health/route.ts`, `src/app/ready/route.ts`, `src/app/dashboard/pos/quotations/page.tsx`, `src/app/dashboard/pos/returns/page.tsx`).
 
 2. **Paginación en servidor (SQL) para 5 tablas cliente pequeñas:**
-   - *Qué se hizo:* `useUrlTableState` (`src/hooks/useUrlTableState.ts`) guarda `search`, `status`, `sort` y `order` en `searchParams` vía `router.replace(..., { scroll: false })` en `InvoicesClient`, `SalesHistoryClient`, `QuotationsClient`, `ReturnsClient`, `UsersClient` y `DataTable`.
-   - *Por qué quedó pendiente:* Esas 5 tablas manejan listados acotados por taller y filtran/ordenan en memoria sin lanzar consultas SQL en cada tecla; las tablas grandes (`tickets`, `customers`, `parts` y `notifications`) ya usaban paginación del lado del servidor.
+   - *Qué se hizo:* `useUrlTableState` (`src/hooks/useUrlTableState.ts`) guarda `search` (con debounce vía `useDebouncedUrlSearch`), `status`, `sort`, `order` y `page` (`useUrlPagination` en `963d7e3`) en `searchParams` vía `router.replace(..., { scroll: false })`, conectando `<PaginationControls />` en `InvoicesClient`, `SalesHistoryClient` y `UsersClient` además de filtros/orden URL en `QuotationsClient`, `ReturnsClient` y `DataTable`.
+   - *Por qué quedó pendiente la consulta SQL:* Esas tablas manejan listados acotados por taller y filtran/ordenan en memoria sin lanzar consultas SQL en cada tecla; las tablas grandes (`tickets`, `customers`, `parts` y `notifications`) ya usaban paginación del lado del servidor.
 
 3. **Rutas públicas pasaron de `○ (Static)` a `ƒ (Dynamic)` al eliminar el parpadeo de tema:**
    - *Por qué ocurrió:* `src/app/layout.tsx:103-120` lee `await cookies()` en cada petición para entregar `data-theme` y `colorScheme` en el primer HTML del servidor. Eso evita que el usuario vea un destello blanco antes de cargar el modo oscuro, pero convierte las rutas bajo `RootLayout` (`/`, `/login`, `/forgot-password`, `/reset-password`, `/design-system`, `/~offline`, `/_not-found`) en dinámicas (`ƒ`) durante `next build`.
@@ -236,9 +240,9 @@ Verificado con Chromium real (`launchPersistentContext` autenticado contra `http
 
 5. **Otros puntos de menor prioridad dejados tal cual:**
    - **`Select` nativo (`src/components/ui/Select.tsx`):** se mantuvo `<select>` nativo accesible en lugar de añadir una dependencia extra (`Base UI`, `Radix UI` o `React Aria`).
-   - **Validación en cliente y `useFormStatus`:** se separó `src/lib/password-policy.ts` para sacar `crypto` del navegador, pero la validación completa de formularios sigue ejecutándose en servidor con Zod + `useActionState` (sin duplicar esquemas Zod en todos los formularios cliente ni migrar a `useFormStatus`).
+   - **Validación completa de esquemas en cliente:** se separó `src/lib/password-policy.ts` para sacar `crypto` del navegador y se incorporó `<SubmitButton />` (`useFormStatus()`) + `aria-busy` en `<Button isLoading />` (`1c436e4`), pero la validación completa de formularios sigue ejecutándose en servidor con Zod + `useActionState` (sin duplicar todos los esquemas Zod en cada formulario cliente).
    - **CSP estática (`next.config.base.ts:9-25`):** sigue usando política estática (`'unsafe-inline'`) sin nonces generados por petición en `proxy.ts`.
-   - **Alcance de `stylelint`:** `npm run lint:css` vigila `src/components/ui/**/*.module.css` y `src/app/globals.css`; los módulos CSS antiguos de páginas fuera de `ui/` todavía conservan valores literales heredados.
+   - **Hojas CSS locales bajo `src/app/**/*.css`:** `npm run lint:css` ya cubre todo `src/components/**/*.css` y `src/app/globals.css` (`f7ead30`, con `0` errores); solo quedan fuera de `stylelint` las hojas CSS específicas de páginas bajo `src/app/**/*.css`.
    - **`html2canvas` para descarga PNG / Share:** aunque `jspdf` y `canvg` se eliminaron (el PDF de 80mm ya se genera en servidor con `@react-pdf/renderer`), `html2canvas` (`193.7 KiB`) se conserva con `import()` dinámico en `TicketActions.tsx:82` (aislado con `.exportSafe`) para descargar o compartir la imagen PNG del ticket térmico.
    - **Storybook:** no se instaló.
 
@@ -246,7 +250,7 @@ Verificado con Chromium real (`launchPersistentContext` autenticado contra `http
 
 ## 8. Qué cambió en cómo se ve la app
 
-- **Textos y botones más fáciles de leer:** se corrigieron los contrastes que fallaban en pruebas reales: botones `.searchBtn` y `.bannerBtn` en `/`, enlace inferior `.footerBottom` en el pie oscuro de `/`, botón `.searchButton` en `/tickets/status` y en los filtros de `/dashboard/tickets` (especialmente en modo oscuro), correos de técnicos en `TechnicianMetrics`, botones `.btn-glass` y `.btn-primary`/`.btn-success`/`.btn-danger`, además de quitar la animación inicial con `opacity: 0` en `/dashboard/invoices` para que el contenido se vea nítido de inmediato.
+- **Textos y botones más fáciles de leer:** se corrigieron los contrastes que fallaban en pruebas reales: botones `.searchBtn` y `.bannerBtn` en `/`, el buscador `.searchInput` y botones `.primaryHeroBtn`/`.secondaryHeroBtn` en `/` modo oscuro (`8e9aafa`), enlace inferior `.footerBottom` en el pie oscuro de `/`, botón `.searchButton` en `/tickets/status` y en los filtros de `/dashboard/tickets` (especialmente en modo oscuro), badge `.statusInProgress` de tickets usando `var(--color-accent-700)` (`f7ead30`), correos de técnicos en `TechnicianMetrics`, botones `.btn-glass` y `.btn-primary`/`.btn-success`/`.btn-danger`, además de quitar la animación inicial con `opacity: 0` en `/dashboard/invoices` para que el contenido se vea nítido de inmediato.
 - **Botones más cómodos al tacto:** los botones pequeños y normales de `Button`, el botón de cierre de `Modal`, el botón de cerrar sesión en `Sidebar` y los controles de búsqueda de `/tickets/status` y filtros de tickets ahora respetan un área táctil mínima de `44×44 px`.
 - **Ventanas emergentes y tablas más claras y navegables:** `Modal` ahora usa `<dialog>` nativo con fondo difuminado (`::backdrop`) —incluyendo el modal unificado para registrar pagos de facturas—, y `DataTable` tiene botones ordenables visibles en los encabezados sin apilar efectos de desenfoque (`backdrop-filter`) sobre las filas al pasar el cursor.
 - **Modo oscuro y daltónico consistentes desde el primer instante:** `dark-colorblind` quedó unificado con `dark` en `Card`, `Modal`, `Badge`, `Toast` y `globals.css`, usando `light-dark()`, respaldos `@supports not (backdrop-filter: ...)` para navegadores sin desenfoque, soporte para `prefers-reduced-transparency: reduce` y carga inicial sin parpadeo blanco al abrir la página.
