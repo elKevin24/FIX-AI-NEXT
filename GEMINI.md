@@ -8,12 +8,12 @@ Este archivo sirve como contexto principal para entender la arquitectura, conven
 *   **Descripción:** Sistema de gestión para talleres de electrónica con soporte multi-inquilino (multi-tenancy) y plantillas de servicio.
 *   **Estado:** **Fase 2.5 Completada** (Plantillas de Servicio). En proceso de consolidación y pruebas.
 *   **Stack Tecnológico:**
-    *   **Framework:** Next.js 16.0.7 (App Router, Turbopack)
-    *   **UI Library:** React 19.2.1
+    *   **Framework:** Next.js 16.3.5 (App Router, Turbopack)
+    *   **UI Library:** React 19.3.0
     *   **Lenguaje:** TypeScript 5.x
     *   **Base de Datos:** PostgreSQL 14+
-    *   **ORM:** Prisma 5.22.0
-    *   **Autenticación:** NextAuth.js v5.0.0-beta.30
+    *   **ORM:** Prisma 7.10.0 (adapter Neon)
+    *   **Autenticación:** NextAuth.js v5.0.0-beta.32
     *   **Validación:** Zod (Estándar obligatorio para Server Actions)
     *   **Estilos:** CSS Modules (Vanilla CSS con variables)
     *   **Email:** @react-email/components (Templates), Nodemailer/SMTP (Delivery)
@@ -70,7 +70,7 @@ Este archivo sirve como contexto principal para entender la arquitectura, conven
     *   Protección y aislamiento de demo en `TicketStatusPage` (`src/app/tickets/status/page.tsx`).
 
 *   **Notificaciones Automatizadas:** Correos integrados con `@react-email` en Server Actions.
-*   **Pruebas Formales (Testing):** Cobertura con Vitest (584+ pruebas en 61 suites) incluyendo componentes, RBAC, POS, Use Cases y acciones críticas.
+*   **Pruebas Formales (Testing):** Cobertura con Vitest (615 pruebas en 74 suites) incluyendo componentes, RBAC, POS, Use Cases y acciones críticas.
 *   **Reportes Avanzados:** Agrupaciones y métricas en dashboard con `recharts`.
 *   **Punto de Venta (POS):** Control de caja e inventario atómico integrado.
 *   **Rol SUPER_ADMIN Singleton:** Restricción física en BD y blindaje RBAC jerárquico Nivel 5.

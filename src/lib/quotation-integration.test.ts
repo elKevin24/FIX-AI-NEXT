@@ -27,107 +27,134 @@ let state: {
   quotations: Map<string, any>;
   sales: Map<string, any>;
   parts: Map<string, any>;
+  cashTransactions: any[];
+  openCashRegister: { id: string; tenantId: string; isOpen: boolean } | null;
   lastQuotationNumber: string | null;
   lastSaleNumber: string | null;
 };
 
-const makeDb = () => ({
-  pOSQuotation: {
-    findFirst: vi.fn(({ where, orderBy }: any) => {
-      if (where?.quotationNumber?.startsWith) {
-        if (!state.lastQuotationNumber) return null;
-        return { quotationNumber: state.lastQuotationNumber };
-      }
-      if (where?.status) {
-        return Array.from(state.quotations.values()).find(q =>
-          q.status === where.status
-        ) || null;
-      }
-      return null;
-    }),
-    findUnique: vi.fn(({ where }: any) => state.quotations.get(where.id) || null),
-    findMany: vi.fn(({ where }: any) => {
-      let arr = Array.from(state.quotations.values());
-      if (where?.status) arr = arr.filter(q => q.status === where.status);
-      if (where?.customerId) arr = arr.filter(q => q.customerId === where.customerId);
-      if (where?.OR) arr = arr.filter(q =>
-        where.OR.some((c: any) =>
-          (c.quotationNumber?.contains && q.quotationNumber?.includes(c.quotationNumber.contains)) ||
-          (c.customerName?.contains && q.customerName?.includes(c.customerName.contains))
-        )
-      );
-      return arr;
-    }),
-    create: vi.fn(({ data }: any) => {
-      const id = `qt-${state.quotations.size + 1}`;
-      const q = {
-        id, ...data,
-        quotationNumber: data.quotationNumber,
-        status: 'DRAFT',
-        createdAt: new Date(),
-        items: (data.items?.create || []).map((item: any, i: number) => ({
-          id: `qi-${i}`, ...item, part: state.parts.get(item.partId) || { id: item.partId, name: 'Part', price: item.unitPrice, quantity: 10 }
-        })),
-        customer: data.customerId ? { id: data.customerId, name: data.customerName || '', email: null } : null,
-        createdBy: { id: data.createdById, name: 'Admin' },
-        convertedToSale: null,
-      };
-      state.quotations.set(id, q);
-      state.lastQuotationNumber = data.quotationNumber;
-      return q;
-    }),
-    update: vi.fn(({ where, data }: any) => {
-      const q = state.quotations.get(where.id);
-      if (q) { Object.assign(q, data); state.quotations.set(where.id, q); }
-      return q;
-    }),
-    delete: vi.fn(({ where }: any) => state.quotations.delete(where.id)),
-    count: vi.fn(({ where }: any) => {
-      let arr = Array.from(state.quotations.values());
-      if (where?.status?.in) arr = arr.filter(q => where.status.in.includes(q.status));
-      if (where?.createdAt?.gte) arr = arr.filter(q => q.createdAt >= where.createdAt.gte);
-      return arr.length;
-    }),
-    updateMany: vi.fn(({ where, data }: any) => {
-      let count = 0;
-      state.quotations.forEach((q, id) => {
-        if (where?.status?.in?.includes(q.status) && where?.validUntil?.lt && new Date(q.validUntil) < where.validUntil.lt) {
+const makeDb = () => {
+  const db: any = {
+    pOSQuotation: {
+      findFirst: vi.fn(({ where }: any) => {
+        if (where?.quotationNumber?.startsWith) {
+          if (!state.lastQuotationNumber) return null;
+          return { quotationNumber: state.lastQuotationNumber };
+        }
+        if (where?.status) {
+          return Array.from(state.quotations.values()).find(q =>
+            q.status === where.status
+          ) || null;
+        }
+        return null;
+      }),
+      findUnique: vi.fn(({ where }: any) => state.quotations.get(where.id) || null),
+      findMany: vi.fn(({ where }: any) => {
+        let arr = Array.from(state.quotations.values());
+        if (where?.status) arr = arr.filter(q => q.status === where.status);
+        if (where?.customerId) arr = arr.filter(q => q.customerId === where.customerId);
+        if (where?.OR) arr = arr.filter(q =>
+          where.OR.some((c: any) =>
+            (c.quotationNumber?.contains && q.quotationNumber?.includes(c.quotationNumber.contains)) ||
+            (c.customerName?.contains && q.customerName?.includes(c.customerName.contains))
+          )
+        );
+        return arr;
+      }),
+      create: vi.fn(({ data }: any) => {
+        const id = `qt-${state.quotations.size + 1}`;
+        const q = {
+          id, ...data,
+          quotationNumber: data.quotationNumber,
+          status: 'DRAFT',
+          createdAt: new Date(),
+          items: (data.items?.create || []).map((item: any, i: number) => ({
+            id: `qi-${i}`, ...item, part: state.parts.get(item.partId) || { id: item.partId, name: 'Part', price: item.unitPrice, quantity: 10 }
+          })),
+          customer: data.customerId ? { id: data.customerId, name: data.customerName || '', email: null } : null,
+          createdBy: { id: data.createdById, name: 'Admin' },
+          convertedToSale: null,
+        };
+        state.quotations.set(id, q);
+        state.lastQuotationNumber = data.quotationNumber;
+        return q;
+      }),
+      update: vi.fn(({ where, data }: any) => {
+        const q = state.quotations.get(where.id);
+        if (q) { Object.assign(q, data); state.quotations.set(where.id, q); }
+        return q;
+      }),
+      delete: vi.fn(({ where }: any) => state.quotations.delete(where.id)),
+      count: vi.fn(({ where }: any) => {
+        let arr = Array.from(state.quotations.values());
+        if (where?.status?.in) arr = arr.filter(q => where.status.in.includes(q.status));
+        if (where?.createdAt?.gte) arr = arr.filter(q => q.createdAt >= where.createdAt.gte);
+        return arr.length;
+      }),
+      updateMany: vi.fn(({ where, data }: any) => {
+        let count = 0;
+        state.quotations.forEach((q, id) => {
+          if (where?.id && q.id !== where.id) return;
+          if (typeof where?.status === 'string' && q.status !== where.status) return;
+          if (where?.status?.in && !where.status.in.includes(q.status)) return;
+          if (where?.validUntil?.lt && !(new Date(q.validUntil) < where.validUntil.lt)) return;
           Object.assign(q, data);
           state.quotations.set(id, q);
           count++;
+        });
+        return { count };
+      }),
+    },
+    pOSSale: {
+      findFirst: vi.fn(({ where }: any) => {
+        if (where?.saleNumber?.startsWith) {
+          if (!state.lastSaleNumber) return null;
+          return { saleNumber: state.lastSaleNumber };
         }
-      });
-      return { count };
-    }),
-  },
-  pOSSale: {
-    findFirst: vi.fn(({ where }: any) => {
-      if (where?.saleNumber?.startsWith) {
-        if (!state.lastSaleNumber) return null;
-        return { saleNumber: state.lastSaleNumber };
-      }
-      return null;
-    }),
-    create: vi.fn(({ data }: any) => {
-      const id = `sale-${state.sales.size + 1}`;
-      const sale = { id, ...data, createdAt: new Date() };
-      state.sales.set(id, sale);
-      state.lastSaleNumber = data.saleNumber;
-      return sale;
-    }),
-  },
-  part: {
-    findMany: vi.fn(({ where }: any) => {
-      if (where?.id?.in) return where.id.in.map((id: string) => state.parts.get(id)).filter(Boolean);
-      return Array.from(state.parts.values());
-    }),
-    update: vi.fn(({ where, data }: any) => {
-      const p = state.parts.get(where.id);
-      if (p) { Object.assign(p, data); state.parts.set(where.id, p); }
-      return p;
-    }),
-  },
-});
+        return null;
+      }),
+      create: vi.fn(({ data }: any) => {
+        const id = `sale-${state.sales.size + 1}`;
+        const sale = { id, ...data, saleNumber: data.saleNumber || `POS-2025-${String(state.sales.size + 1).padStart(5, '0')}`, createdAt: new Date() };
+        state.sales.set(id, sale);
+        state.lastSaleNumber = sale.saleNumber;
+        return sale;
+      }),
+    },
+    cashRegister: {
+      findFirst: vi.fn(({ where }: any) => {
+        if (
+          state.openCashRegister &&
+          state.openCashRegister.isOpen &&
+          (!where?.tenantId || state.openCashRegister.tenantId === where.tenantId)
+        ) {
+          return state.openCashRegister;
+        }
+        return null;
+      }),
+    },
+    cashTransaction: {
+      create: vi.fn(({ data }: any) => {
+        const tx = { id: `ct-${state.cashTransactions.length + 1}`, ...data };
+        state.cashTransactions.push(tx);
+        return tx;
+      }),
+    },
+    part: {
+      findMany: vi.fn(({ where }: any) => {
+        if (where?.id?.in) return where.id.in.map((id: string) => state.parts.get(id)).filter(Boolean);
+        return Array.from(state.parts.values());
+      }),
+      update: vi.fn(({ where, data }: any) => {
+        const p = state.parts.get(where.id);
+        if (p) { Object.assign(p, data); state.parts.set(where.id, p); }
+        return p;
+      }),
+    },
+  };
+  db.$transaction = vi.fn(async (fn: any) => fn(db));
+  return db;
+};
 
 describe('Quotation Integration — Full Workflows', () => {
   beforeEach(() => {
@@ -139,6 +166,8 @@ describe('Quotation Integration — Full Workflows', () => {
       quotations: new Map(),
       sales: new Map(),
       parts: new Map([['part-1', { id: 'part-1', name: 'Motherboard', price: 350, quantity: 5 }]]),
+      cashTransactions: [],
+      openCashRegister: { id: 'reg-1', tenantId: 'tnt-1', isOpen: true },
       lastQuotationNumber: null,
       lastSaleNumber: null,
     };
@@ -172,6 +201,9 @@ describe('Quotation Integration — Full Workflows', () => {
     expect(sale.success).toBe(true);
     expect(state.quotations.get(qId)?.status).toBe('CONVERTED');
     expect(state.sales.size).toBe(1);
+    expect(state.cashTransactions).toHaveLength(1);
+    expect(state.cashTransactions[0]?.type).toBe('INCOME');
+    expect(state.cashTransactions[0]?.amount).toBe(670.32);
   });
 
   it('COT-02: reject conversion if not ACCEPTED', async () => {
@@ -300,5 +332,25 @@ describe('Quotation Integration — Full Workflows', () => {
     expect(detail.customerName).toBe('Detail Test');
     expect(detail.items).toHaveLength(1);
     expect(detail.items[0]!.quantity).toBe(3);
+  });
+
+  it('COT-12: reject CASH conversion when no cash register is open', async () => {
+    const created = await createQuotation({
+      customerName: 'Cash Closed',
+      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      validDays: 15,
+      globalDiscount: 0,
+    });
+    await updateQuotationStatus(created.data.id, 'SENT' as any);
+    await updateQuotationStatus(created.data.id, 'ACCEPTED' as any);
+    state.openCashRegister = null;
+
+    await expect(convertQuotationToSale({
+      quotationId: created.data.id,
+      payments: [{ method: 'CASH' as any, amount: 112 }],
+    })).rejects.toThrow('No hay una caja abierta');
+
+    expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
+    expect(state.sales.size).toBe(0);
   });
 });

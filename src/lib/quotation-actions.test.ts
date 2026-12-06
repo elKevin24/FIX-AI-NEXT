@@ -21,7 +21,7 @@ const mockSession = {
   user: { id: 'usr-1', tenantId: 'tnt-1', role: 'ADMIN', name: 'Admin' },
 };
 
-const mockDb = {
+const mockDb: any = {
   pOSQuotation: {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
@@ -33,9 +33,13 @@ const mockDb = {
     updateMany: vi.fn(),
   },
   pOSSale: { findFirst: vi.fn(), create: vi.fn() },
+  cashRegister: { findFirst: vi.fn() },
+  cashTransaction: { create: vi.fn() },
   part: { findMany: vi.fn(), update: vi.fn() },
   tenantSettings: { findUnique: vi.fn().mockResolvedValue({ taxRate: 13 }) },
+  $transaction: vi.fn(),
 };
+mockDb.$transaction.mockImplementation(async (fn: any) => fn(mockDb));
 
 const mockQuotation = {
   id: 'qt-1',
@@ -68,6 +72,7 @@ describe('quotation-actions', () => {
     vi.clearAllMocks();
     vi.mocked(auth).mockResolvedValue(mockSession as any);
     vi.mocked(getTenantPrisma).mockReturnValue(mockDb as any);
+    mockDb.$transaction.mockImplementation(async (fn: any) => fn(mockDb));
   });
 
   describe('createQuotation', () => {
@@ -201,6 +206,8 @@ describe('quotation-actions', () => {
         status: 'ACCEPTED',
         items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
       });
+      mockDb.cashRegister.findFirst.mockResolvedValue({ id: 'reg-1', tenantId: 'tnt-1', isOpen: true });
+      mockDb.pOSQuotation.updateMany.mockResolvedValue({ count: 1 });
       mockDb.pOSSale.findFirst.mockResolvedValue(null);
       mockDb.pOSSale.create.mockResolvedValue({ id: 'sale-1', saleNumber: 'POS-2025-00001' });
 
@@ -209,6 +216,58 @@ describe('quotation-actions', () => {
         payments: [{ method: 'CASH' as any, amount: 100.8 }],
       });
       expect(result.success).toBe(true);
+      expect(mockDb.cashRegister.findFirst).toHaveBeenCalledWith({
+        where: { tenantId: 'tnt-1', isOpen: true },
+      });
+      expect(mockDb.cashTransaction.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws when cash payment is used without an open cash register', async () => {
+      mockDb.pOSQuotation.findUnique.mockResolvedValue({
+        ...mockQuotation,
+        status: 'ACCEPTED',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
+      });
+      mockDb.cashRegister.findFirst.mockResolvedValue(null);
+
+      await expect(convertQuotationToSale({
+        quotationId: 'qt-1',
+        payments: [{ method: 'CASH' as any, amount: 100.8 }],
+      })).rejects.toThrow('No hay una caja abierta');
+    });
+
+    it('converts ACCEPTED quotation with CARD payment without an open cash register', async () => {
+      mockDb.pOSQuotation.findUnique.mockResolvedValue({
+        ...mockQuotation,
+        status: 'ACCEPTED',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
+      });
+      mockDb.cashRegister.findFirst.mockResolvedValue(null);
+      mockDb.pOSQuotation.updateMany.mockResolvedValue({ count: 1 });
+      mockDb.pOSSale.create.mockResolvedValue({ id: 'sale-2', saleNumber: 'POS-2025-00002' });
+
+      const result = await convertQuotationToSale({
+        quotationId: 'qt-1',
+        payments: [{ method: 'CARD' as any, amount: 100.8 }],
+      });
+      expect(result.success).toBe(true);
+      expect(mockDb.cashRegister.findFirst).not.toHaveBeenCalled();
+      expect(mockDb.cashTransaction.create).not.toHaveBeenCalled();
+    });
+
+    it('throws when quotation was already claimed concurrently', async () => {
+      mockDb.pOSQuotation.findUnique.mockResolvedValue({
+        ...mockQuotation,
+        status: 'ACCEPTED',
+        items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0, part: { name: 'Part A', quantity: 10, price: 100 } }],
+      });
+      mockDb.cashRegister.findFirst.mockResolvedValue({ id: 'reg-1', tenantId: 'tnt-1', isOpen: true });
+      mockDb.pOSQuotation.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(convertQuotationToSale({
+        quotationId: 'qt-1',
+        payments: [{ method: 'CASH' as any, amount: 100.8 }],
+      })).rejects.toThrow('ya fue convertida o cambió de estado');
     });
 
     it('throws when quotation is not ACCEPTED', async () => {

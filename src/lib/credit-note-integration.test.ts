@@ -28,8 +28,24 @@ let state: {
 };
 
 function makeDb() {
-  return {
+  const db: any = {
     pOSSale: {
+      findFirst: vi.fn(({ where, include }: any) => {
+        const sale = state.sales.get(where.id);
+        if (!sale) return null;
+        let creditNotes = Array.from(state.creditNotes.values()).filter(
+          (cn) => cn.posSaleId === sale.id
+        );
+        if (include?.creditNotes?.where?.status?.not) {
+          creditNotes = creditNotes.filter(
+            (cn) => cn.status !== include.creditNotes.where.status.not
+          );
+        }
+        return {
+          ...sale,
+          creditNotes,
+        };
+      }),
       findUnique: vi.fn(({ where }: any) => {
         const sale = state.sales.get(where.id);
         if (!sale) return null;
@@ -67,6 +83,13 @@ function makeDb() {
           state.sales.set(where.id, s);
         }
         return s;
+      }),
+      updateMany: vi.fn(({ where, data }: any) => {
+        const s = state.sales.get(where.id);
+        if (!s) return { count: 0 };
+        Object.assign(s, data);
+        state.sales.set(where.id, s);
+        return { count: 1 };
       }),
     },
     creditNote: {
@@ -144,8 +167,25 @@ function makeDb() {
         }
         return p;
       }),
+      updateMany: vi.fn(({ where, data }: any) => {
+        const p = state.parts.get(where.id);
+        if (!p) return { count: 0 };
+        if (where?.tenantId && p.tenantId && p.tenantId !== where.tenantId) {
+          return { count: 0 };
+        }
+        const newQty = data.quantity?.increment
+          ? p.quantity + data.quantity.increment
+          : data.quantity?.decrement
+            ? p.quantity - data.quantity.decrement
+            : p.quantity;
+        Object.assign(p, { quantity: newQty });
+        state.parts.set(where.id, p);
+        return { count: 1 };
+      }),
     },
   };
+  db.$transaction = vi.fn(async (fn: any, _options?: any) => fn(db));
+  return db;
 }
 
 function seedSale(overrides = {}) {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { prisma } from '@/lib/prisma';
@@ -13,6 +13,7 @@ vi.mock('@/lib/ticket-notifications', () => ({
   notifyTechnicianAssigned: vi.fn(),
   notifyTicketCreated: vi.fn(),
   notifyLowStock: vi.fn(),
+  notifyPartsApprovalRequired: vi.fn(),
 }));
 vi.mock('@/lib/notifications', () => ({
   createNotification: vi.fn(),
@@ -346,6 +347,11 @@ describe('Ticket Integration — Full Workshops', () => {
     }
     return actions;
   }
+
+  // Preload the heavy actions module graph outside per-test timeouts (avoids flaky first test under load).
+  beforeAll(async () => {
+    await loadActions();
+  }, 30_000);
 
   async function getLastTicketId(): Promise<string> {
     const keys = Array.from(state.tickets.keys());

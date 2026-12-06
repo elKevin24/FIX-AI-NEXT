@@ -1,0 +1,18 @@
+# FIX Workshop
+
+> Sistema de gestión multi-tenant para talleres electromecánicos: órdenes de servicio (tickets), inventario de repuestos, facturación, clientes y reportes.
+
+## Información general
+
+- Sitio: https://fix-ai-next.vercel.app
+- Idioma: Español
+- Tipo: Aplicación web (SaaS multi-taller)
+
+## Rastreo
+
+- Los agentes de IA pueden rastrear las páginas públicas.
+- Páginas públicas principales:
+  - `/` — Presentación del producto
+  - `/tickets/status` — Consulta pública del estado de una orden de servicio
+- No rastrear ni indexar: `/dashboard/*`, `/api/*`, `/login`, `/design-system` (áreas privadas o internas).
+- Detalles técnicos en `/robots.txt` y `/sitemap.xml`.

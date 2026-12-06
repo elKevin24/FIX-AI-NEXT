@@ -1,7 +1,8 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { QuotationStatus, PaymentMethod } from '@prisma/client';
+import { QuotationStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { requireOpenCashRegister } from '@/use-cases/pos/POSUseCases';
 import {
     QuotationItemSchema,
     CreateQuotationSchema,
@@ -284,66 +285,83 @@ export class ConvertQuotationToSaleUseCase {
             throw new Error(`El total de pagos (Q${totalPayments.toFixed(2)}) no coincide con el total de la cotización (Q${quotationTotal.toFixed(2)})`);
         }
 
-        // Generate sale number
-        const year = new Date().getFullYear();
-        const prefix = `POS-${year}-`;
-        const lastSale = await db.pOSSale.findFirst({
-            where: { saleNumber: { startsWith: prefix } },
-            orderBy: { saleNumber: 'desc' },
-            select: { saleNumber: true }
-        });
+        // Cash payments must land in an open cash register (same rule as regular POS sales).
+        // The client-supplied cashRegisterId is intentionally NOT trusted.
+        const hasCashPayment = validated.payments.some((p: { method: PaymentMethod }) => p.method === PaymentMethod.CASH);
+        const openCashRegister = await requireOpenCashRegister(db, tenantId, hasCashPayment);
 
-        let nextNumber = 1;
-        if (lastSale?.saleNumber) {
-            const lastNum = parseInt(lastSale.saleNumber.replace(prefix, ''), 10);
-            if (!isNaN(lastNum)) nextNumber = lastNum + 1;
-        }
-        const saleNumber = `${prefix}${nextNumber.toString().padStart(5, '0')}`;
+        return await db.$transaction(
+            async (tx: Prisma.TransactionClient) => {
+                // Atomic claim: only one concurrent request can move ACCEPTED -> CONVERTED.
+                const claimed = await tx.pOSQuotation.updateMany({
+                    where: { id: quotation.id, status: 'ACCEPTED' },
+                    data: { status: 'CONVERTED' },
+                });
+                if (claimed.count !== 1) {
+                    throw new Error('La cotización ya fue convertida o cambió de estado');
+                }
 
-        // Create sale
-        const sale = await db.pOSSale.create({
-            data: {
-                saleNumber,
-                customerId: quotation.customerId,
-                customerName: quotation.customerName,
-                customerPhone: quotation.customerPhone,
-                customerEmail: quotation.customerEmail,
-                subtotal: quotation.subtotal,
-                discountAmount: quotation.discountAmount,
-                taxRate: quotation.taxRate,
-                taxAmount: quotation.taxAmount,
-                total: quotation.total,
-                notes: `Convertido de cotización ${quotation.quotationNumber}`,
-                status: 'COMPLETED',
-                createdById: userId,
-                tenantId,
-                cashRegisterId: validated.cashRegisterId || null,
-                quotationId: quotation.id,
-                items: {
-                    create: quotation.items.map((item: typeof quotation.items[number]) => ({
-                        partId: item.partId,
-                        quantity: item.quantity,
-                        unitPrice: item.unitPrice,
-                        discount: item.discount,
-                    })),
-                },
-                payments: {
-                    create: validated.payments.map((p: { method: PaymentMethod; amount: number; reference?: string }) => ({
-                        method: p.method,
-                        amount: p.amount,
-                        reference: p.reference || null,
-                    })),
-                },
+                // Stock is decremented (and guarded) by DB triggers on pos_sale_items.
+                const sale = await tx.pOSSale.create({
+                    data: {
+                        saleNumber: '', // Assigned by DB trigger trg_assign_sale_number (same series as POS)
+                        customerId: quotation.customerId,
+                        customerName: quotation.customerName,
+                        customerPhone: quotation.customerPhone,
+                        customerEmail: quotation.customerEmail,
+                        subtotal: quotation.subtotal,
+                        discountAmount: quotation.discountAmount,
+                        taxRate: quotation.taxRate,
+                        taxAmount: quotation.taxAmount,
+                        total: quotation.total,
+                        amountPaid: totalPayments,
+                        changeGiven: 0,
+                        notes: `Convertido de cotización ${quotation.quotationNumber}`,
+                        status: 'COMPLETED',
+                        createdById: userId,
+                        tenantId,
+                        cashRegisterId: openCashRegister?.id ?? null,
+                        quotationId: quotation.id,
+                        items: {
+                            create: quotation.items.map((item: typeof quotation.items[number]) => ({
+                                partId: item.partId,
+                                quantity: item.quantity,
+                                unitPrice: item.unitPrice,
+                                discount: item.discount,
+                            })),
+                        },
+                        payments: {
+                            create: validated.payments.map((p: { method: PaymentMethod; amount: number; reference?: string }) => ({
+                                method: p.method,
+                                amount: p.amount,
+                                reference: p.reference || null,
+                            })),
+                        },
+                    },
+                });
+
+                // Register cash income so cash cuts (X/Z) reconcile with sales.
+                if (openCashRegister) {
+                    for (const p of validated.payments) {
+                        if (p.method !== PaymentMethod.CASH) continue;
+                        await tx.cashTransaction.create({
+                            data: {
+                                type: 'INCOME',
+                                amount: p.amount,
+                                description: `Venta POS ${sale.saleNumber} (cotización ${quotation.quotationNumber})`,
+                                reference: sale.id,
+                                cashRegisterId: openCashRegister.id,
+                                tenantId,
+                                createdById: userId,
+                            },
+                        });
+                    }
+                }
+
+                return sale;
             },
-        });
-
-        // Update quotation status
-        await db.pOSQuotation.update({
-            where: { id: quotation.id },
-            data: { status: 'CONVERTED' },
-        });
-
-        return sale;
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
     }
 }
 

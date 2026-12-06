@@ -14,6 +14,15 @@ export function resolveAuthSecret(): string {
         return configuredSecret;
     }
 
+    const isBuildPhase = process.env['NEXT_PHASE'] === "phase-production-build";
+    const isProductionRuntime = process.env['NODE_ENV'] === "production" && !isBuildPhase;
+
+    if (isProductionRuntime) {
+        throw new Error(
+            "[NextAuth] AUTH_SECRET or NEXTAUTH_SECRET is required in production runtime."
+        );
+    }
+
     if (!globalForAuth.__nextAuthFallbackSecret) {
         globalForAuth.__nextAuthFallbackSecret = randomBytes(32).toString("hex");
         if (process.env['NODE_ENV'] !== "test") {

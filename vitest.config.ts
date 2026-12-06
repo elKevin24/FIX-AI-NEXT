@@ -10,10 +10,10 @@ export default defineConfig({
     setupFiles: [],
     exclude: ['tests/e2e/**', 'node_modules/**'],
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      'server-only': path.resolve(__dirname, 'src/test-utils/server-only-stub.ts'),
-      'client-only': path.resolve(__dirname, 'src/test-utils/server-only-stub.ts'),
-      '@prisma/client/runtime/library': path.resolve(__dirname, 'node_modules/@prisma/client/runtime/client'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      'server-only': path.resolve(import.meta.dirname, 'src/test-utils/server-only-stub.ts'),
+      'client-only': path.resolve(import.meta.dirname, 'src/test-utils/server-only-stub.ts'),
+      '@prisma/client/runtime/library': path.resolve(import.meta.dirname, 'node_modules/@prisma/client/runtime/client'),
     },
     server: {
       deps: {
@@ -21,7 +21,10 @@ export default defineConfig({
       },
     },
     env: {
-      DATABASE_URL: 'postgresql://dummy:dummy@localhost:5432/dummy?sslmode=require',
+      DATABASE_URL:
+        process.env['RUN_DB_INTEGRATION_TESTS'] === 'true' && process.env['DATABASE_URL']
+          ? process.env['DATABASE_URL']
+          : 'postgresql://dummy:dummy@localhost:5432/dummy',
     },
     coverage: {
       provider: 'v8',

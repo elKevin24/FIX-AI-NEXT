@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render as renderEmailHtml } from '@react-email/render';
 import React from 'react';
+
+// Render emails as full HTML documents (as sent), instead of mounting <html> inside a <div>.
+async function render(element: React.ReactElement) {
+  const html = await renderEmailHtml(element);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return { container: doc.body };
+}
 import TicketCreatedEmail from './TicketCreated';
 import TicketStatusChangedEmail from './TicketStatusChanged';
 import PartsApprovalRequiredEmail from './PartsApprovalRequired';
@@ -11,8 +18,8 @@ import ResetPasswordEmail from './ResetPasswordEmail';
 
 describe('Transactional Email Templates', () => {
   describe('TicketCreatedEmail', () => {
-    it('renders with default and custom props', () => {
-      const { container } = render(
+    it('renders with default and custom props', async () => {
+      const { container } = await render(
         <TicketCreatedEmail
           customerName="Alice"
           ticketNumber="TICK-1001"
@@ -28,15 +35,15 @@ describe('Transactional Email Templates', () => {
       expect(container.textContent).toContain('Phone - iPhone 13');
     });
 
-    it('renders with default props', () => {
-      const { container } = render(<TicketCreatedEmail customerName="Bob" ticketTitle="Test" ticketLink="#" />);
+    it('renders with default props', async () => {
+      const { container } = await render(<TicketCreatedEmail customerName="Bob" ticketTitle="Test" ticketLink="#" />);
       expect(container.textContent).toContain('Bob');
     });
   });
 
   describe('TicketStatusChangedEmail', () => {
-    it('renders status transition details and notes', () => {
-      const { container } = render(
+    it('renders status transition details and notes', async () => {
+      const { container } = await render(
         <TicketStatusChangedEmail
           customerName="Charlie"
           ticketNumber="TICK-2002"
@@ -54,8 +61,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('PartsApprovalRequiredEmail', () => {
-    it('renders parts list, costs, and approval link', () => {
-      const { container } = render(
+    it('renders parts list, costs, and approval link', async () => {
+      const { container } = await render(
         <PartsApprovalRequiredEmail
           customerName="David"
           ticketNumber="TICK-3003"
@@ -76,8 +83,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('TechnicianAssignedEmail', () => {
-    it('renders technician assignment notification', () => {
-      const { container } = render(
+    it('renders technician assignment notification', async () => {
+      const { container } = await render(
         <TechnicianAssignedEmail
           technicianName="Carlos Tech"
           ticketNumber="TICK-4004"
@@ -92,8 +99,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('SLABreachEmail', () => {
-    it('renders SLA breach warning', () => {
-      const { container } = render(
+    it('renders SLA breach warning', async () => {
+      const { container } = await render(
         <SLABreachEmail
           ticketNumber="TICK-5005"
           title="Critical Server Unit"
@@ -108,8 +115,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('LowStockEmail', () => {
-    it('renders low stock alert with parts table', () => {
-      const { container } = render(
+    it('renders low stock alert with parts table', async () => {
+      const { container } = await render(
         <LowStockEmail
           partName="USB-C Charging Port"
           currentQuantity={2}
@@ -123,8 +130,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('ResetPasswordEmail', () => {
-    it('renders password reset instructions and button', () => {
-      const { container } = render(
+    it('renders password reset instructions and button', async () => {
+      const { container } = await render(
         <ResetPasswordEmail
           userEmail="frank@example.com"
           resetLink="https://example.com/reset?token=xyz"

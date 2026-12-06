@@ -1,6 +1,6 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { CreditNoteStatus } from '@prisma/client';
+import { CreditNoteStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { reserveInventoryForTenant, restoreInventoryForTenant } from '@/lib/inventory-atomic';
 import {
@@ -106,128 +106,135 @@ export class CreateCreditNoteUseCase {
         userId: string,
         db: TenantDb
     ) {
-        // Get the original sale
-        const sale = await db.pOSSale.findUnique({
-            where: { id: validated.posSaleId },
-            include: {
-                items: true,
-                creditNotes: {
-                    where: { status: { not: 'CANCELLED' } },
-                    include: { items: true },
-                },
+        // Everything runs in ONE serializable transaction: validation of returnable quantities,
+        // credit note creation, stock restoration and sale status. This prevents partial writes
+        // and concurrent over-returns of the same sale.
+        // NOTE: use findFirst (not findUnique) inside tx — the tenant extension's findUnique
+        // override queries the global client and would escape the transaction.
+        return await db.$transaction(
+            async (tx: Prisma.TransactionClient) => {
+                const sale = await tx.pOSSale.findFirst({
+                    where: { id: validated.posSaleId },
+                    include: {
+                        items: true,
+                        creditNotes: {
+                            where: { status: { not: 'CANCELLED' } },
+                            include: { items: true },
+                        },
+                    },
+                });
+
+                if (!sale) {
+                    throw new Error('Venta original no encontrada');
+                }
+
+                if (sale.status === 'VOIDED') {
+                    throw new Error('No se puede crear una nota de crédito para una venta anulada');
+                }
+
+                // Calculate already returned quantities
+                const returnedQuantities: Record<string, number> = {};
+                for (const creditNote of sale.creditNotes) {
+                    for (const item of creditNote.items) {
+                        returnedQuantities[item.partId] = (returnedQuantities[item.partId] || 0) + item.quantity;
+                    }
+                }
+
+                // Validate items
+                for (const item of validated.items) {
+                    const saleItem = sale.items.find((si: typeof sale.items[number]) => si.partId === item.partId);
+                    if (!saleItem) {
+                        throw new Error(`El producto ${item.partId} no está en la venta original`);
+                    }
+
+                    const alreadyReturned = returnedQuantities[item.partId] || 0;
+                    const availableForReturn = saleItem.quantity - alreadyReturned;
+
+                    if (item.quantity > availableForReturn) {
+                        throw new Error(`Cantidad a devolver excede lo disponible. Disponible: ${availableForReturn}`);
+                    }
+                }
+
+                // Calculate totals (using original sale's tax rate)
+                const taxRate = Number(sale.taxRate);
+                let subtotal = 0;
+
+                const itemsWithCalcs = validated.items.map((item: z.infer<typeof CreditNoteItemSchema>) => {
+                    const itemSubtotal = item.unitPrice * item.quantity;
+                    subtotal += itemSubtotal;
+
+                    return {
+                        partId: item.partId,
+                        quantity: item.quantity,
+                        unitPrice: item.unitPrice,
+                        reason: item.reason || null,
+                    };
+                });
+
+                const taxAmount = subtotal * (taxRate / 100);
+                const total = subtotal + taxAmount;
+
+                const creditNoteNumber = await generateCreditNoteNumber(tx as unknown as TenantDb);
+
+                const creditNote = await tx.creditNote.create({
+                    data: {
+                        creditNoteNumber,
+                        posSaleId: validated.posSaleId,
+                        reason: validated.reason,
+                        subtotal,
+                        taxRate,
+                        taxAmount,
+                        total,
+                        notes: validated.notes || null,
+                        status: 'PENDING',
+                        refundMethod: validated.refundMethod || null,
+                        createdById: userId,
+                        tenantId,
+                        items: {
+                            create: itemsWithCalcs,
+                        },
+                    },
+                    include: {
+                        items: { include: { part: true } },
+                        posSale: { select: { id: true, saleNumber: true } },
+                    },
+                });
+
+                // Restore stock for returned items atomically
+                for (const item of itemsWithCalcs) {
+                    await restoreInventoryForTenant(tx, tenantId, item.partId, item.quantity);
+                }
+
+                // Update sale status based on total returns
+                const allCreditNotes = await tx.creditNote.findMany({
+                    where: {
+                        posSaleId: validated.posSaleId,
+                        status: { not: 'CANCELLED' },
+                    },
+                    select: { total: true },
+                });
+
+                const totalReturned = allCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0);
+                const saleTotal = Number(sale.total);
+
+                let newSaleStatus = sale.status;
+                if (Math.abs(totalReturned - saleTotal) < 0.01) {
+                    newSaleStatus = 'FULLY_REFUNDED';
+                } else if (totalReturned > 0) {
+                    newSaleStatus = 'PARTIALLY_REFUNDED';
+                }
+
+                if (newSaleStatus !== sale.status) {
+                    await tx.pOSSale.updateMany({
+                        where: { id: validated.posSaleId },
+                        data: { status: newSaleStatus },
+                    });
+                }
+
+                return creditNote;
             },
-        });
-
-        if (!sale) {
-            throw new Error('Venta original no encontrada');
-        }
-
-        if (sale.status === 'VOIDED') {
-            throw new Error('No se puede crear una nota de crédito para una venta anulada');
-        }
-
-        // Calculate already returned quantities
-        const returnedQuantities: Record<string, number> = {};
-        for (const creditNote of sale.creditNotes) {
-            for (const item of creditNote.items) {
-                returnedQuantities[item.partId] = (returnedQuantities[item.partId] || 0) + item.quantity;
-            }
-        }
-
-        // Validate items
-        for (const item of validated.items) {
-            const saleItem = sale.items.find((si: typeof sale.items[number]) => si.partId === item.partId);
-            if (!saleItem) {
-                throw new Error(`El producto ${item.partId} no está en la venta original`);
-            }
-
-            const alreadyReturned = returnedQuantities[item.partId] || 0;
-            const availableForReturn = saleItem.quantity - alreadyReturned;
-
-            if (item.quantity > availableForReturn) {
-                throw new Error(`Cantidad a devolver excede lo disponible. Disponible: ${availableForReturn}`);
-            }
-        }
-
-        // Calculate totals (using original sale's tax rate)
-        const taxRate = Number(sale.taxRate);
-        let subtotal = 0;
-
-        const itemsWithCalcs = validated.items.map((item: z.infer<typeof CreditNoteItemSchema>) => {
-            const itemSubtotal = item.unitPrice * item.quantity;
-            subtotal += itemSubtotal;
-
-            return {
-                partId: item.partId,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                reason: item.reason || null,
-            };
-        });
-
-        const taxAmount = subtotal * (taxRate / 100);
-        const total = subtotal + taxAmount;
-
-        // Generate credit note number
-        const creditNoteNumber = await generateCreditNoteNumber(db);
-
-        // Create credit note
-        const creditNote = await db.creditNote.create({
-            data: {
-                creditNoteNumber,
-                posSaleId: validated.posSaleId,
-                reason: validated.reason,
-                subtotal,
-                taxRate,
-                taxAmount,
-                total,
-                notes: validated.notes || null,
-                status: 'PENDING',
-                refundMethod: validated.refundMethod || null,
-                createdById: userId,
-                tenantId,
-                items: {
-                    create: itemsWithCalcs,
-                },
-            },
-            include: {
-                items: { include: { part: true } },
-                posSale: { select: { id: true, saleNumber: true } },
-            },
-        });
-
-        // Restore stock for returned items atomically
-        for (const item of itemsWithCalcs) {
-            await restoreInventoryForTenant(db, tenantId, item.partId, item.quantity);
-        }
-
-        // Update sale status based on total returns
-        const allCreditNotes = await db.creditNote.findMany({
-            where: {
-                posSaleId: validated.posSaleId,
-                status: { not: 'CANCELLED' },
-            },
-            select: { total: true },
-        });
-
-        const totalReturned = allCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0);
-        const saleTotal = Number(sale.total);
-
-        let newSaleStatus = sale.status;
-        if (Math.abs(totalReturned - saleTotal) < 0.01) {
-            newSaleStatus = 'FULLY_REFUNDED';
-        } else if (totalReturned > 0) {
-            newSaleStatus = 'PARTIALLY_REFUNDED';
-        }
-
-        if (newSaleStatus !== sale.status) {
-            await db.pOSSale.update({
-                where: { id: validated.posSaleId },
-                data: { status: newSaleStatus },
-            });
-        }
-
-        return creditNote;
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
     }
 }
 
