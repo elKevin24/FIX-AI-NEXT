@@ -154,7 +154,17 @@ describe('Proxy Middleware Routing & Auth Protection', () => {
     '/api/auth-custom',
     '/api/cronjobs',
     '/api/ready-check',
-  ])('protects internal API route %s against prefix-collision bypass of isPublicApi', async (path) => {    '/dashboard',
+  ])('protects internal API route %s against prefix-collision bypass of isPublicApi', async (path) => {
+    vi.mocked(auth).mockResolvedValue(null as any);
+    const req = createMockRequest(`http://localhost:3000${path}`);
+    const response = await proxy(req);
+
+    expect(auth).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(401);
+  });
+
+  it.each([
+    '/dashboard',
     '/dashboard/notifications',
     '/dashboard/tickets',
     '/dashboard/tickets/create',
@@ -189,8 +199,9 @@ describe('Proxy Middleware Routing & Auth Protection', () => {
     const req = createMockRequest(`http://localhost:3000${path}`);
     const response = await proxy(req);
 
-    expect(auth).toHaveBeenCalledTimes(1);
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(307);
+    const location = response.headers.get('location');
+    expect(location).toBe(`http://localhost:3000/login?callbackUrl=${encodeURIComponent(path)}`);
   });
 
   it.each([
@@ -215,9 +226,7 @@ describe('Proxy Middleware Routing & Auth Protection', () => {
 
     expect(auth).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard');    expect(response.status).toBe(307);
-    const location = response.headers.get('location');
-    expect(location).toBe(`http://localhost:3000/login?callbackUrl=${encodeURIComponent(path)}`);
+    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard');
   });
 
   it('initializes Upstash Ratelimit with distinct @fix/proxy-auth and @fix/proxy-search prefixes', async () => {

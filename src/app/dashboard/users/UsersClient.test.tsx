@@ -10,6 +10,12 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/dashboard/users',
+}));
+
 vi.mock('@/lib/auth-utils', () => ({
   ROLE_LABELS: { ADMIN: 'Administrador', VIEWER: 'Lectura' },
   ROLE_COLORS: {

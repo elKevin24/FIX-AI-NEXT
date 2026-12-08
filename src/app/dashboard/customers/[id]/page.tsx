@@ -4,7 +4,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
-import styles from './customers.module.css';
+import styles from '../customers.module.css';
 import type { UserRole } from '@prisma/client';
 import { isAdmin } from '@/lib/auth-utils';
 

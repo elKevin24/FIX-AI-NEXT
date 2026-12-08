@@ -18,12 +18,6 @@ const PUBLIC_TICKET_SELECT = {
     checkInNotes: true,
     createdAt: true,
     updatedAt: true,
-    customer: {
-        select: {
-            name: true,
-            phone: true,
-        },
-    },
     tenant: {
         select: {
             id: true,
@@ -101,21 +95,49 @@ export class PrismaTicketRepository implements ITicketRepository {
             });
         }
 
-        // Buscar por número de teléfono del cliente (formato: +502 XXXX-XXXX o similar)
+        // Buscar por número de teléfono del cliente (formato: +502 XXXX-XXXX o similar).
+        // Los teléfonos se almacenan con formato, por lo que se normalizan ambos lados
+        // (solo dígitos) y se comparan en memoria sobre una ventana acotada de tickets.
         const phonePattern = /^[\d\s\-\+\(\)]+$/;
-        if (phonePattern.test(id) && id.replace(/[\s\-\+\(\)]/g, '').length >= 7) {
-            const normalizedPhone = id.replace(/[\s\-\+\(\)]/g, '');
-            return await prisma.ticket.findFirst({
+        const normalizedPhone = id.replace(/\D/g, '');
+        if (phonePattern.test(id) && normalizedPhone.length >= 7) {
+            const candidates = await prisma.ticket.findMany({
                 where: {
                     customer: {
-                        phone: {
-                            contains: normalizedPhone,
+                        phone: { not: null },
+                    },
+                },
+                select: {
+                    ...PUBLIC_TICKET_SELECT,
+                    tenantId: true,
+                    customer: {
+                        select: {
+                            phone: true,
                         },
                     },
                 },
-                select: PUBLIC_TICKET_SELECT,
                 orderBy: { createdAt: 'desc' },
+                take: 100,
             });
+
+            const matches = candidates.filter(
+                (candidate) =>
+                    (candidate.customer?.phone ?? '').replace(/\D/g, '') === normalizedPhone
+            );
+
+            if (matches.length === 0) {
+                return null;
+            }
+
+            // Si el mismo teléfono aparece en más de un tenant, no se expone
+            // información ambigua entre talleres.
+            const tenantIds = new Set(matches.map((match) => match.tenantId));
+            if (tenantIds.size > 1) {
+                return null;
+            }
+
+            const { tenantId: _tenantId, customer: _customer, ...publicTicket } = matches[0]!;
+            return publicTicket;
         }
 
         return null;

@@ -137,7 +137,9 @@ const Ticket80mm = forwardRef<HTMLDivElement, Ticket80mmProps>(
                             safeOrigin = fallbackOrigin;
                         }
                     }
-                    const ticketUrl = `${safeOrigin}/tickets/status/${encodeURIComponent(ticket.id)}`;
+                    // Prefer the opaque public access token so the QR never leaks the internal ticket id.
+                    const publicIdentifier = ticket.publicAccessToken || ticket.id;
+                    const ticketUrl = `${safeOrigin}/tickets/status/${encodeURIComponent(publicIdentifier)}`;
 
                     // Generar QR code como data URL
                     const qrDataUrl = await QRCode.toDataURL(ticketUrl, {

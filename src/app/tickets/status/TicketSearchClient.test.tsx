@@ -88,7 +88,9 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
         fireEvent.click(searchBtn);
 
         await waitFor(() => {
-            expect(screen.getByText('ID o código de ticket no encontrado.')).toBeDefined();
+            expect(
+                screen.getByText('No se encontró ningún ticket con ese código, ID o teléfono.'),
+            ).toBeDefined();
         });
     });
 
@@ -129,7 +131,9 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
         fireEvent.click(searchBtn);
 
         const alert = await screen.findByRole('alert');
-        expect(alert.textContent).toContain('Por favor ingresa un ID o código de ticket.');
+        expect(alert.textContent).toContain(
+            'Por favor ingresa un ID, código de ticket o número telefónico.',
+        );
         expect(input.getAttribute('aria-invalid')).toBe('true');
         expect(actions.searchTicket).not.toHaveBeenCalled();
     });

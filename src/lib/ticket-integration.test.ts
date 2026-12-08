@@ -20,16 +20,16 @@ vi.mock('@/lib/notification-service', () => ({
 }));
 
 const U = {
-  ADMIN: '00000000-0000-0000-0000-000000000001',
-  TECH: '00000000-0000-0000-0000-000000000002',
-  VIEWER: '00000000-0000-0000-0000-000000000003',
+  ADMIN: '00000000-0000-4000-8000-000000000001',
+  TECH: '00000000-0000-4000-8000-000000000002',
+  VIEWER: '00000000-0000-4000-8000-000000000003',
 };
-const TNT = '11111111-1111-1111-1111-111111111111';
-const CUST = '22222222-2222-2222-2222-222222222222';
-const PART1 = '33333333-3333-3333-3333-333333333331';
-const PART2 = '33333333-3333-3333-3333-333333333332';
-const PART3 = '33333333-3333-3333-3333-333333333333';
-const TMPL = '44444444-4444-4444-4444-444444444444';
+const TNT = '11111111-1111-4111-8111-111111111111';
+const CUST = '22222222-2222-4222-8222-222222222222';
+const PART1 = '33333333-3333-4333-8333-333333333331';
+const PART2 = '33333333-3333-4333-8333-333333333332';
+const PART3 = '33333333-3333-4333-8333-333333333333';
+const TMPL = '44444444-4444-4444-8444-444444444444';
 
 const mockSession = {
   user: { id: U.ADMIN, tenantId: TNT, role: 'ADMIN', name: 'Admin', email: 'admin@test.com' },
@@ -523,7 +523,7 @@ describe('Ticket Integration — Full Workshops', () => {
       const ticketId = result.ticketId || Array.from(state.tickets.keys())[0]!;
 
       const ticket = state.tickets.get(ticketId)!;
-      ticket.assignedToId = '00000000-0000-0000-0000-000000000099';
+      ticket.assignedToId = '00000000-0000-4000-8000-000000000099';
       ticket.status = 'IN_PROGRESS';
 
       vi.mocked(auth).mockResolvedValue(techSession as any);
@@ -769,7 +769,7 @@ describe('Ticket Integration — Full Workshops', () => {
 
       const mod = await loadActions();
 
-      for (const assignedToId of ['00000000-0000-0000-0000-000000000099', null]) {
+      for (const assignedToId of ['00000000-0000-4000-8000-000000000099', null]) {
         state.tickets.get(ticketId)!.assignedToId = assignedToId;
         vi.mocked(auth).mockResolvedValue(techSession as any);
 

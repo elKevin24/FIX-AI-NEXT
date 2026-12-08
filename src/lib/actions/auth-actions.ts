@@ -139,6 +139,19 @@ export async function requestPasswordReset(formData: FormData) {
 
 export async function resetPassword(formData: FormData) {
   try {
+    // Rate limiting must run before validation so abusive clients cannot probe
+    // token/format rules without consuming their quota.
+    const ip = await getClientIp();
+    const ipRateLimit = await checkActionRateLimit(ip, 'reset-password-ip', 15, 900);
+    if (!ipRateLimit.success) {
+      return { error: `Demasiados intentos fallidos. Por favor espera ${ipRateLimit.retryAfter || 900} segundos.` };
+    }
+    const emailForKey = formData.get('email')?.toString()?.trim()?.toLowerCase() ?? 'unknown';
+    const rateLimit = await checkActionRateLimit(`${ip}:${emailForKey}`, 'reset-password', 5, 900);
+    if (!rateLimit.success) {
+      return { error: `Demasiados intentos fallidos. Por favor espera ${rateLimit.retryAfter || 900} segundos.` };
+    }
+
     const parsedReset = ResetPasswordSubmitSchema.safeParse({
       token: formData.get('token')?.toString(),
       email: formData.get('email')?.toString()?.trim()?.toLowerCase(),
@@ -148,16 +161,6 @@ export async function resetPassword(formData: FormData) {
       return { error: parsedReset.error.issues[0]?.message || 'Datos inválidos o el enlace está corrupto.' };
     }
     const { token: rawToken, email, password } = parsedReset.data;
-
-    const ip = await getClientIp();
-    const ipRateLimit = await checkActionRateLimit(ip, 'reset-password-ip', 15, 900);
-    if (!ipRateLimit.success) {
-      return { error: `Demasiados intentos fallidos. Por favor espera ${ipRateLimit.retryAfter || 900} segundos.` };
-    }
-    const rateLimit = await checkActionRateLimit(`${ip}:${email}`, 'reset-password', 5, 900);
-    if (!rateLimit.success) {
-      return { error: `Demasiados intentos fallidos. Por favor espera ${rateLimit.retryAfter || 900} segundos.` };
-    }
 
     const passwordValidation = validatePassword(password);
     if (!passwordValidation.valid) {

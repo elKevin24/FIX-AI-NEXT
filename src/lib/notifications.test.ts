@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getAllMyNotifications } from './notifications';
-import { createNotification } from './notification-service';import {
+import {
     getMyNotifications,
     getAllMyNotifications,
     markMyNotificationAsRead,
@@ -9,9 +8,9 @@ import { createNotification } from './notification-service';import {
 } from './notifications';
 import {
     createNotification,
-    getUnreadNotifications,
-    markNotificationAsRead,
-    markAllNotificationsAsRead,
+    getUnreadNotificationsForUser,
+    markNotificationAsReadForUser,
+    markAllNotificationsAsReadForUser,
 } from './notification-service';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
@@ -134,7 +133,7 @@ describe('notifications & notification-service (#93)', () => {
             const items = [{ id: 'n-1', isRead: false }];
             mockDb.notification.findMany.mockResolvedValueOnce(items);
 
-            const res = await getUnreadNotifications('user-2', 'tenant-x');
+            const res = await getUnreadNotificationsForUser('user-2', 'tenant-x');
 
             expect(getTenantPrisma).toHaveBeenCalledWith('tenant-x', 'user-2');
             expect(mockDb.notification.findMany).toHaveBeenCalledWith({
@@ -146,7 +145,7 @@ describe('notifications & notification-service (#93)', () => {
         });
 
         it('markNotificationAsRead updates ownership-scoped notification', async () => {
-            await markNotificationAsRead('notif-1', 'user-2', 'tenant-x');
+            await markNotificationAsReadForUser('notif-1', 'user-2', 'tenant-x');
 
             expect(getTenantPrisma).toHaveBeenCalledWith('tenant-x', 'user-2');
             expect(mockDb.notification.update).toHaveBeenCalledWith({
@@ -156,7 +155,7 @@ describe('notifications & notification-service (#93)', () => {
         });
 
         it('markAllNotificationsAsRead marks all unread notifications for user', async () => {
-            await markAllNotificationsAsRead('user-2', 'tenant-x');
+            await markAllNotificationsAsReadForUser('user-2', 'tenant-x');
 
             expect(getTenantPrisma).toHaveBeenCalledWith('tenant-x', 'user-2');
             expect(mockDb.notification.updateMany).toHaveBeenCalledWith({

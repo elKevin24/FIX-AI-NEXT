@@ -222,11 +222,6 @@ export async function generateCashCutAction(
   physicalCashReported?: number,
 ) {
   const { tenantId, userId, userRole } = await requireTenantSession();
-  await assertNotViewer(userRole, 'generar cortes de caja');
-  z.string().trim().min(1, 'ID de caja requerido').parse(cashRegisterId);
-  if (physicalCashReported !== undefined) {
-    z.number().min(0, 'El efectivo reportado no puede ser negativo').parse(physicalCashReported);
-  }
 
   const validatedFields = GenerateCashCutSchema.safeParse({
     cashRegisterId,

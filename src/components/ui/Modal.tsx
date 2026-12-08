@@ -46,13 +46,7 @@ export function Modal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Use refs for onClose to avoid recreating the effect on every render
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
+  // Keep the latest callback without reinstalling the focus/scroll effect.
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);

@@ -461,7 +461,11 @@ describe('quotation-actions', () => {
           take: 20,
           orderBy: [{ validUntil: 'asc' }, { id: 'desc' }],
         })
-      );  describe('RBAC & Zod validation (#97, #101)', () => {
+      );
+    });
+  });
+
+  describe('RBAC & Zod validation (#97, #101)', () => {
     it('denies VIEWER and TECHNICIAN on all quotation mutations', async () => {
       for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
         vi.mocked(auth).mockResolvedValue({

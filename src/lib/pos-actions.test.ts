@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createPOSSale, voidPOSSale, getPOSSalesPaginated } from './pos-actions';import {
+import {
   createPOSSale,
   voidPOSSale,
+  getPOSSalesPaginated,
   getPartsForPOS,
   getPOSSales,
   getCustomersForPOS,
@@ -261,7 +262,11 @@ describe('POS Actions', () => {
               expect.objectContaining({
                   orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
               })
-          );  describe('RBAC & financial bounds (#97)', () => {
+          );
+      });
+  });
+
+  describe('RBAC & financial bounds (#97)', () => {
       it('denies VIEWER and TECHNICIAN on createPOSSale and voidPOSSale', async () => {
           const validPartId = '123e4567-e89b-12d3-a456-426614174000';
           const validSaleId = '123e4567-e89b-12d3-a456-426614174001';

@@ -1,11 +1,10 @@
-import { QuotationStatus } from '@prisma/client';
-import { getQuotationsPaginated, getQuotationStats, markExpiredQuotations } from '@/lib/quotation-actions';import { redirect } from 'next/navigation';
+import { QuotationStatus, UserRole } from '@prisma/client';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { UserRole } from '@prisma/client';
 import { auth } from '@/auth';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getQuotations, getQuotationStats, markExpiredQuotations } from '@/lib/quotation-actions';
+import { getQuotationsPaginated, getQuotationStats, markExpiredQuotations } from '@/lib/quotation-actions';
 import { getPartsForPOS, getCustomersForPOS } from '@/lib/pos-actions';
 import { getTenantSettings } from '@/lib/tenant-settings-actions';
 import { QuotationsClient } from './QuotationsClient';
@@ -25,7 +24,11 @@ interface QuotationsPageProps {
         order?: string;
         page?: string;
     }>;
-}export default async function QuotationsPage() {
+}
+
+const VALID_QUOTATION_STATUSES = new Set<string>(Object.values(QuotationStatus));
+
+export default async function QuotationsPage({ searchParams }: QuotationsPageProps) {
     const session = await auth();
     if (!session?.user?.tenantId) {
         redirect('/login');
@@ -56,14 +59,8 @@ interface QuotationsPageProps {
 
     // Mark expired quotations on page load only for authorized roles
     if (hasPermission(role, 'canManageQuotations')) {
-        await markExpiredQuotations();
+        await markExpiredQuotations().catch(() => undefined);
     }
-
-const VALID_QUOTATION_STATUSES = new Set<string>(Object.values(QuotationStatus));
-
-export default async function QuotationsPage({ searchParams }: QuotationsPageProps) {
-    // Mark expired quotations on page load (ignore viewer permission error)
-    await markExpiredQuotations().catch(() => undefined);
 
     const params = await searchParams;
     const statusParam = params.status && VALID_QUOTATION_STATUSES.has(params.status)

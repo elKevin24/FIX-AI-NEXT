@@ -30,7 +30,9 @@ export default function TicketSearchClient({
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(initialQuery && !initialTicket ? 'ID o código de ticket no encontrado.' : '');
     const [ticket, setTicket] = useState<any | null>(initialTicket);
-    const [approvalToken, setApprovalToken] = useState(initialQuery);
+    // La aprobación solo se habilita desde el enlace seguro con publicAccessToken
+    // (/tickets/status/[token]). La búsqueda libre es de solo lectura.
+    const [approvalToken] = useState<string | undefined>(undefined);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const performSearch = async (query: string) => {
@@ -49,7 +51,6 @@ export default function TicketSearchClient({
             const result = await searchTicket(cleanQuery);
             if (result) {
                 setTicket(result);
-                setApprovalToken(cleanQuery);
             } else {
                 setError('No se encontró ningún ticket con ese código, ID o teléfono.');
             }

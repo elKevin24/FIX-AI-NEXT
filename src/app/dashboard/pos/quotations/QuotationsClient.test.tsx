@@ -4,6 +4,7 @@ import { QuotationsClient } from './QuotationsClient';
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  replace: vi.fn(),
   refresh: vi.fn(),
   back: vi.fn(),
   addToast: vi.fn(),
@@ -12,9 +13,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: mocks.push,
+    replace: mocks.replace,
     refresh: mocks.refresh,
     back: mocks.back,
   }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/dashboard/pos/quotations',
 }));
 
 vi.mock('@/context/ToastContext', () => ({
@@ -53,6 +57,13 @@ describe('QuotationsClient', () => {
         ]}
         customers={[]}
         taxRate={12}
+        pagination={{
+          currentPage: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+          totalItems: 0,
+        }}
       />,
     );
 

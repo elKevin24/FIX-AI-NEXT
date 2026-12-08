@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { registerPayment, getInvoicesPaginated, getInvoiceSummaryStats } from './invoice-actions';import {
-  generateInvoiceFromTicket,
+import {
   registerPayment,
+  getInvoicesPaginated,
+  getInvoiceSummaryStats,
+  generateInvoiceFromTicket,
   cancelInvoice,
   getInvoices,
   getInvoiceById,
@@ -176,7 +178,11 @@ describe('invoice-actions.ts', () => {
         paid: 500,
         pending: 250,
         count: 6,
-      });  describe('RBAC, Zod & financial bounds (#97)', () => {
+      });
+    });
+  });
+
+  describe('RBAC, Zod & financial bounds (#97)', () => {
     const ticketId = '550e8400-e29b-41d4-a716-446655440001';
     const invoiceId = '550e8400-e29b-41d4-a716-446655440002';
 

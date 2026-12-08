@@ -171,5 +171,4 @@ describe('Modal component', () => {
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(confirmButton);
   });
-  });
 });

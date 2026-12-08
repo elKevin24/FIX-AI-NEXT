@@ -12,13 +12,10 @@ import { AuditAction, AuditModule, type UserRole } from '@prisma/client';
 import { z } from 'zod';
 import { checkActionRateLimit } from '@/lib/rate-limit';
 import { logAction } from '@/lib/audit-service';
+import { GetAuditLogsSchema } from '@/lib/schemas';
 import { GetAuditLogsUseCase, RunLogsMaintenanceUseCase } from '@/use-cases/audit';
 
 const LogPageAccessSchema = z.string().trim().min(1).max(500);
-const AuditPaginationSchema = z.object({
-  limit: z.number().int().min(1).max(200).default(50),
-  offset: z.number().int().min(0).default(0),
-});
 
 export async function logPageAccess(pathname: string) {
   const session = await auth();
@@ -44,20 +41,10 @@ export async function logPageAccess(pathname: string) {
     userId: session.user.id,
     metadata: { path: cleanPath },
   });
-} * Delegating audit log queries and maintenance to AuditUseCases.
- */
+}
 
-import { auth } from "@/auth";
-import { isAdmin, isManager } from "@/lib/auth-utils";
-import { isSuperAdmin } from "@/lib/authz";
-import { GetAuditLogsSchema } from "@/lib/schemas";
-import { AuditAction, AuditModule, type UserRole } from "@prisma/client";
-import {
-  GetAuditLogsUseCase,
-  RunLogsMaintenanceUseCase,
-} from "@/use-cases/audit";
 export async function getAuditLogs(
-  tenantId?: string,
+  requestedTenantId?: string,
   limit = 50,
   offset = 0,
   filters?: {
@@ -70,8 +57,7 @@ export async function getAuditLogs(
 ) {
   const session = await auth();
   if (!session?.user?.id || !session.user.tenantId) {
-    throw new Error('Unauthorized');  if (!session?.user?.id || !session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new Error('Unauthorized');
   }
 
   const role = session.user.role as UserRole | undefined;
@@ -81,38 +67,20 @@ export async function getAuditLogs(
     throw new Error('Unauthorized');
   }
 
-  // Only SUPER_ADMIN can inspect logs across tenants; tenant ADMIN/MANAGER are locked to their own tenantId
-  if (!superAdmin && session.user.tenantId !== tenantId) {
-    throw new Error('Unauthorized');
-  }
+  // Only SUPER_ADMIN can inspect logs across tenants; tenant ADMIN/MANAGER are
+  // always forced to their own session tenantId regardless of what they request.
+  const tenantId = superAdmin
+    ? requestedTenantId ?? session.user.tenantId
+    : session.user.tenantId;
 
-  const pagination = AuditPaginationSchema.parse({ limit, offset });
-
-  try {
-    return await GetAuditLogsUseCase.execute(
-      tenantId,
-      pagination.limit,
-      pagination.offset,
-      filters  if (!superAdmin && (!role || (!isAdmin(role) && !isManager(role)))) {
-    throw new Error("Unauthorized");
-  }
-
-  const parsed = GetAuditLogsSchema.parse({
-    tenantId,
-    limit,
-    offset,
-    filters,
-  });
-
-  const effectiveTenantId =
-    superAdmin && parsed.tenantId ? parsed.tenantId : session.user.tenantId;
+  const parsed = GetAuditLogsSchema.parse({ tenantId, limit, offset });
 
   try {
     return await GetAuditLogsUseCase.execute(
-      effectiveTenantId,
+      parsed.tenantId ?? tenantId,
       parsed.limit,
       parsed.offset,
-      parsed.filters
+      filters
     );
   } catch (error) {
     console.error('Failed to fetch audit logs:', error);
@@ -122,16 +90,13 @@ export async function getAuditLogs(
 
 export async function runLogsMaintenance() {
   const session = await auth();
-  const role = session?.user?.role as UserRole | undefined;
-  if (!session?.user?.id || (!isSuperAdmin(session.user) && (!role || !isAdmin(role)))) {
+  if (!session?.user?.id || !isSuperAdmin(session.user)) {
     return { success: false, message: 'Unauthorized' };
   }
 
   const rateLimit = await checkActionRateLimit(session.user.id, 'logs-maintenance', 3, 300);
   if (!rateLimit.success) {
     return { success: false, message: 'Demasiadas solicitudes de mantenimiento.' };
-  }  if (!session?.user || !isSuperAdmin(session.user)) {
-    return { success: false, message: 'Unauthorized' };
   }
 
   try {

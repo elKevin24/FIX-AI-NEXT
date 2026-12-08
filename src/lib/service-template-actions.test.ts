@@ -180,8 +180,8 @@ describe('service-template-actions', () => {
     });
 
     it('should successfully create a ticket and consume stock', async () => {
-      const templateId = '00000000-0000-0000-0000-000000000001';
-      const customerId = '00000000-0000-0000-0000-000000000002';
+      const templateId = '00000000-0000-4000-8000-000000000001';
+      const customerId = '00000000-0000-4000-8000-000000000002';
 
       const template = {
         id: templateId,
@@ -235,8 +235,8 @@ describe('service-template-actions', () => {
     });
 
     it('should throw error if stock is insufficient', async () => {
-      const templateId = '00000000-0000-0000-0000-000000000001';
-      const customerId = '00000000-0000-0000-0000-000000000002';
+      const templateId = '00000000-0000-4000-8000-000000000001';
+      const customerId = '00000000-0000-4000-8000-000000000002';
 
       const template = {
         id: templateId,
@@ -267,8 +267,8 @@ describe('service-template-actions', () => {
       (auth as any).mockResolvedValueOnce({ user: { ...mockSession.user, role: 'VIEWER' } });
 
       const formData = new FormData();
-      formData.append('templateId', '00000000-0000-0000-0000-000000000001');
-      formData.append('customerId', '00000000-0000-0000-0000-000000000002');
+      formData.append('templateId', '00000000-0000-4000-8000-000000000001');
+      formData.append('customerId', '00000000-0000-4000-8000-000000000002');
 
       await expect(createTicketFromTemplate(formData)).rejects.toThrow('No tienes permiso para crear tickets');
       expect(mockDb.$transaction).not.toHaveBeenCalled();
@@ -277,8 +277,8 @@ describe('service-template-actions', () => {
     it('should allow TECHNICIAN to create a ticket from template (#98)', async () => {
       (auth as any).mockResolvedValueOnce({ user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN' } });
 
-      const templateId = '00000000-0000-0000-0000-000000000001';
-      const customerId = '00000000-0000-0000-0000-000000000002';
+      const templateId = '00000000-0000-4000-8000-000000000001';
+      const customerId = '00000000-0000-4000-8000-000000000002';
 
       mockDb.serviceTemplate.findUnique.mockResolvedValueOnce({
         id: templateId,

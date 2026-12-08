@@ -9,11 +9,17 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/dashboard/invoices',
+}));
+
 describe('InvoicesClient', () => {
   it('renders invoice details as a link without a nested button', () => {
     render(
       <InvoicesClient
-        initialInvoices={[{
+        invoices={[{
           id: 'invoice-1',
           invoiceNumber: 'FAC-001',
           createdAt: new Date('2026-01-01'),
@@ -22,6 +28,19 @@ describe('InvoicesClient', () => {
           status: 'PAID',
           total: 250,
         }]}
+        pagination={{
+          currentPage: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+          totalItems: 1,
+        }}
+        summaryStats={{
+          total: 250,
+          paid: 250,
+          pending: 0,
+          count: 1,
+        }}
       />
     );
 

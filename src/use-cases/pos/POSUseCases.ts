@@ -468,7 +468,7 @@ export class GetCustomersForPOSUseCase {
       where,
       select: { id: true, name: true, email: true, nit: true, phone: true },
       orderBy: { name: 'asc' },
-      take: 50,
+      take: 20,
     });
   }
 }

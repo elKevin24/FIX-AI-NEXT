@@ -1,13 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/auth', () => ({ auth: vi.fn() }));vi.mock('@/auth', () => ({
+vi.mock('@/auth', () => ({
   auth: vi.fn(),
 }));
 vi.mock('./tenant-prisma', () => ({
   getTenantPrisma: vi.fn(),
 }));
-
-import { auth } from '@/auth';
 
 import {
   calculateEstimatedDate,
@@ -99,17 +97,7 @@ describe('template-utils', () => {
   });
 
   describe('validateTemplateStock', () => {
-    beforeEach(() => {
-      (auth as any).mockResolvedValue({ user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' } });
-    });
-
-    it('rejects unauthenticated requests', async () => {
-      (auth as any).mockResolvedValueOnce(null);
-      await expect(validateTemplateStock('template-1', 'tenant-1')).rejects.toThrow('No autorizado');
-    });
-
-    it('rejects cross-tenant requests', async () => {
-      await expect(validateTemplateStock('template-1', 'other-tenant')).rejects.toThrow('No autorizado');    const validTemplateId = '11111111-1111-4111-8111-111111111111';
+    const validTemplateId = '11111111-1111-4111-8111-111111111111';
 
     beforeEach(() => {
       vi.mocked(auth).mockResolvedValue({
