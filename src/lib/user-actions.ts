@@ -252,6 +252,7 @@ export async function reactivateUser(
     const result = await ReactivateUserUseCase.execute(
       userId,
       actorId,
+      actorRole as UserRole,
       tenantId,
       db
     );
@@ -470,7 +471,7 @@ export async function deleteUser(
       return { success: false, message: 'ID de usuario requerido' };
     }
 
-    await DeleteUserUseCase.execute(userId, tenantId, actorId);
+    await DeleteUserUseCase.execute(userId, tenantId, actorId, actorRole as UserRole);
 
     revalidatePath('/dashboard/users');
     return { success: true, message: 'Usuario eliminado exitosamente' };

@@ -5,6 +5,7 @@ import {
   AuthorizationError, requirePermission, requireAdmin,
   requireAdminOrManager, validateTenantAccess,
   requireTicketActionPermission, canPerformTicketAction,
+  requireTicketStatusPermission, Permission, UserRole,
   getSelectableRoles, getAssignableRoles,
   ROLE_LABELS, ROLE_DESCRIPTIONS, ROLE_COLORS,
 } from './auth-utils';
@@ -264,6 +265,112 @@ describe('auth-utils', () => {
     it('VIEWER cannot assign any role', () => {
       const roles = getAssignableRoles('VIEWER');
       expect(roles).toEqual([]);
+    });
+  });
+
+  describe('granular financial & approval permissions (15 keys)', () => {
+    const GRANULAR_KEYS: Permission[] = [
+      'canApproveTicketParts',
+      'canCreatePOSSale',
+      'canVoidPOSSale',
+      'canManageQuotations',
+      'canDeleteQuotations',
+      'canConvertQuotationToSale',
+      'canCreateCreditNotes',
+      'canProcessRefunds',
+      'canCancelCreditNotes',
+      'canManageCashRegister',
+      'canCloseCashRegister',
+      'canGenerateCashCut',
+      'canGenerateInvoices',
+      'canRegisterPayments',
+      'canCancelInvoices',
+    ];
+
+    it.each(['SUPER_ADMIN', 'ADMIN', 'MANAGER'] as UserRole[])(
+      '%s has all 15 granular financial & approval permissions',
+      (role) => {
+        for (const key of GRANULAR_KEYS) {
+          expect(hasPermission(role, key)).toBe(true);
+        }
+      }
+    );
+
+    it('TECHNICIAN has false for all 15 granular financial & approval permissions', () => {
+      for (const key of GRANULAR_KEYS) {
+        expect(hasPermission('TECHNICIAN', key)).toBe(false);
+      }
+    });
+
+    it('VIEWER has false for all 15 granular financial & approval permissions', () => {
+      for (const key of GRANULAR_KEYS) {
+        expect(hasPermission('VIEWER', key)).toBe(false);
+      }
+    });
+  });
+
+  describe('requireTicketStatusPermission', () => {
+    it('allows no-op when currentStatus equals targetStatus', () => {
+      expect(() => requireTicketStatusPermission('VIEWER', 'OPEN', 'OPEN')).not.toThrow();
+    });
+
+    it('enforces canDeleteTickets for DELETED', () => {
+      expect(() => requireTicketStatusPermission('SUPER_ADMIN', 'OPEN', 'DELETED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('ADMIN', 'OPEN', 'DELETED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('MANAGER', 'OPEN', 'DELETED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'OPEN', 'DELETED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'OPEN', 'DELETED')).toThrow(AuthorizationError);
+    });
+
+    it('enforces canCancelTickets for CANCELLED and canDeliverTicket for CLOSED', () => {
+      expect(() => requireTicketStatusPermission('MANAGER', 'OPEN', 'CANCELLED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'OPEN', 'CANCELLED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'OPEN', 'CANCELLED')).toThrow(AuthorizationError);
+
+      expect(() => requireTicketStatusPermission('MANAGER', 'RESOLVED', 'CLOSED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'RESOLVED', 'CLOSED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'RESOLVED', 'CLOSED')).toThrow(AuthorizationError);
+    });
+
+    it('enforces operational transitions for TECHNICIAN and blocks VIEWER', () => {
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'IN_PROGRESS', 'RESOLVED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'IN_PROGRESS', 'WAITING_FOR_PARTS')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'IN_PROGRESS', 'WAITING_APPROVAL')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'OPEN', 'IN_PROGRESS')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'WAITING_FOR_PARTS', 'IN_PROGRESS')).not.toThrow();
+
+      expect(() => requireTicketStatusPermission('VIEWER', 'IN_PROGRESS', 'RESOLVED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'IN_PROGRESS', 'WAITING_FOR_PARTS')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'IN_PROGRESS', 'WAITING_APPROVAL')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'OPEN', 'IN_PROGRESS')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'WAITING_FOR_PARTS', 'IN_PROGRESS')).toThrow(AuthorizationError);
+    });
+
+    it('enforces canApproveTicketParts for WAITING_APPROVAL -> IN_PROGRESS and REJECTED', () => {
+      expect(() => requireTicketStatusPermission('MANAGER', 'WAITING_APPROVAL', 'IN_PROGRESS')).not.toThrow();
+      expect(() => requireTicketStatusPermission('ADMIN', 'WAITING_APPROVAL', 'REJECTED')).not.toThrow();
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'WAITING_APPROVAL', 'IN_PROGRESS')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('TECHNICIAN', 'WAITING_APPROVAL', 'REJECTED')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('VIEWER', 'WAITING_APPROVAL', 'IN_PROGRESS')).toThrow(AuthorizationError);
+    });
+
+    it('enforces canReopenTickets when reopening to IN_PROGRESS or OPEN', () => {
+      for (const prev of ['RESOLVED', 'CLOSED', 'CANCELLED', 'REJECTED']) {
+        expect(() => requireTicketStatusPermission('MANAGER', prev, 'IN_PROGRESS')).not.toThrow();
+        expect(() => requireTicketStatusPermission('TECHNICIAN', prev, 'IN_PROGRESS')).toThrow(AuthorizationError);
+        expect(() => requireTicketStatusPermission('VIEWER', prev, 'IN_PROGRESS')).toThrow(AuthorizationError);
+      }
+
+      for (const prev of ['CANCELLED', 'REJECTED']) {
+        expect(() => requireTicketStatusPermission('MANAGER', prev, 'OPEN')).not.toThrow();
+        expect(() => requireTicketStatusPermission('TECHNICIAN', prev, 'OPEN')).toThrow(AuthorizationError);
+        expect(() => requireTicketStatusPermission('VIEWER', prev, 'OPEN')).toThrow(AuthorizationError);
+      }
+    });
+
+    it('fails closed on unmapped target transitions', () => {
+      expect(() => requireTicketStatusPermission('ADMIN', 'RESOLVED', 'OPEN')).toThrow(AuthorizationError);
+      expect(() => requireTicketStatusPermission('ADMIN', 'OPEN', 'UNKNOWN_STATUS')).toThrow(AuthorizationError);
     });
   });
 });

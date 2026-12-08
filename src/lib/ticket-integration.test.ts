@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { prisma } from '@/lib/prisma';
@@ -13,6 +13,7 @@ vi.mock('@/lib/ticket-notifications', () => ({
   notifyTechnicianAssigned: vi.fn(),
   notifyTicketCreated: vi.fn(),
   notifyLowStock: vi.fn(),
+  notifyPartsApprovalRequired: vi.fn(),
 }));
 vi.mock('@/lib/notification-service', () => ({
   createNotification: vi.fn(),
@@ -69,7 +70,13 @@ function buildFormData(data: Record<string, any>): FormData {
 
 function nextId(prefix: string): string {
   state.lastId[prefix] = (state.lastId[prefix] || 0) + 1;
-  return `${prefix}-${state.lastId[prefix]}`;
+  const n = state.lastId[prefix];
+  const tag = Array.from(prefix)
+    .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) & 0xffff, 0)
+    .toString(16)
+    .padStart(4, '0');
+  const seqHex = n.toString(16).padStart(12, '0');
+  return `0000${tag}-0000-4000-8000-${seqHex}`;
 }
 
 function makeDb() {
@@ -181,7 +188,10 @@ function makeDb() {
     }),
     findFirst: vi.fn(({ where }: any) => {
       for (const u of Array.from(state.users.values())) {
-        if (where?.email && u.email === where.email) return u;
+        if (where?.id && u.id !== where.id) continue;
+        if (where?.tenantId && u.tenantId !== where.tenantId) continue;
+        if (where?.email && u.email !== where.email) continue;
+        return u;
       }
       return null;
     }),
@@ -286,6 +296,10 @@ function makeDb() {
   self.technicianUnavailability = {
     findFirst: vi.fn(({ where }: any) => {
       for (const u of Array.from(state.technicianUnavailabilities.values())) {
+        if (where?.user?.tenantId) {
+          const owner = state.users.get(u.userId);
+          if (!owner || owner.tenantId !== where.user.tenantId) continue;
+        }
         if (u.userId === where?.userId && u.isActive) {
           if (where?.startDate?.lte && where?.endDate?.gte) {
             return u;
@@ -346,6 +360,11 @@ describe('Ticket Integration — Full Workshops', () => {
     }
     return actions;
   }
+
+  // Preload the heavy actions module graph outside per-test timeouts (avoids flaky first test under load).
+  beforeAll(async () => {
+    await loadActions();
+  }, 30_000);
 
   async function getLastTicketId(): Promise<string> {
     const keys = Array.from(state.tickets.keys());
@@ -497,6 +516,22 @@ describe('Ticket Integration — Full Workshops', () => {
       expect(r.success).toBe(false);
       expect(r.message).toContain('permiso');
     });
+
+    it('TK-02d: TECHNICIAN B cannot updateTicketStatus on a ticket assigned to TECHNICIAN A (#98 IDOR)', async () => {
+      vi.mocked(auth).mockResolvedValue(mockSession as any);
+      const result = await createTicket({ title: 'Assigned to Tech A' });
+      const ticketId = result.ticketId || Array.from(state.tickets.keys())[0]!;
+
+      const ticket = state.tickets.get(ticketId)!;
+      ticket.assignedToId = '00000000-0000-0000-0000-000000000099';
+      ticket.status = 'IN_PROGRESS';
+
+      vi.mocked(auth).mockResolvedValue(techSession as any);
+      const r = await updateTicketStatus(ticketId, 'RESOLVED');
+      expect(r.success).toBe(false);
+      expect(r.message).toContain('asignados a ti');
+      expect(state.tickets.get(ticketId)?.status).toBe('IN_PROGRESS');
+    });
   });
 
   // ─── NOTES ─────────────────────────────────────────────────────
@@ -642,6 +677,119 @@ describe('Ticket Integration — Full Workshops', () => {
 
       const r = await addServiceToTicket(ticketId, '44444444-4444-4444-4444-444444449999');
       expect(r.success).toBe(false);
+    });
+  });
+
+  // ─── #98 & #101 REGRESSION TESTS ─────────────────────────────
+
+  describe('TK-06: Part/Service RBAC (#98) & Zod validation (#101)', () => {
+    it('TK-06a: VIEWER is blocked on all 6 part/service actions', async () => {
+      const created = await createTicket({ title: 'RBAC ticket' });
+      const ticketId = created.ticketId || Array.from(state.tickets.keys())[0]!;
+
+      await addPartToTicket(ticketId, PART1, 1);
+      const usageId = Array.from(state.partUsages.keys())[0]!;
+      await addServiceToTicket(ticketId, TMPL);
+      const serviceUsageId = Array.from(state.ticketServices.keys())[0]!;
+
+      const mod = await loadActions();
+      vi.mocked(auth).mockResolvedValue(viewerSession as any);
+
+      const results = await Promise.all([
+        mod.addPartToTicket(null, buildFormData({ ticketId, partId: PART1, quantity: 1 })),
+        mod.approveTicketParts(null, buildFormData({ ticketId })),
+        mod.rejectTicketParts(null, buildFormData({ ticketId, reason: 'Motivo de rechazo válido' })),
+        mod.removePartFromTicket(null, buildFormData({ usageId })),
+        mod.addServiceToTicket(null, buildFormData({ ticketId, serviceId: TMPL })),
+        mod.removeServiceFromTicket(null, buildFormData({ serviceUsageId })),
+      ]);
+
+      for (const res of results) {
+        expect(res.success).toBe(false);
+        expect(res.message).toContain('permiso');
+      }
+    });
+
+    it('TK-06b: TECHNICIAN is blocked on approve/reject but allowed on add/remove part & service on own assigned ticket', async () => {
+      const created = await createTicket({ title: 'Tech RBAC ticket' });
+      const ticketId = created.ticketId || Array.from(state.tickets.keys())[0]!;
+      state.tickets.get(ticketId)!.assignedToId = U.TECH;
+
+      const mod = await loadActions();
+      vi.mocked(auth).mockResolvedValue(techSession as any);
+
+      const approveRes = await mod.approveTicketParts(null, buildFormData({ ticketId }));
+      expect(approveRes.success).toBe(false);
+      expect(approveRes.message).toContain('permiso');
+
+      const rejectRes = await mod.rejectTicketParts(
+        null,
+        buildFormData({ ticketId, reason: 'Motivo de rechazo válido' })
+      );
+      expect(rejectRes.success).toBe(false);
+      expect(rejectRes.message).toContain('permiso');
+
+      const addPartRes = await mod.addPartToTicket(null, buildFormData({ ticketId, partId: PART1, quantity: 1 }));
+      expect(addPartRes.success).toBe(true);
+      const usageId = Array.from(state.partUsages.keys())[0]!;
+
+      const removePartRes = await mod.removePartFromTicket(null, buildFormData({ usageId }));
+      expect(removePartRes.success).toBe(true);
+
+      const addSvcRes = await mod.addServiceToTicket(null, buildFormData({ ticketId, serviceId: TMPL }));
+      expect(addSvcRes.success).toBe(true);
+      const serviceUsageId = Array.from(state.ticketServices.keys())[0]!;
+
+      const removeSvcRes = await mod.removeServiceFromTicket(null, buildFormData({ serviceUsageId }));
+      expect(removeSvcRes.success).toBe(true);
+    });
+
+    it('TK-06c: rejects oversized note content (> 2000 chars) and invalid UUIDs (#101)', async () => {
+      const created = await createTicket({ title: 'Validation ticket' });
+      const ticketId = created.ticketId || Array.from(state.tickets.keys())[0]!;
+
+      const oversized = await addTicketNote(ticketId, 'a'.repeat(2001));
+      expect(oversized.success).toBe(false);
+
+      const badTicketNote = await addTicketNote('not-a-uuid', 'Valid content');
+      expect(badTicketNote.success).toBe(false);
+
+      const badPartUuid = await addPartToTicket(ticketId, 'not-a-uuid', 1);
+      expect(badPartUuid.success).toBe(false);
+    });
+
+    it('TK-06d: TECHNICIAN cannot mutate parts, services, or notes on another tech or unassigned ticket (#98 IDOR)', async () => {
+      const created = await createTicket({ title: 'Other Tech ticket' });
+      const ticketId = created.ticketId || Array.from(state.tickets.keys())[0]!;
+
+      await addPartToTicket(ticketId, PART1, 1);
+      const usageId = Array.from(state.partUsages.keys())[0]!;
+      await addServiceToTicket(ticketId, TMPL);
+      const serviceUsageId = Array.from(state.ticketServices.keys())[0]!;
+
+      const mod = await loadActions();
+
+      for (const assignedToId of ['00000000-0000-0000-0000-000000000099', null]) {
+        state.tickets.get(ticketId)!.assignedToId = assignedToId;
+        vi.mocked(auth).mockResolvedValue(techSession as any);
+
+        const attempts = [
+          await mod.addPartToTicket(null, buildFormData({ ticketId, partId: PART2, quantity: 1 })),
+          await mod.removePartFromTicket(null, buildFormData({ usageId })),
+          await mod.addServiceToTicket(null, buildFormData({ ticketId, serviceId: TMPL })),
+          await mod.removeServiceFromTicket(null, buildFormData({ serviceUsageId })),
+          await mod.addTicketNote(null, buildFormData({ ticketId, content: 'Nota no autorizada', isInternal: 'true' })),
+        ];
+
+        for (const res of attempts) {
+          expect(res.success).toBe(false);
+          expect(res.message).toContain('asignados a ti');
+        }
+      }
+
+      expect(state.partUsages.size).toBe(1);
+      expect(state.ticketServices.size).toBe(1);
+      expect(state.ticketNotes.size).toBe(0);
     });
   });
 

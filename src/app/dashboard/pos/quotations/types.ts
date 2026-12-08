@@ -19,7 +19,7 @@ export type Customer = {
 export type CartItem = {
     partId: string;
     name: string;
-    sku: string;
+    sku: string | null;
     quantity: number;
     unitPrice: number;
     discount: number;

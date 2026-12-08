@@ -11,7 +11,7 @@
  * - VIEWER: Solo lectura (Visualizador)
  */
 
-import type { UserRole } from '@prisma/client';
+import { UserRole, TicketStatus } from '@prisma/client';
 import { AuthorizationError } from '@/lib/errors/domain-errors';
 
 export type { UserRole };
@@ -66,6 +66,31 @@ export const ROLE_PERMISSIONS = {
     canViewReports: true,
     canManageTemplates: true,
     canExportData: true,
+
+    // Ticket Parts Approval
+    canApproveTicketParts: true,
+
+    // POS & Cash Register
+    canCreatePOSSale: true,
+    canVoidPOSSale: true,
+    canManageCashRegister: true,
+    canCloseCashRegister: true,
+    canGenerateCashCut: true,
+
+    // Quotations
+    canManageQuotations: true,
+    canDeleteQuotations: true,
+    canConvertQuotationToSale: true,
+
+    // Credit Notes & Refunds
+    canCreateCreditNotes: true,
+    canProcessRefunds: true,
+    canCancelCreditNotes: true,
+
+    // Invoicing & Payments
+    canGenerateInvoices: true,
+    canRegisterPayments: true,
+    canCancelInvoices: true,
   },
   ADMIN: {
     // User Management
@@ -112,6 +137,31 @@ export const ROLE_PERMISSIONS = {
     canViewReports: true,
     canManageTemplates: true,
     canExportData: true,
+
+    // Ticket Parts Approval
+    canApproveTicketParts: true,
+
+    // POS & Cash Register
+    canCreatePOSSale: true,
+    canVoidPOSSale: true,
+    canManageCashRegister: true,
+    canCloseCashRegister: true,
+    canGenerateCashCut: true,
+
+    // Quotations
+    canManageQuotations: true,
+    canDeleteQuotations: true,
+    canConvertQuotationToSale: true,
+
+    // Credit Notes & Refunds
+    canCreateCreditNotes: true,
+    canProcessRefunds: true,
+    canCancelCreditNotes: true,
+
+    // Invoicing & Payments
+    canGenerateInvoices: true,
+    canRegisterPayments: true,
+    canCancelInvoices: true,
   },
   MANAGER: {
     // User Management
@@ -158,6 +208,31 @@ export const ROLE_PERMISSIONS = {
     canViewReports: true,
     canManageTemplates: true,
     canExportData: true,
+
+    // Ticket Parts Approval
+    canApproveTicketParts: true,
+
+    // POS & Cash Register
+    canCreatePOSSale: true,
+    canVoidPOSSale: true,
+    canManageCashRegister: true,
+    canCloseCashRegister: true,
+    canGenerateCashCut: true,
+
+    // Quotations
+    canManageQuotations: true,
+    canDeleteQuotations: true,
+    canConvertQuotationToSale: true,
+
+    // Credit Notes & Refunds
+    canCreateCreditNotes: true,
+    canProcessRefunds: true,
+    canCancelCreditNotes: true,
+
+    // Invoicing & Payments
+    canGenerateInvoices: true,
+    canRegisterPayments: true,
+    canCancelInvoices: true,
   },
   TECHNICIAN: {
     // User Management
@@ -204,6 +279,31 @@ export const ROLE_PERMISSIONS = {
     canViewReports: false,
     canManageTemplates: false,
     canExportData: false,
+
+    // Ticket Parts Approval
+    canApproveTicketParts: false,
+
+    // POS & Cash Register
+    canCreatePOSSale: false,
+    canVoidPOSSale: false,
+    canManageCashRegister: false,
+    canCloseCashRegister: false,
+    canGenerateCashCut: false,
+
+    // Quotations
+    canManageQuotations: false,
+    canDeleteQuotations: false,
+    canConvertQuotationToSale: false,
+
+    // Credit Notes & Refunds
+    canCreateCreditNotes: false,
+    canProcessRefunds: false,
+    canCancelCreditNotes: false,
+
+    // Invoicing & Payments
+    canGenerateInvoices: false,
+    canRegisterPayments: false,
+    canCancelInvoices: false,
   },
   VIEWER: {
     // User Management
@@ -250,6 +350,31 @@ export const ROLE_PERMISSIONS = {
     canViewReports: true,
     canManageTemplates: false,
     canExportData: false,
+
+    // Ticket Parts Approval
+    canApproveTicketParts: false,
+
+    // POS & Cash Register
+    canCreatePOSSale: false,
+    canVoidPOSSale: false,
+    canManageCashRegister: false,
+    canCloseCashRegister: false,
+    canGenerateCashCut: false,
+
+    // Quotations
+    canManageQuotations: false,
+    canDeleteQuotations: false,
+    canConvertQuotationToSale: false,
+
+    // Credit Notes & Refunds
+    canCreateCreditNotes: false,
+    canProcessRefunds: false,
+    canCancelCreditNotes: false,
+
+    // Invoicing & Payments
+    canGenerateInvoices: false,
+    canRegisterPayments: false,
+    canCancelInvoices: false,
   },
 } as const;
 
@@ -456,6 +581,77 @@ export function canPerformTicketAction(
 ): boolean {
   const permission = TICKET_ACTION_PERMISSIONS[action] as Permission;
   return hasPermission(role, permission);
+}
+
+/**
+ * Valida que el rol tenga permiso para realizar la transición de estado de ticket
+ */
+export function requireTicketStatusPermission(
+  role: UserRole,
+  currentStatus: TicketStatus | string,
+  targetStatus: TicketStatus | string
+): void {
+  if (currentStatus === targetStatus) return;
+
+  let permission: Permission | null = null;
+
+  switch (targetStatus) {
+    case 'DELETED':
+      permission = 'canDeleteTickets';
+      break;
+    case 'CANCELLED':
+      permission = 'canCancelTickets';
+      break;
+    case 'CLOSED':
+      permission = 'canDeliverTicket';
+      break;
+    case 'RESOLVED':
+      permission = 'canResolveTicket';
+      break;
+    case 'WAITING_FOR_PARTS':
+      permission = 'canWaitForParts';
+      break;
+    case 'WAITING_APPROVAL':
+      permission = 'canAddPartsToTicket';
+      break;
+    case 'REJECTED':
+      permission = 'canApproveTicketParts';
+      break;
+    case 'IN_PROGRESS':
+      if (currentStatus === 'OPEN') {
+        permission = 'canStartTicket';
+      } else if (currentStatus === 'WAITING_FOR_PARTS') {
+        permission = 'canResumeFromWaiting';
+      } else if (currentStatus === 'WAITING_APPROVAL') {
+        permission = 'canApproveTicketParts';
+      } else if (
+        currentStatus === 'RESOLVED' ||
+        currentStatus === 'CLOSED' ||
+        currentStatus === 'CANCELLED' ||
+        currentStatus === 'REJECTED'
+      ) {
+        permission = 'canReopenTickets';
+      }
+      break;
+    case 'OPEN':
+      if (currentStatus === 'CANCELLED' || currentStatus === 'REJECTED') {
+        permission = 'canReopenTickets';
+      }
+      break;
+  }
+
+  if (!permission) {
+    throw new AuthorizationError(
+      `Tu rol (${role}) no tiene permiso para cambiar el ticket de ${currentStatus} a ${targetStatus}`,
+      'FORBIDDEN'
+    );
+  }
+
+  requirePermission(
+    role,
+    permission,
+    `Tu rol (${role}) no tiene permiso para cambiar el ticket a estado ${targetStatus} (${permission})`
+  );
 }
 
 // ============================================================================

@@ -1,17 +1,19 @@
 import 'server-only';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
+import { AuthorizationError } from '@/lib/auth-utils';
 
 export interface RemovePartFromTicketParams {
     usageId: string;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
     email?: string | null;
 }
 
 export class RemovePartFromTicketUseCase {
-    static async execute({ usageId, tenantId, userId, email }: RemovePartFromTicketParams) {
+    static async execute({ usageId, tenantId, userId, userRole, email }: RemovePartFromTicketParams) {
         const tenantDb = getTenantPrisma(tenantId, userId);
         const superAdmin = isSuperAdmin({ id: userId, email });
 
@@ -19,7 +21,7 @@ export class RemovePartFromTicketUseCase {
             const usage = await tx.partUsage.findUnique({
                 where: { id: usageId },
                 include: {
-                    ticket: { select: { tenantId: true } },
+                    ticket: { select: { tenantId: true, assignedToId: true } },
                     part: { select: { tenantId: true } },
                 }
             });
@@ -30,6 +32,10 @@ export class RemovePartFromTicketUseCase {
 
             if (!superAdmin && usage.ticket.tenantId !== tenantId) {
                 throw new Error('No autorizado');
+            }
+
+            if (userRole === 'TECHNICIAN' && usage.ticket.assignedToId !== userId) {
+                throw new AuthorizationError('Solo puedes remover repuestos de tickets asignados a ti');
             }
 
             await tx.partUsage.delete({

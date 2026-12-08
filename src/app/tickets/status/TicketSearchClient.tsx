@@ -30,12 +30,13 @@ export default function TicketSearchClient({
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(initialQuery && !initialTicket ? 'ID o código de ticket no encontrado.' : '');
     const [ticket, setTicket] = useState<any | null>(initialTicket);
+    const [approvalToken, setApprovalToken] = useState(initialQuery);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const performSearch = async (query: string) => {
         const cleanQuery = query.trim();
         if (!cleanQuery) {
-            setError('Por favor ingresa un ID o código de ticket.');
+            setError('Por favor ingresa un ID, código de ticket o número telefónico.');
             inputRef.current?.focus();
             return;
         }
@@ -48,8 +49,9 @@ export default function TicketSearchClient({
             const result = await searchTicket(cleanQuery);
             if (result) {
                 setTicket(result);
+                setApprovalToken(cleanQuery);
             } else {
-                setError('ID o código de ticket no encontrado.');
+                setError('No se encontró ningún ticket con ese código, ID o teléfono.');
             }
         } catch (err) {
             console.error(err);
@@ -133,9 +135,8 @@ export default function TicketSearchClient({
                                         key={demo.id}
                                         type="button"
                                         onClick={() => {
-                                            const id = demo.id.slice(0, 8);
-                                            setTicketId(id);
-                                            performSearch(id);
+                                            setTicketId(demo.id);
+                                            performSearch(demo.id);
                                         }}
                                         className={styles['demoButton']}
                                     >
@@ -149,7 +150,7 @@ export default function TicketSearchClient({
                     {/* Resultado (Card) */}
                     {ticket && (
                         <div className={styles['resultContainer']}>
-                            <TicketStatusCard ticket={ticket} />
+                            <TicketStatusCard key={ticket.id} ticket={ticket} approvalToken={approvalToken} />
                         </div>
                     )}
                 </main>

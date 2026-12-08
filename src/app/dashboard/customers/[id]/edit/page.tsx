@@ -2,8 +2,11 @@ import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
-import { isAdmin as checkIsAdmin } from '@/lib/auth-utils';
+import { isAdmin as checkIsAdmin, hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 import { redirect, notFound } from 'next/navigation';
+import Link from 'next/link';
+import { Card, CardBody, Button } from '@/components/ui';
 import EditCustomerForm from './EditCustomerForm';
 
 export const metadata = {
@@ -21,6 +24,28 @@ export default async function EditCustomerPage({ params }: Props) {
 
     if (!session?.user?.id || !session?.user?.tenantId) {
         redirect('/login');
+    }
+
+    if (!hasPermission(session.user.role as UserRole, 'canEditCustomers')) {
+        return (
+            <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
+                <Card>
+                    <CardBody>
+                        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center', padding: '1rem' }}>
+                            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-error-600)', margin: 0 }}>
+                                Acceso denegado
+                            </h1>
+                            <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                                No tienes permisos para editar clientes.
+                            </p>
+                            <Button as={Link} href="/dashboard/customers" variant="primary" size="sm">
+                                Volver a Clientes
+                            </Button>
+                        </div>
+                    </CardBody>
+                </Card>
+            </div>
+        );
     }
 
     const isSuperAdminUser = isSuperAdmin(session.user);

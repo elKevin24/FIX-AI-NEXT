@@ -113,9 +113,9 @@ export default function InvoicesClient({ invoices, pagination, summaryStats }: I
       id: 'actions',
       header: 'Acciones',
       cell: ({ row }) => (
-        <Link href={`/dashboard/invoices/${row.original.id}`}>
-          <Button variant="ghost" size="sm">Ver Detalle</Button>
-        </Link>
+        <Button as={Link} href={`/dashboard/invoices/${row.original.id}`} variant="ghost" size="sm">
+          Ver Detalle
+        </Button>
       ),
     },
   ];

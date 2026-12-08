@@ -23,6 +23,7 @@ export const TechnicianAssignedEmail = ({
     <EmailLayout
       previewText={`Nuevo ticket asignado: #${ticketKey || ticketNumber}`}
       heading="Tienes un nuevo ticket asignado"
+      showDashboardLink={true}
     >
       <Text style={paragraph}>
         Hola <strong>{technicianName}</strong>,

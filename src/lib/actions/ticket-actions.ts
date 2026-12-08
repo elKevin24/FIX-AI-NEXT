@@ -12,6 +12,15 @@ import {
     UpdateTicketSchema,
     UpdateTicketStatusSchema,
     DeleteTicketSchema,
+    TicketCustomerInputSchema,
+    AddTicketNoteSchema,
+    DeleteTicketNoteSchema,
+    AddPartToTicketSchema,
+    TicketIdParamSchema,
+    RejectTicketPartsSchema,
+    RemovePartFromTicketSchema,
+    AddServiceToTicketSchema,
+    RemoveServiceFromTicketSchema,
 } from '@/lib/schemas';
 import { ActionState } from '@/lib/types';
 import { notifyTicketCreated } from '@/lib/ticket-notifications';
@@ -30,7 +39,7 @@ import { RemovePartFromTicketUseCase } from '@/use-cases/tickets/RemovePartFromT
 import { AddServiceToTicketUseCase } from '@/use-cases/tickets/AddServiceToTicketUseCase';
 import { RemoveServiceFromTicketUseCase } from '@/use-cases/tickets/RemoveServiceFromTicketUseCase';
 import { PublicCustomerApprovalUseCase } from '@/use-cases/tickets/PublicCustomerApprovalUseCase';
-import { hasPermission, type UserRole } from '@/lib/auth-utils';
+import { AuthorizationError, hasPermission, type UserRole } from '@/lib/auth-utils';
 import { checkActionRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 
@@ -47,6 +56,12 @@ async function getPublicClientIp(): Promise<string> {
  * Get ticket by ID for public status check.
  */
 export async function getTicketById(rawId: string) {
+    const ip = await getPublicClientIp();
+    const rateLimit = await checkActionRateLimit(ip, 'public-ticket-view', 30, 60);
+    if (!rateLimit.success) {
+        throw new Error('Demasiadas solicitudes. Intenta nuevamente en unos minutos.');
+    }
+
     const ticket = await TicketRepository.findPublicByIdOrNumber(rawId);
 
     if (!ticket) {
@@ -145,13 +160,6 @@ export async function createTicket(
 
     const initialParts = parseJsonField<unknown[]>(formData.get('initialParts'), []);
 
-    const customerName = formData.get('customerName') as string;
-    const customerId = formData.get('customerId') as string;
-    const customerEmail = formData.get('customerEmail') as string;
-    const customerPhone = formData.get('customerPhone') as string;
-    const customerDpi = formData.get('customerDpi') as string;
-    const customerNit = formData.get('customerNit') as string;
-
     const validatedFields = CreateTicketSchema.safeParse({ ...rawData, initialParts });
 
     if (!validatedFields.success) {
@@ -162,14 +170,27 @@ export async function createTicket(
         };
     }
 
-    if (!customerName?.trim() && !customerId) {
-        return { success: false, message: 'El nombre del cliente o un ID válido es requerido.' };
+    const customerValidation = TicketCustomerInputSchema.safeParse({
+        customerName: formData.get('customerName'),
+        customerId: formData.get('customerId'),
+        customerEmail: formData.get('customerEmail'),
+        customerPhone: formData.get('customerPhone'),
+        customerDpi: formData.get('customerDpi'),
+        customerNit: formData.get('customerNit'),
+    });
+
+    if (!customerValidation.success) {
+        return {
+            success: false,
+            message: customerValidation.error.issues[0]?.message || 'El nombre del cliente o un ID válido es requerido.',
+            errors: customerValidation.error.flatten().fieldErrors as Record<string, string[]>,
+        };
     }
 
     try {
         await CreateTicketUseCase.execute({
             ticketData: validatedFields.data,
-            customerInfo: { customerName, customerId, customerEmail, customerPhone, customerDpi, customerNit },
+            customerInfo: customerValidation.data,
             tenantId,
             userId: session.user.id,
         });
@@ -199,16 +220,26 @@ export async function createBatchTickets(
         return { success: false, message: 'No tienes permiso para crear tickets' };
     }
 
-    const customerName = formData.get('customerName') as string;
-    const customerId = formData.get('customerId') as string;
-    const customerEmail = formData.get('customerEmail') as string;
-    const customerPhone = formData.get('customerPhone') as string;
-    const customerDpi = formData.get('customerDpi') as string;
-    const customerNit = formData.get('customerNit') as string;
-    const rawTickets = formData.get('tickets') as string;
-
-    if (!customerName || !rawTickets) {
+    const rawTickets = formData.get('tickets');
+    if (!rawTickets || typeof rawTickets !== 'string') {
         return { success: false, message: 'Customer name and ticket data are required.' };
+    }
+
+    const customerValidation = TicketCustomerInputSchema.safeParse({
+        customerName: formData.get('customerName'),
+        customerId: formData.get('customerId'),
+        customerEmail: formData.get('customerEmail'),
+        customerPhone: formData.get('customerPhone'),
+        customerDpi: formData.get('customerDpi'),
+        customerNit: formData.get('customerNit'),
+    });
+
+    if (!customerValidation.success) {
+        return {
+            success: false,
+            message: customerValidation.error.issues[0]?.message || 'Datos de cliente inválidos.',
+            errors: customerValidation.error.flatten().fieldErrors as Record<string, string[]>,
+        };
     }
 
     let ticketsData: z.infer<typeof CreateBatchTicketsSchema>;
@@ -230,14 +261,7 @@ export async function createBatchTickets(
     try {
         await CreateBatchTicketsUseCase.execute({
             ticketsData,
-            customerInfo: {
-                customerId,
-                customerEmail,
-                customerPhone,
-                customerName,
-                customerDpi,
-                customerNit,
-            },
+            customerInfo: customerValidation.data,
             tenantId: session.user.tenantId,
             userId: session.user.id,
         });
@@ -298,11 +322,15 @@ export async function updateTicket(
             validatedData: validatedFields.data,
             tenantId: user.tenantId,
             userId: user.id,
+            userRole: user.role as UserRole,
             userName: user.name || 'Admin',
         });
 
         return { success: true, message: 'Ticket actualizado exitosamente' };
     } catch (error) {
+        if (error instanceof AuthorizationError) {
+            return { success: false, message: error.message };
+        }
         console.error('Failed to update ticket:', error);
         return {
             success: false,
@@ -348,10 +376,14 @@ export async function updateTicketStatus(
             note: parseResult.data.note,
             tenantId: user.tenantId,
             userId: user.id,
+            userRole: user.role as UserRole,
         });
 
         return { success: true, message: 'Estado actualizado' };
     } catch (error) {
+        if (error instanceof AuthorizationError) {
+            return { success: false, message: error.message };
+        }
         console.error('Failed to update ticket status:', error);
         return {
             success: false,
@@ -393,8 +425,12 @@ export async function deleteTicket(
             reason: parseResult.data.reason,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
         });
     } catch (error) {
+        if (error instanceof AuthorizationError) {
+            return { success: false, message: error.message };
+        }
         console.error('Failed to delete ticket:', error);
         return {
             success: false,
@@ -420,25 +456,31 @@ export async function addTicketNote(
         return { success: false, message: 'No tienes permiso para agregar notas' };
     }
 
-    const ticketId = formData.get('ticketId') as string;
-    const content = formData.get('content') as string;
-    const isInternal = formData.get('isInternal') === 'true';
+    const parsed = AddTicketNoteSchema.safeParse({
+        ticketId: formData.get('ticketId'),
+        content: formData.get('content'),
+        isInternal: formData.get('isInternal') === 'true',
+    });
 
-    if (!ticketId || !content?.trim()) {
-        return { success: false, message: 'El contenido de la nota es requerido' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'El contenido de la nota es requerido' };
     }
 
     try {
         await AddTicketNoteUseCase.execute({
-            ticketId,
-            content,
-            isInternal,
+            ticketId: parsed.data.ticketId,
+            content: parsed.data.content,
+            isInternal: parsed.data.isInternal,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
         });
 
         return { success: true, message: 'Nota agregada correctamente' };
     } catch (error) {
+        if (error instanceof AuthorizationError) {
+            return { success: false, message: error.message };
+        }
         console.error('Failed to add note:', error);
         return { success: false, message: 'Error de base de datos: No se pudo agregar la nota.' };
     }
@@ -456,15 +498,17 @@ export async function deleteTicketNote(
         return { success: false, message: 'No autorizado' };
     }
 
-    const noteId = formData.get('noteId') as string;
+    const parsed = DeleteTicketNoteSchema.safeParse({
+        noteId: formData.get('noteId'),
+    });
 
-    if (!noteId) {
-        return { success: false, message: 'ID de nota requerido' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'ID de nota requerido' };
     }
 
     try {
         await DeleteTicketNoteUseCase.execute({
-            noteId,
+            noteId: parsed.data.noteId,
             tenantId: session.user.tenantId,
             userId: session.user.id,
             role: session.user.role,
@@ -490,22 +534,30 @@ export async function addPartToTicket(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canAddPartsToTicket')) {
+        return { success: false, message: 'No tienes permiso para agregar repuestos al ticket' };
+    }
 
-    const ticketId = formData.get('ticketId') as string;
-    const partId = formData.get('partId') as string;
-    const quantity = parseInt(formData.get('quantity') as string, 10);
+    const rawQuantity = formData.get('quantity');
+    const quantityNum = typeof rawQuantity === 'string' && rawQuantity.trim() !== '' ? Number(rawQuantity) : NaN;
+    const parsed = AddPartToTicketSchema.safeParse({
+        ticketId: formData.get('ticketId'),
+        partId: formData.get('partId'),
+        quantity: quantityNum,
+    });
 
-    if (!ticketId || !partId || !quantity || isNaN(quantity) || quantity <= 0) {
-        return { success: false, message: 'Datos inválidos' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'Datos inválidos' };
     }
 
     try {
         await AddPartToTicketUseCase.execute({
-            ticketId,
-            partId,
-            quantity,
+            ticketId: parsed.data.ticketId,
+            partId: parsed.data.partId,
+            quantity: parsed.data.quantity,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
             email: session.user.email,
         });
 
@@ -531,16 +583,21 @@ export async function approveTicketParts(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canApproveTicketParts')) {
+        return { success: false, message: 'No tienes permiso para aprobar repuestos' };
+    }
 
-    const ticketId = formData.get('ticketId') as string;
+    const parsed = TicketIdParamSchema.safeParse({
+        ticketId: formData.get('ticketId'),
+    });
 
-    if (!ticketId) {
-        return { success: false, message: 'Datos inválidos' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'Datos inválidos' };
     }
 
     try {
         await ApproveTicketPartsUseCase.execute({
-            ticketId,
+            ticketId: parsed.data.ticketId,
             tenantId: session.user.tenantId,
             userId: session.user.id,
             email: session.user.email,
@@ -567,18 +624,23 @@ export async function rejectTicketParts(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canApproveTicketParts')) {
+        return { success: false, message: 'No tienes permiso para rechazar repuestos' };
+    }
 
-    const ticketId = formData.get('ticketId') as string;
-    const reason = formData.get('reason') as string;
+    const parsed = RejectTicketPartsSchema.safeParse({
+        ticketId: formData.get('ticketId'),
+        reason: formData.get('reason'),
+    });
 
-    if (!ticketId || !reason) {
-        return { success: false, message: 'Datos inválidos' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'Datos inválidos' };
     }
 
     try {
         await RejectTicketPartsUseCase.execute({
-            ticketId,
-            reason,
+            ticketId: parsed.data.ticketId,
+            reason: parsed.data.reason,
             tenantId: session.user.tenantId,
             userId: session.user.id,
             email: session.user.email,
@@ -605,18 +667,24 @@ export async function removePartFromTicket(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canAddPartsToTicket')) {
+        return { success: false, message: 'No tienes permiso para remover repuestos del ticket' };
+    }
 
-    const usageId = formData.get('usageId') as string;
+    const parsed = RemovePartFromTicketSchema.safeParse({
+        usageId: formData.get('usageId'),
+    });
 
-    if (!usageId) {
-        return { success: false, message: 'ID de uso requerido' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'ID de uso requerido' };
     }
 
     try {
         await RemovePartFromTicketUseCase.execute({
-            usageId,
+            usageId: parsed.data.usageId,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
             email: session.user.email,
         });
 
@@ -641,20 +709,26 @@ export async function addServiceToTicket(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canEditTickets')) {
+        return { success: false, message: 'No tienes permiso para agregar servicios al ticket' };
+    }
 
-    const ticketId = formData.get('ticketId') as string;
-    const serviceId = formData.get('serviceId') as string;
+    const parsed = AddServiceToTicketSchema.safeParse({
+        ticketId: formData.get('ticketId'),
+        serviceId: formData.get('serviceId'),
+    });
 
-    if (!ticketId || !serviceId) {
-        return { success: false, message: 'Ticket y Servicio son requeridos' };
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'Ticket y Servicio son requeridos' };
     }
 
     try {
         await AddServiceToTicketUseCase.execute({
-            ticketId,
-            serviceId,
+            ticketId: parsed.data.ticketId,
+            serviceId: parsed.data.serviceId,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
         });
 
         return { success: true, message: 'Servicio agregado al ticket' };
@@ -678,14 +752,24 @@ export async function removeServiceFromTicket(
     if (!session?.user?.tenantId) {
         return { success: false, message: 'No autorizado' };
     }
+    if (!hasPermission(session.user.role as UserRole, 'canEditTickets')) {
+        return { success: false, message: 'No tienes permiso para eliminar servicios del ticket' };
+    }
 
-    const serviceUsageId = formData.get('serviceUsageId') as string;
+    const parsed = RemoveServiceFromTicketSchema.safeParse({
+        serviceUsageId: formData.get('serviceUsageId'),
+    });
+
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message || 'ID de servicio requerido' };
+    }
 
     try {
         await RemoveServiceFromTicketUseCase.execute({
-            serviceUsageId,
+            serviceUsageId: parsed.data.serviceUsageId,
             tenantId: session.user.tenantId,
             userId: session.user.id,
+            userRole: session.user.role as UserRole,
         });
 
         return { success: true, message: 'Servicio eliminado del ticket' };

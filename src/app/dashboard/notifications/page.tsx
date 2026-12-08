@@ -1,4 +1,6 @@
 
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
 import { getAllMyNotifications } from '@/lib/notifications';
 import NotificationList from './NotificationList';
 import PageHeader from '@/components/PageHeader';
@@ -19,6 +21,11 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
+  const session = await auth();
+  if (!session?.user?.tenantId) {
+    redirect('/login');
+  }
+
   const params = await searchParams;
   const page = Number(params.page) || 1;
   const { notifications, totalPages, total } = await getAllMyNotifications(page);

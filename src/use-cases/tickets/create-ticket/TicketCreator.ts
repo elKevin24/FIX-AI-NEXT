@@ -9,6 +9,7 @@ export interface TicketCreationData extends CreateTicketInput {
 export interface CreatedTicket {
     id: string;
     ticketNumber: string | null;
+    publicAccessToken?: string | null;
     title: string;
     status: string;
     tenantId: string;
@@ -65,6 +66,7 @@ export class TicketCreator {
         return {
             id: newTicket.id,
             ticketNumber: newTicket.ticketNumber,
+            publicAccessToken: newTicket.publicAccessToken,
             title: newTicket.title,
             status: newTicket.status,
             tenantId: newTicket.tenantId,

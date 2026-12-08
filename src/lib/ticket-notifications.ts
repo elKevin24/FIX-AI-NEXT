@@ -13,6 +13,7 @@ import { PartsApprovalRequiredEmail } from '@/emails/PartsApprovalRequired';
 export interface TicketNotificationData {
     id: string;
     ticketNumber?: string | null;
+    publicAccessToken?: string | null;
     title: string;
     description?: string;
     status: string;
@@ -30,6 +31,14 @@ export interface TicketNotificationData {
         name?: string | null;
         email: string;
     } | null;
+}
+
+export function getPublicTicketLink(
+    ticket: Pick<TicketNotificationData, 'id' | 'ticketNumber' | 'publicAccessToken'>
+): string {
+    const baseUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app';
+    const token = ticket.publicAccessToken || ticket.ticketNumber || ticket.id;
+    return `${baseUrl}/tickets/status/${token}`;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -85,7 +94,7 @@ export async function notifyPartsApprovalRequired(
                 quantity,
                 priceAtProposal,
                 total,
-                ticketLink: `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets/${ticket.id}`
+                ticketLink: getPublicTicketLink(ticket)
             })
         });
     }
@@ -97,7 +106,7 @@ export async function notifyPartsApprovalRequired(
  */
 export async function notifyTicketStatusChange(
     ticket: TicketNotificationData,
-    { oldStatus, newStatus, note }: { oldStatus: string; newStatus: string; note?: string }
+    { oldStatus, newStatus, note, isInternal }: { oldStatus: string; newStatus: string; note?: string; isInternal?: boolean }
 ) {
     const ticketRef = ticket.ticketNumber;
     const statusLabel = STATUS_LABELS[newStatus] || newStatus;
@@ -126,8 +135,8 @@ export async function notifyTicketStatusChange(
                 ticketTitle: ticket.title,
                 oldStatus: STATUS_LABELS[oldStatus] || oldStatus,
                 newStatus: statusLabel,
-                ticketLink: `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets/${ticket.id}`,
-                note: note
+                ticketLink: getPublicTicketLink(ticket),
+                note: isInternal ? undefined : note
             })
         });
     }
@@ -187,7 +196,7 @@ export async function notifyTicketCreated(ticket: TicketNotificationData) {
                  ticketTitle: ticket.title,
                  deviceType: ticket.deviceType || '',
                  deviceModel: ticket.deviceModel || '',
-                 ticketLink: `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets/${ticket.id}`
+                 ticketLink: getPublicTicketLink(ticket)
             })
         });
     }

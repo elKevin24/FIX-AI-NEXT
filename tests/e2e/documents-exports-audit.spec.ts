@@ -10,7 +10,7 @@ const TINY_PNG = Buffer.from(
 );
 
 test.describe('Documents, PDFs, Exports, Vercel Blob Attachments, Print Views & Audit Logs', () => {
-  test('should upload and delete real attachment via Vercel Blob and download valid PDFs and exports', async ({ page }) => {
+  test('should upload and delete real attachment via Vercel Blob and download valid PDFs and exports', async ({ page, browser }) => {
     test.setTimeout(90000);
     const monitors = attachRuntimeMonitors(page);
 
@@ -38,6 +38,19 @@ test.describe('Documents, PDFs, Exports, Vercel Blob Attachments, Print Views & 
       const uploaded = await uploadRes.json();
       attachmentId = uploaded.id;
       expect(uploaded.url).toBeTruthy();
+      expect(uploaded.url).toMatch(/^\/api\/tickets\//);
+
+      const authDownloadRes = await page.request.get(uploaded.url);
+      expect(authDownloadRes.status()).toBe(200);
+      expect(authDownloadRes.headers()['content-type']).toContain('image/png');
+
+      const anonContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      try {
+        const unauthDownloadRes = await anonContext.request.get(uploaded.url);
+        expect(unauthDownloadRes.status()).toBe(401);
+      } finally {
+        await anonContext.close();
+      }
     } finally {
       if (attachmentId) {
         const delRes = await page.request.delete(`/api/tickets/${ticketId}/attachments`, {

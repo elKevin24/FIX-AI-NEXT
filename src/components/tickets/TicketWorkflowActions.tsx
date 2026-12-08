@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useActionState } from 'react';
+import { useRouter } from 'next/navigation';
 import { updateTicketStatus } from '@/lib/actions';
 import { Button } from '@/components/ui/Button';
 import { CancelTicketDialog } from './actions/CancelTicketDialog';
@@ -34,6 +35,7 @@ interface TicketWorkflowActionsProps {
 }
 
 export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin, currentUserId }: TicketWorkflowActionsProps) {
+    const router = useRouter();
     // Dialog States
     const [showCancelDialog, setShowCancelDialog] = useState(false);
     const [showResolveDialog, setShowResolveDialog] = useState(false);
@@ -46,6 +48,10 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
     const [, startAction, isStarting] = useActionState(updateTicketStatus, null);
     const [, resumeAction, isResuming] = useActionState(updateTicketStatus, null);
     const [, closeAction, isClosing] = useActionState(updateTicketStatus, null);
+
+    const handleStatusChangeSuccess = () => {
+        router.refresh();
+    };
 
     const isAssignedToMe = ticket.assignedTo?.id === currentUserId;
     const canAct = isAdmin || isAssignedToMe || ticket.status === 'OPEN'; // Open tickets can be grabbed
@@ -214,30 +220,35 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
                 ticketTitle={ticket.title}
                 isOpen={showTakeDialog}
                 onClose={() => setShowTakeDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
 
             <ReopenTicketDialog 
                 ticketId={ticket.id}
                 isOpen={showReopenDialog}
                 onClose={() => setShowReopenDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
 
             <CancelTicketDialog 
                 ticketId={ticket.id}
                 isOpen={showCancelDialog}
                 onClose={() => setShowCancelDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
             
             <ResolveTicketDialog
                 ticketId={ticket.id}
                 isOpen={showResolveDialog}
                 onClose={() => setShowResolveDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
 
             <WaitForPartsDialog
                 ticketId={ticket.id}
                 isOpen={showWaitPartsDialog}
                 onClose={() => setShowWaitPartsDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
 
             <AssignTechnicianDialog
@@ -249,6 +260,7 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
                 users={availableUsers}
                 isOpen={showAssignDialog}
                 onClose={() => setShowAssignDialog(false)}
+                onSuccess={handleStatusChangeSuccess}
             />
         </div>
     );

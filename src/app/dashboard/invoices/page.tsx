@@ -1,7 +1,11 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { InvoiceStatus } from '@prisma/client';
-import { getInvoicesPaginated, getInvoiceSummaryStats } from '@/lib/invoice-actions';
+import type { UserRole } from '@prisma/client';
+import { hasPermission } from '@/lib/auth-utils';
+import { Card, CardBody, Button } from '@/components/ui';
+import { getInvoices, getInvoicesPaginated, getInvoiceSummaryStats } from '@/lib/invoice-actions';
 import InvoicesClient from './InvoicesClient';
 
 export const metadata = {
@@ -30,6 +34,34 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
 
   if (!session?.user?.tenantId) {
     redirect('/login');
+  }
+
+  const role = session.user.role as UserRole;
+  const canAccessInvoices =
+    hasPermission(role, 'canGenerateInvoices') ||
+    hasPermission(role, 'canRegisterPayments') ||
+    hasPermission(role, 'canCancelInvoices');
+
+  if (!canAccessInvoices) {
+    return (
+      <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
+        <Card>
+          <CardBody>
+            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center', padding: '1rem' }}>
+              <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-error-600)', margin: 0 }}>
+                Acceso denegado
+              </h1>
+              <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                No tienes permisos para acceder a facturación.
+              </p>
+              <Button as={Link} href="/dashboard" variant="primary" size="sm">
+                Volver al Dashboard
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    );
   }
 
   const params = await searchParams;

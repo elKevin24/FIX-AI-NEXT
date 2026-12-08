@@ -5,10 +5,12 @@
  * Delegating domain transactions and calculations to POSUseCases.
  */
 
-import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+import { requireTenantSession, assertPermission } from '@/lib/auth-context';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { getTaxRate } from './tenant-settings-actions';
-import { CreatePOSSaleSchema } from '@/lib/schemas';
+import { CreatePOSSaleSchema, uuidField } from '@/lib/schemas';
 import {
   POSCartItem,
   POSPaymentItem,
@@ -32,20 +34,39 @@ function revalidatePOSPaths() {
   revalidatePath('/dashboard/parts');
 }
 
+function assertPOSReadAccess(userRole: string): void {
+  if (
+    !hasPermission(userRole, 'canCreatePOSSale') &&
+    !hasPermission(userRole, 'canVoidPOSSale') &&
+    !hasPermission(userRole, 'canManageQuotations')
+  ) {
+    throw new AuthorizationError('No tienes permiso para consultar información de punto de venta');
+  }
+}
+
 /**
  * Returns parts with available stock for the POS product picker.
  */
 export async function getPartsForPOS(search?: string) {
-  const { db } = await requireTenantSession();
+  const { userRole, db } = await requireTenantSession();
+  assertPOSReadAccess(userRole);
   return await GetPartsForPOSUseCase.execute(search, db);
 }
+
+const VoidPOSSaleSchema = z.object({
+  saleId: uuidField('ID de venta inválido'),
+  reason: z.string({ error: 'Debe proporcionar una razón para anular la venta' })
+    .trim()
+    .min(1, 'Debe proporcionar una razón para anular la venta')
+    .max(500, 'La razón es demasiado larga'),
+});
 
 /**
  * Creates a POS sale with atomically validated stock and mixed-payment support.
  */
 export async function createPOSSale(rawData: CreatePOSSaleData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'realizar ventas');
+  await assertPermission(userRole, 'canCreatePOSSale', 'No tienes permiso para realizar ventas');
 
   const validatedFields = CreatePOSSaleSchema.safeParse(rawData);
   if (!validatedFields.success) {
@@ -71,11 +92,16 @@ export async function createPOSSale(rawData: CreatePOSSaleData) {
  */
 export async function voidPOSSale(saleId: string, reason: string) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'anular ventas');
+  await assertPermission(userRole, 'canVoidPOSSale', 'No tienes permiso para anular ventas');
+
+  const validatedFields = VoidPOSSaleSchema.safeParse({ saleId, reason });
+  if (!validatedFields.success) {
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
+  }
 
   const result = await VoidPOSSaleUseCase.execute(
-    saleId,
-    reason,
+    validatedFields.data.saleId,
+    validatedFields.data.reason,
     tenantId,
     userId,
     db
@@ -89,7 +115,8 @@ export async function voidPOSSale(saleId: string, reason: string) {
  * Returns POS sales with optional filters applied.
  */
 export async function getPOSSales(filters?: POSSaleFilters) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertPOSReadAccess(userRole);
   return await GetPOSSalesUseCase.execute(filters, tenantId, db);
 }
 
@@ -105,7 +132,8 @@ export async function getPOSSalesPaginated(filters?: POSSalePaginatedFilters) {
  * Returns customers for the POS customer selector (max 20 results).
  */
 export async function getCustomersForPOS(search?: string) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertPOSReadAccess(userRole);
   return await GetCustomersForPOSUseCase.execute(search, tenantId, db);
 }
 
@@ -113,6 +141,7 @@ export async function getCustomersForPOS(search?: string) {
  * Returns aggregated POS sales statistics for a time range.
  */
 export async function getPOSSalesStats(from?: Date, to?: Date) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertPOSReadAccess(userRole);
   return await GetPOSSalesStatsUseCase.execute(from, to, tenantId, db);
 }

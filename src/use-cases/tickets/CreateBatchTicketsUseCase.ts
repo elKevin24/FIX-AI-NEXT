@@ -97,6 +97,7 @@ export class CreateBatchTicketsUseCase {
                     await this.notifier({
                         id: ticket.id,
                         ticketNumber: ticket.ticketNumber,
+                        publicAccessToken: ticket.publicAccessToken,
                         title: ticket.title,
                         deviceType: ticket.deviceType,
                         deviceModel: ticket.deviceModel,

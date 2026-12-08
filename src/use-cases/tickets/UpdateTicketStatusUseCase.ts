@@ -3,9 +3,10 @@ import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { createNotification } from '@/lib/notification-service';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
-import type { Prisma, TicketStatus } from '@prisma/client';
+import type { Prisma, TicketStatus, UserRole } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { canTransitionTo } from '@/lib/ticket-state-machine';
+import { AuthorizationError, requireTicketStatusPermission } from '@/lib/auth-utils';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
 export interface UpdateTicketStatusParams {
@@ -14,6 +15,7 @@ export interface UpdateTicketStatusParams {
     note?: string | null;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
 }
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
@@ -26,7 +28,7 @@ export interface UpdateTicketStatusDependencies {
 
 export class UpdateTicketStatusUseCase {
     static async execute(
-        { ticketId, status, note, tenantId, userId }: UpdateTicketStatusParams,
+        { ticketId, status, note, tenantId, userId, userRole }: UpdateTicketStatusParams,
         deps?: UpdateTicketStatusDependencies
     ) {
         const tenantDb = deps?.db ?? getTenantPrisma(tenantId, userId);
@@ -42,7 +44,11 @@ export class UpdateTicketStatusUseCase {
              throw new NotFoundError('Ticket', ticketId);
         }
 
-        // Consult domain state machine
+        if (userRole === 'TECHNICIAN' && existingTicket.assignedToId !== userId) {
+            throw new AuthorizationError('Solo puedes cambiar el estado de tickets asignados a ti');
+        }
+
+        // Consult domain state machine and RBAC permission
         if (status !== existingTicket.status) {
             if (!canTransitionTo(existingTicket.status, status)) {
                 throw new ValidationError(
@@ -50,6 +56,7 @@ export class UpdateTicketStatusUseCase {
                     'status'
                 );
             }
+            requireTicketStatusPermission(userRole, existingTicket.status, status);
         }
 
         const isTerminal = status === 'CANCELLED' || status === 'DELETED';
@@ -119,6 +126,7 @@ export class UpdateTicketStatusUseCase {
                     {
                         id: existingTicket.id,
                         ticketNumber: existingTicket.ticketNumber,
+                        publicAccessToken: existingTicket.publicAccessToken,
                         title: existingTicket.title,
                         status: existingTicket.status,
                         tenantId: existingTicket.tenantId,
@@ -132,7 +140,8 @@ export class UpdateTicketStatusUseCase {
                     { 
                         oldStatus: existingTicket.status, 
                         newStatus: status,
-                        note: note || "Cambio de estado"
+                        note: undefined,
+                        isInternal: true,
                     }
                  );
              } catch (e) {

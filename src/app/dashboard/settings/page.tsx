@@ -43,17 +43,19 @@ export default async function SettingsPage() {
                     </div>
                 </div>
 
-                <Link href="/dashboard/settings/business" className={styles['card']} style={{ textDecoration: 'none' }}>
-                    <h3>Datos del Negocio</h3>
-                    <div style={{ marginTop: '1rem' }}>
-                        <p style={{ color: 'var(--text-secondary)' }}>
-                            Configura el nombre, NIT, dirección y datos fiscales de tu negocio para facturas y documentos.
-                        </p>
-                        <p style={{ color: 'var(--primary)', marginTop: '0.5rem' }}>
-                            Configurar &rarr;
-                        </p>
-                    </div>
-                </Link>
+                {hasPermission(session.user.role as UserRole, 'canManageTenantSettings') && (
+                    <Link href="/dashboard/settings/business" className={styles['card']} style={{ textDecoration: 'none' }}>
+                        <h3>Datos del Negocio</h3>
+                        <div style={{ marginTop: '1rem' }}>
+                            <p style={{ color: 'var(--text-secondary)' }}>
+                                Configura el nombre, NIT, dirección y datos fiscales de tu negocio para facturas y documentos.
+                            </p>
+                            <p style={{ color: 'var(--primary)', marginTop: '0.5rem' }}>
+                                Configurar &rarr;
+                            </p>
+                        </div>
+                    </Link>
+                )}
 
                 {hasPermission(session.user.role as UserRole, 'canManageTemplates') && (
                     <Link href="/dashboard/settings/service-templates" className={styles['card']} style={{ textDecoration: 'none' }}>

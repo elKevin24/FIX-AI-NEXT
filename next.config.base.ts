@@ -3,26 +3,97 @@ import { withSerwist } from "@serwist/turbopack";
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Pragmatic CSP (per Next.js docs "Without Nonces"):
-// allows the inline scripts/styles Next.js emits while blocking objects,
-// base-uri redirection, clickjacking and mixed content in production.
-const cspHeader = [
-  "default-src 'self'",
-  isProduction
-    ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
-  "font-src 'self' data:",
-  isProduction
-    ? "connect-src 'self' https:"
-    : "connect-src 'self' https: wss: ws:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog https://*.gstatic.com https://*.run.app",
-  ...(isProduction ? ["upgrade-insecure-requests"] : []),
-].join('; ');
+const HOSTNAME_CHARS_PATTERN = /^[a-zA-Z0-9.-]+$/;
+
+function isValidEmbedOrigin(entry: string): boolean {
+  if (entry === "'self'") return true;
+
+  const lower = entry.toLowerCase();
+  const scheme = lower.startsWith('https://')
+    ? 'https://'
+    : lower.startsWith('http://')
+      ? 'http://'
+      : null;
+  if (!scheme) return false;
+
+  const authority = lower.slice(scheme.length);
+  if (
+    !authority ||
+    authority.includes('/') ||
+    authority.includes('?') ||
+    authority.includes('#') ||
+    authority.includes('@')
+  ) {
+    return false;
+  }
+
+  const normalizedForUrl = authority.startsWith('*.')
+    ? `${scheme}wildcard.${authority.slice(2)}`
+    : lower;
+
+  try {
+    const parsed = new URL(normalizedForUrl);
+    if (parsed.origin !== normalizedForUrl) return false;
+    return (
+      HOSTNAME_CHARS_PATTERN.test(parsed.hostname) &&
+      !parsed.hostname.startsWith('.') &&
+      !parsed.hostname.endsWith('.') &&
+      !parsed.hostname.includes('..')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function parseAllowedEmbedOrigins(rawOrigins: string | undefined): string[] {
+  if (!rawOrigins) return [];
+
+  const entries = rawOrigins
+    .split(/[\s,]+/)
+    .map((entry) => entry.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return Array.from(new Set(entries.filter(isValidEmbedOrigin)));
+}
+
+function buildSecurityHeaders() {
+  const allowedEmbedOrigins = parseAllowedEmbedOrigins(process.env['ALLOW_EMBED_ORIGINS']);
+  const externalEmbedOrigins = allowedEmbedOrigins.filter((origin) => origin !== "'self'");
+  const hasEmbedOrigins = allowedEmbedOrigins.length > 0;
+
+  const frameAncestorsDirective = hasEmbedOrigins
+    ? ["frame-ancestors", "'self'", ...externalEmbedOrigins].join(' ')
+    : "frame-ancestors 'none'";
+
+  // Pragmatic CSP (per Next.js docs "Without Nonces"):
+  // allows the inline scripts/styles Next.js emits while blocking objects,
+  // base-uri redirection, clickjacking and mixed content in production.
+  const cspHeader = [
+    "default-src 'self'",
+    isProduction
+      ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    isProduction
+      ? "connect-src 'self' https:"
+      : "connect-src 'self' https: wss: ws:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    frameAncestorsDirective,
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+  ].join('; ');
+
+  const xFrameOptionsHeader = !hasEmbedOrigins
+    ? [{ key: 'X-Frame-Options', value: 'DENY' }]
+    : externalEmbedOrigins.length === 0
+      ? [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]
+      : [];
+
+  return { cspHeader, xFrameOptionsHeader };
+}
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -42,10 +113,6 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'fix-ai-next.vercel.app',
       },
-      {
-        protocol: 'https',
-        hostname: '*.public.blob.vercel-storage.com',
-      },
     ],
   },
 
@@ -64,6 +131,8 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    const { cspHeader, xFrameOptionsHeader } = buildSecurityHeaders();
+
     return [
       {
         source: '/:path*',
@@ -72,6 +141,7 @@ const nextConfig: NextConfig = {
             key: 'X-DNS-Prefetch-Control',
             value: 'on',
           },
+          ...xFrameOptionsHeader,
           ...(isProduction
             ? [
                 {

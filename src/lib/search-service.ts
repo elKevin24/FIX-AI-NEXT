@@ -1,7 +1,10 @@
 import 'server-only';
 
+import { Prisma, type UserRole } from '@prisma/client';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
 
 export type SearchResult = {
   type: 'CUSTOMER' | 'TICKET' | 'PART';
@@ -17,16 +20,34 @@ export type SearchResult = {
  * Realiza una búsqueda inteligente (Fuzzy Search) en múltiples entidades.
  * Utiliza índices GIN y pg_trgm para velocidad y tolerancia a errores.
  */
-export async function globalSmartSearch(query: string): Promise<SearchResult[]> {
+export async function globalSmartSearch(
+  query: string,
+  userId?: string,
+  userRole?: string | null
+): Promise<SearchResult[]> {
   const session = await auth();
   if (!session?.user?.tenantId) return [];
 
   const tenantId = session.user.tenantId;
+  const effectiveUserId = userId ?? session.user.id;
+  const effectiveUserRole = userRole ?? session.user.role;
+  const isSuperAdminUser = isSuperAdmin(session.user);
+  const canViewAllTickets =
+    isSuperAdminUser ||
+    (Boolean(effectiveUserRole) &&
+      hasPermission(effectiveUserRole as UserRole, 'canViewAllTickets'));
+
+  const ticketAccessFilter = canViewAllTickets
+    ? Prisma.empty
+    : effectiveUserId
+      ? Prisma.sql`AND ("assignedToId" = ${effectiveUserId}::uuid OR (status = 'OPEN'::"TicketStatus" AND "assignedToId" IS NULL))`
+      : Prisma.sql`AND (status = 'OPEN'::"TicketStatus" AND "assignedToId" IS NULL)`;
+
   const sanitizedQuery = query.trim();
 
   if (sanitizedQuery.length < 2) return [];
 
-  const db = getTenantPrisma(tenantId, session.user.id);
+  const db = getTenantPrisma(tenantId, effectiveUserId);
 
   // Umbral de similitud (0 a 1). 0.3 es permisivo, 0.1 es muy permisivo.
   // pg_trgm por defecto usa 0.3
@@ -85,6 +106,7 @@ export async function globalSmartSearch(query: string): Promise<SearchResult[]> 
       ) as score
     FROM tickets
     WHERE "tenantId" = ${tenantId}::uuid
+      ${ticketAccessFilter}
     AND (
       title % ${sanitizedQuery} OR 
       title ILIKE ${'%' + sanitizedQuery + '%'} OR

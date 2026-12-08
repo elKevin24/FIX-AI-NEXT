@@ -4,7 +4,7 @@ import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { logAction } from '@/lib/audit-service';
 import { TechnicianStatus, type UserRole } from '@prisma/client';
-import { isAdmin, isManager } from '@/lib/auth-utils';
+import { isAdmin, isManager, canModifyUser } from '@/lib/auth-utils';
 import { TechnicianUnavailabilitySchema } from '@/lib/schemas';
 import { z } from 'zod';
 
@@ -142,6 +142,10 @@ export async function PATCH(
       );
     }
 
+    if (!canModifyUser(role, technician.role as UserRole, isSelf)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const updated = await db.user.update({
       where: { id },
       data: {
@@ -225,6 +229,10 @@ export async function POST(
         { error: 'Technician not found' },
         { status: 404 }
       );
+    }
+
+    if (!canModifyUser(role, technician.role as UserRole, isSelf)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const unavailability = await db.technicianUnavailability.create({

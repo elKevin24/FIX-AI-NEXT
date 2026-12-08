@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+import { assertPermission, requireTenantSession } from '@/lib/auth-context';
+import { hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 import {
   CreateServiceTemplateSchema,
   UpdateServiceTemplateSchema,
@@ -33,32 +35,35 @@ import {
 export type { ServiceTemplateFormData, TemplateAnalytics };
 
 /**
- * Asserts valid tenant session with ADMIN role for service template actions.
- * Throws "No autorizado" if no session and "Permiso denegado" if not admin.
+ * Asserts valid tenant session with template management permission for service template actions.
+ * Throws "No autorizado" if no session and "Permiso denegado" if lacking canManageTemplates.
  */
 async function requireTemplateAdminSession() {
   const session = await requireTenantSession();
-  if (session.userRole !== 'ADMIN') {
+  if (!hasPermission(session.userRole as UserRole, 'canManageTemplates')) {
     throw new Error('Permiso denegado');
   }
   return session;
 }
 
+const ValidateTemplateStockSchema = z.object({
+  templateId: z.guid({ error: 'ID de plantilla inválido' }),
+});
+
 /**
  * Validate if there's sufficient stock for all required parts in a template
  */
 export async function validateTemplateStock(
-  templateId: string,
-  requestedTenantId?: string
+  templateId: string
 ): Promise<TemplateStockValidation> {
-  const { tenantId, db } = await requireTenantSession();
-  if (requestedTenantId && requestedTenantId !== tenantId) {
-    throw new Error('No autorizado');
+  const { db } = await requireTenantSession();
+  const parsed = ValidateTemplateStockSchema.safeParse({ templateId });
+  if (!parsed.success) {
+    throw new Error(`Error de validación: ${parsed.error.issues[0]?.message ?? 'ID de plantilla inválido'}`);
   }
-  z.string().trim().min(1, 'ID de plantilla requerido').parse(templateId);
 
   const template = await db.serviceTemplate.findUnique({
-    where: { id: templateId },
+    where: { id: parsed.data.templateId },
     include: {
       defaultParts: {
         where: { required: true },
@@ -101,9 +106,9 @@ export async function validateTemplateStock(
   };
 }
 
-// ============================================================================
+// ======
 // TEMPLATE QUERIES
-// ============================================================================
+// ======
 
 export async function getServiceTemplates() {
   const { db } = await requireTenantSession();
@@ -120,9 +125,9 @@ export async function getServiceTemplate(id: string) {
   return GetServiceTemplateByIdUseCase.execute(id, tenantId, db);
 }
 
-// ============================================================================
+// ======
 // TEMPLATE CRUD (ADMIN ONLY)
-// ============================================================================
+// ======
 
 export async function createServiceTemplate(formData: FormData) {
   const { tenantId, userId, db } = await requireTemplateAdminSession();
@@ -188,13 +193,14 @@ export async function duplicateServiceTemplate(id: string) {
   return duplicate;
 }
 
-// ============================================================================
+// ======
 // CREATE TICKET FROM TEMPLATE
-// ============================================================================
+// ======
 
 export async function createTicketFromTemplate(formData: FormData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'crear tickets desde plantilla');
+
+  await assertPermission(userRole, 'canCreateTickets', 'No tienes permiso para crear tickets');
 
   const formDataObj = Object.fromEntries(formData);
 
@@ -234,9 +240,9 @@ export async function createTicketFromTemplate(formData: FormData) {
   return ticket;
 }
 
-// ============================================================================
+// ======
 // TEMPLATE DEFAULT PARTS
-// ============================================================================
+// ======
 
 export async function getAvailableParts() {
   const { db } = await requireTenantSession();
@@ -294,9 +300,9 @@ export async function removePartFromTemplate(id: string) {
   return { success: true };
 }
 
-// ============================================================================
+// ======
 // ANALYTICS
-// ============================================================================
+// ======
 
 export async function getTemplateAnalytics(startDate?: Date, endDate?: Date): Promise<TemplateAnalytics> {
   const { db } = await requireTemplateAdminSession();

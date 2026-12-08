@@ -8,11 +8,17 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { CreditNoteStatus } from '@prisma/client';
-import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+
+import { requireTenantSession, assertPermission } from '@/lib/auth-context';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { getTenantSettingsForDocuments } from './tenant-settings-actions';
 import {
     CreateCreditNoteSchema,
     ProcessRefundSchema,
+    GetPOSSaleForReturnSchema,
+    GetCreditNoteByIdSchema,
+    GetCreditNoteForPrintSchema,
+    CancelCreditNoteSchema,
     CreditNoteListItem,
     GetPOSSaleForReturnUseCase,
     CreateCreditNoteUseCase,
@@ -26,12 +32,28 @@ import {
 
 export type { CreditNoteListItem };
 
+function assertCreditNoteReadAccess(userRole: string): void {
+    if (
+        !hasPermission(userRole, 'canCreateCreditNotes') &&
+        !hasPermission(userRole, 'canProcessRefunds') &&
+        !hasPermission(userRole, 'canCancelCreditNotes')
+    ) {
+        throw new AuthorizationError('No tienes permiso para consultar notas de crédito');
+    }
+}
+
 /**
  * Get a POS sale with its items for creating a credit note
  */
 export async function getPOSSaleForReturn(saleId: string) {
-    const { db } = await requireTenantSession();
-    return await GetPOSSaleForReturnUseCase.execute(saleId, db);
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
+
+    const validated = GetPOSSaleForReturnSchema.safeParse({ saleId });
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
+    return await GetPOSSaleForReturnUseCase.execute(validated.data.saleId, db);
 }
 
 /**
@@ -39,11 +61,16 @@ export async function getPOSSaleForReturn(saleId: string) {
  */
 export async function createCreditNote(data: z.infer<typeof CreateCreditNoteSchema>) {
     const { tenantId, userId, userRole, db } = await requireTenantSession();
-    await assertNotViewer(userRole, 'crear notas de crédito');
-    const validated = CreateCreditNoteSchema.parse(data);
+
+    await assertPermission(userRole, 'canCreateCreditNotes', 'No tienes permiso para crear notas de crédito');
+
+    const validated = CreateCreditNoteSchema.safeParse(data);
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
 
     const creditNote = await CreateCreditNoteUseCase.execute(
-        validated,
+        validated.data,
         tenantId,
         userId,
         db
@@ -63,7 +90,8 @@ export async function getCreditNotes(filters?: {
     startDate?: Date;
     endDate?: Date;
 }) {
-    const { db } = await requireTenantSession();
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
     return await GetCreditNotesUseCase.execute(filters, db);
 }
 
@@ -71,8 +99,14 @@ export async function getCreditNotes(filters?: {
  * Get a single credit note by ID with all details
  */
 export async function getCreditNoteById(id: string) {
-    const { db } = await requireTenantSession();
-    return await GetCreditNoteByIdUseCase.execute(id, db);
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
+
+    const validated = GetCreditNoteByIdSchema.safeParse({ id });
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
+    return await GetCreditNoteByIdUseCase.execute(validated.data.id, db);
 }
 
 /**
@@ -80,10 +114,15 @@ export async function getCreditNoteById(id: string) {
  */
 export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
     const { userId, userRole, db } = await requireTenantSession();
-    await assertNotViewer(userRole, 'procesar reembolsos');
-    const validated = ProcessRefundSchema.parse(data);
 
-    const updated = await ProcessRefundUseCase.execute(validated, userId, db);
+    await assertPermission(userRole, 'canProcessRefunds', 'No tienes permiso para procesar reembolsos');
+
+    const validated = ProcessRefundSchema.safeParse(data);
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
+
+    const updated = await ProcessRefundUseCase.execute(validated.data, userId, db);
 
     revalidatePath('/dashboard/pos/returns');
     return { success: true, data: updated };
@@ -93,11 +132,21 @@ export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
  * Cancel a credit note (only pending ones)
  */
 export async function cancelCreditNote(id: string, reason: string) {
-    const { userRole, db } = await requireTenantSession();
-    await assertNotViewer(userRole, 'cancelar notas de crédito');
-    const validId = z.string().trim().min(1, 'ID requerido').parse(id);
-    const validReason = z.string().trim().min(1, 'El motivo es requerido').max(500).parse(reason);
-    const result = await CancelCreditNoteUseCase.execute(validId, validReason, db);
+
+    const { tenantId, userRole, db } = await requireTenantSession();
+    await assertPermission(userRole, 'canCancelCreditNotes', 'No tienes permiso para cancelar notas de crédito');
+
+    const validated = CancelCreditNoteSchema.safeParse({ id, reason });
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
+
+    const result = await CancelCreditNoteUseCase.execute(
+        validated.data.id,
+        validated.data.reason,
+        tenantId,
+        db
+    );
 
     revalidatePath('/dashboard/pos/returns');
     revalidatePath('/dashboard/pos/history');
@@ -108,7 +157,8 @@ export async function cancelCreditNote(id: string, reason: string) {
  * Get credit note stats
  */
 export async function getCreditNoteStats() {
-    const { db } = await requireTenantSession();
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
     return await GetCreditNoteStatsUseCase.execute(db);
 }
 
@@ -116,8 +166,10 @@ export async function getCreditNoteStats() {
  * Search POS sales for returns
  */
 export async function searchSalesForReturn(search: string) {
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
+
     try {
-        const { db } = await requireTenantSession();
         return await SearchSalesForReturnUseCase.execute(search, db);
     } catch {
         return [];
@@ -128,7 +180,15 @@ export async function searchSalesForReturn(search: string) {
  * Get data for credit note PDF/print
  */
 export async function getCreditNoteForPrint(id: string) {
-    const creditNote = await getCreditNoteById(id);
+    const { userRole } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
+
+    const validated = GetCreditNoteForPrintSchema.safeParse({ id });
+    if (!validated.success) {
+        throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
+    }
+
+    const creditNote = await getCreditNoteById(validated.data.id);
     const settings = await getTenantSettingsForDocuments();
 
     return {

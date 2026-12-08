@@ -80,7 +80,8 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
             });
 
             if (!res.ok) {
-                throw new Error('Failed to delete');
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Failed to delete');
             }
 
             addToast('Archivo eliminado', 'SUCCESS');
@@ -131,6 +132,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
                                         alt={att.filename} 
                                         width={200}
                                         height={150}
+                                        unoptimized
                                         loading="lazy"
                                         className={styles['imagePreview']} 
                                     />

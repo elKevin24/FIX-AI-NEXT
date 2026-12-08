@@ -3,6 +3,7 @@ import bcryptjs from 'bcryptjs';
 import type { UserRole, Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import {
+  AuthorizationError,
   validateTenantAccess,
   canModifyUser,
   requireAdminOrManager,
@@ -43,14 +44,14 @@ export class CreateManagedUserUseCase {
     db: TenantDb
   ) {
     if ((input.role as string) === 'SUPER_ADMIN') {
-      throw new Error('No está permitido crear usuarios con el rol Super Administrador');
+      throw new AuthorizationError('No está permitido crear usuarios con el rol Super Administrador');
     }
 
     requireAdminOrManager(creatorRole);
 
     const assignableRoles = getAssignableRoles(creatorRole);
     if (!isAdmin(creatorRole) && !assignableRoles.includes(input.role)) {
-      throw new Error(`No puedes asignar el rol ${input.role}. Roles disponibles: ${assignableRoles.join(', ')}`);
+      throw new AuthorizationError(`No puedes asignar el rol ${input.role}. Roles disponibles: ${assignableRoles.join(', ')}`);
     }
 
     const existingUser = await db.user.findFirst({
@@ -139,7 +140,7 @@ export class UpdateManagedUserUseCase {
     db: TenantDb
   ) {
     if ((input.role as string) === 'SUPER_ADMIN') {
-      throw new Error('No está permitido asignar el rol Super Administrador');
+      throw new AuthorizationError('No está permitido asignar el rol Super Administrador');
     }
 
     const targetUser = await db.user.findUnique({
@@ -155,10 +156,10 @@ export class UpdateManagedUserUseCase {
     // Proteger usuario SUPER_ADMIN
     if (targetUser.role === 'SUPER_ADMIN') {
       if (actorId !== input.userId) {
-        throw new Error('No autorizado para modificar al Super Administrador');
+        throw new AuthorizationError('No autorizado para modificar al Super Administrador');
       }
       if (input.role && (input.role as string) !== 'SUPER_ADMIN') {
-        throw new Error('No se puede revocar el rol del Super Administrador');
+        throw new AuthorizationError('No se puede revocar el rol del Super Administrador');
       }
     }
 
@@ -168,13 +169,13 @@ export class UpdateManagedUserUseCase {
       requirePermission(actorRole, 'canEditUsers');
 
       if (!canModifyUser(actorRole, targetUser.role as UserRole, isSelf)) {
-        throw new Error('No puedes modificar usuarios de igual o mayor jerarquía');
+        throw new AuthorizationError('No puedes modificar usuarios de igual o mayor jerarquía');
       }
     }
 
     if (input.role && input.role !== targetUser.role) {
       if (!isAdmin(actorRole)) {
-        throw new Error('Solo los administradores pueden cambiar roles');
+        throw new AuthorizationError('Solo los administradores pueden cambiar roles');
       }
 
       if (targetUser.role === 'ADMIN' && input.role !== 'ADMIN') {
@@ -225,13 +226,18 @@ export class UpdateManagedUserUseCase {
       data: updateData,
     });
 
+    const { password: updatedPasswordHash, ...safeChanges } = updateData;
+    const auditChanges = updatedPasswordHash
+      ? { ...safeChanges, passwordChanged: true }
+      : safeChanges;
+
     await db.auditLog.create({
       data: {
         action: 'USER_UPDATED',
         module: 'USERS',
         details: JSON.stringify({
           userId: input.userId,
-          changes: updateData,
+          changes: auditChanges,
           updatedBy: actorId,
         }),
         userId: actorId,
@@ -248,8 +254,11 @@ export class DeleteUserUseCase {
     targetUserId: string,
     tenantId: string,
     actorId: string,
+    actorRole: UserRole,
     db?: TenantDb
   ) {
+    requirePermission(actorRole, 'canDeleteUsers');
+
     if (targetUserId === actorId) {
       throw new Error('No puedes eliminar tu propio usuario');
     }
@@ -266,7 +275,11 @@ export class DeleteUserUseCase {
     validateTenantAccess(tenantId, targetUser.tenantId);
 
     if (targetUser.role === 'SUPER_ADMIN') {
-      throw new Error('No es posible eliminar al Super Administrador del sistema');
+      throw new AuthorizationError('No es posible eliminar al Super Administrador del sistema');
+    }
+
+    if (!canModifyUser(actorRole, targetUser.role as UserRole, false)) {
+      throw new AuthorizationError('No puedes eliminar usuarios de igual o mayor jerarquía');
     }
 
     const deleted = await tenantDb.user.delete({
@@ -300,6 +313,8 @@ export class DeactivateUserUseCase {
     tenantId: string,
     db: TenantDb
   ) {
+    requirePermission(actorRole, 'canDeactivateUsers');
+
     if (userId === actorId) {
       throw new Error('No puedes desactivar tu propia cuenta');
     }
@@ -315,7 +330,7 @@ export class DeactivateUserUseCase {
     validateTenantAccess(tenantId, targetUser.tenantId);
 
     if (!canModifyUser(actorRole, targetUser.role as UserRole, false)) {
-      throw new Error('No puedes desactivar usuarios de igual o mayor jerarquía');
+      throw new AuthorizationError('No puedes desactivar usuarios de igual o mayor jerarquía');
     }
 
     if (targetUser.role === 'ADMIN') {
@@ -357,9 +372,12 @@ export class ReactivateUserUseCase {
   static async execute(
     userId: string,
     actorId: string,
+    actorRole: UserRole,
     tenantId: string,
     db: TenantDb
   ) {
+    requirePermission(actorRole, 'canDeactivateUsers');
+
     const targetUser = await db.user.findUnique({
       where: { id: userId },
     });
@@ -369,6 +387,10 @@ export class ReactivateUserUseCase {
     }
 
     validateTenantAccess(tenantId, targetUser.tenantId);
+
+    if (!canModifyUser(actorRole, targetUser.role as UserRole, actorId === userId)) {
+      throw new AuthorizationError('No puedes reactivar usuarios de igual o mayor jerarquía');
+    }
 
     if (targetUser.isActive) {
       throw new Error('El usuario ya está activo');
@@ -413,6 +435,10 @@ export class ResetPasswordUseCase {
   ) {
     const isSelf = userId === actorId;
 
+    if (!isSelf) {
+      requireAdminOrManager(actorRole);
+    }
+
     const targetUser = await db.user.findUnique({
       where: { id: userId },
     });
@@ -424,7 +450,7 @@ export class ResetPasswordUseCase {
     validateTenantAccess(tenantId, targetUser.tenantId);
 
     if (!isSelf && !canModifyUser(actorRole, targetUser.role as UserRole, false)) {
-      throw new Error('No puedes resetear la contraseña de usuarios de igual o mayor jerarquía');
+      throw new AuthorizationError('No puedes resetear la contraseña de usuarios de igual o mayor jerarquía');
     }
 
     let finalPassword = newPassword;

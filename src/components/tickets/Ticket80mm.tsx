@@ -163,7 +163,7 @@ const Ticket80mm = forwardRef<HTMLDivElement, Ticket80mmProps>(
             return () => {
                 cancelled = true;
             };
-        }, [ticket.id, showQR, baseUrl]);
+        }, [ticket.id, ticket.publicAccessToken, showQR, baseUrl]);
 
         return (
             <div ref={ref} className={styles['ticket80mm']}>

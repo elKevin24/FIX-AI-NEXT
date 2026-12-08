@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { duplicateServiceTemplate, createTicketFromTemplate } from './service-template-actions';
+import { createServiceTemplate, duplicateServiceTemplate, createTicketFromTemplate } from './service-template-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { revalidatePath } from 'next/cache';
@@ -89,6 +89,76 @@ describe('service-template-actions', () => {
     it('should throw "Plantilla no encontrada" if template does not exist', async () => {
       mockDb.serviceTemplate.findUnique.mockResolvedValue(null);
       await expect(duplicateServiceTemplate('invalid-id')).rejects.toThrow('Plantilla no encontrada');
+    });
+
+    it('should succeed for SUPER_ADMIN and MANAGER (#73)', async () => {
+      const originalTemplate = {
+        id: 'temp-1',
+        name: 'Original',
+        category: 'REPAIR',
+        defaultTitle: 'Title',
+        defaultDescription: 'Desc',
+        defaultPriority: 'Medium',
+        estimatedDuration: 60,
+        laborCost: 100,
+        color: '#000000',
+        icon: '🔧',
+        tenantId: 'tenant-1',
+        defaultParts: [],
+      };
+
+      for (const role of ['SUPER_ADMIN', 'MANAGER'] as const) {
+        vi.clearAllMocks();
+        (auth as any).mockResolvedValue({ user: { ...mockSession.user, role } });
+        (getTenantPrisma as any).mockReturnValue(mockDb);
+        mockDb.serviceTemplate.findUnique.mockResolvedValue(originalTemplate);
+        mockDb.serviceTemplate.create.mockResolvedValue({ ...originalTemplate, id: 'temp-2', name: 'Original (Copia)' });
+
+        const result = await duplicateServiceTemplate('temp-1');
+        expect(result.name).toBe('Original (Copia)');
+      }
+    });
+
+    it('should fail with "Permiso denegado" for TECHNICIAN and VIEWER (#73)', async () => {
+      for (const role of ['TECHNICIAN', 'VIEWER'] as const) {
+        (auth as any).mockResolvedValue({ user: { ...mockSession.user, role } });
+        await expect(duplicateServiceTemplate('temp-1')).rejects.toThrow('Permiso denegado');
+      }
+    });
+  });
+
+  describe('createServiceTemplate (#73)', () => {
+    const buildTemplateFormData = () => {
+      const formData = new FormData();
+      formData.append('name', 'Cambio de Pantalla');
+      formData.append('category', 'REPAIR');
+      formData.append('defaultTitle', 'Cambio de pantalla');
+      formData.append('defaultDescription', 'Reemplazo completo de display');
+      formData.append('defaultPriority', 'Medium');
+      formData.append('isActive', 'true');
+      return formData;
+    };
+
+    it('should succeed for SUPER_ADMIN and MANAGER', async () => {
+      for (const role of ['SUPER_ADMIN', 'MANAGER'] as const) {
+        vi.clearAllMocks();
+        (auth as any).mockResolvedValue({ user: { ...mockSession.user, role } });
+        (getTenantPrisma as any).mockReturnValue(mockDb);
+        mockDb.serviceTemplate.create.mockResolvedValue({ id: 'tpl-new', name: 'Cambio de Pantalla' });
+
+        const result = await createServiceTemplate(buildTemplateFormData());
+        expect(result.id).toBe('tpl-new');
+        expect(mockDb.serviceTemplate.create).toHaveBeenCalledTimes(1);
+        expect(revalidatePath).toHaveBeenCalledWith('/dashboard/settings/service-templates');
+      }
+    });
+
+    it('should fail with "Permiso denegado" for TECHNICIAN and VIEWER', async () => {
+      for (const role of ['TECHNICIAN', 'VIEWER'] as const) {
+        (auth as any).mockResolvedValue({ user: { ...mockSession.user, role } });
+        await expect(createServiceTemplate(buildTemplateFormData())).rejects.toThrow('Permiso denegado');
+      }
+      expect(mockDb.serviceTemplate.create).not.toHaveBeenCalled();
     });
   });
 
@@ -191,6 +261,65 @@ describe('service-template-actions', () => {
       formData.append('customerId', customerId);
 
       await expect(createTicketFromTemplate(formData)).rejects.toThrow(/Stock insuficiente/);
+    });
+
+    it('should deny VIEWER from creating a ticket from template (#98)', async () => {
+      (auth as any).mockResolvedValueOnce({ user: { ...mockSession.user, role: 'VIEWER' } });
+
+      const formData = new FormData();
+      formData.append('templateId', '00000000-0000-0000-0000-000000000001');
+      formData.append('customerId', '00000000-0000-0000-0000-000000000002');
+
+      await expect(createTicketFromTemplate(formData)).rejects.toThrow('No tienes permiso para crear tickets');
+      expect(mockDb.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should allow TECHNICIAN to create a ticket from template (#98)', async () => {
+      (auth as any).mockResolvedValueOnce({ user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN' } });
+
+      const templateId = '00000000-0000-0000-0000-000000000001';
+      const customerId = '00000000-0000-0000-0000-000000000002';
+
+      mockDb.serviceTemplate.findUnique.mockResolvedValueOnce({
+        id: templateId,
+        name: 'Template',
+        defaultTitle: 'Title',
+        defaultDescription: 'Desc',
+        isActive: true,
+        defaultPriority: 'Medium',
+        tenantId: 'tenant-1',
+        defaultParts: [],
+      });
+      mockDb.customer.findUnique.mockResolvedValueOnce({ id: customerId, tenantId: 'tenant-1' });
+      mockTx.ticket.create.mockResolvedValueOnce({ id: 'tick-tech-1', ticketNumber: 'T-200' });
+      mockDb['ticket'] = {
+        findUnique: vi.fn().mockResolvedValueOnce({
+          id: 'tick-tech-1',
+          ticketNumber: 'T-200',
+          title: 'Title',
+          deviceType: 'PC',
+          deviceModel: 'Model X',
+          status: 'OPEN',
+          customerId,
+          tenantId: 'tenant-1',
+          customer: { id: customerId, name: 'Customer', email: 'cust@test.com' },
+          assignedTo: { id: 'tech-1', name: 'Tech' },
+        }),
+      };
+
+      const formData = new FormData();
+      formData.append('templateId', templateId);
+      formData.append('deviceType', 'PC');
+      formData.append('deviceModel', 'Model X');
+      formData.append('customerId', customerId);
+
+      const result = await createTicketFromTemplate(formData);
+      expect(result.id).toBe('tick-tech-1');
+      expect(mockTx.ticket.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ assignedToId: 'tech-1' }),
+        })
+      );
     });
   });
 });

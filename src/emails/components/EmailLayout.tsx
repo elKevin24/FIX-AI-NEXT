@@ -15,6 +15,7 @@ interface EmailLayoutProps {
   previewText: string;
   heading: string;
   children: React.ReactNode;
+  showDashboardLink?: boolean;
 }
 
 const baseUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app';
@@ -23,6 +24,7 @@ export const EmailLayout = ({
   previewText,
   heading,
   children,
+  showDashboardLink = false,
 }: EmailLayoutProps) => {
   return (
     <Html>
@@ -42,11 +44,13 @@ export const EmailLayout = ({
              <Text style={footerText}>
                © {new Date().getFullYear()} FIX-AI Workshop System. Todos los derechos reservados.
              </Text>
-             <Text style={footerText}>
-               <Link href={`${baseUrl}/dashboard`} style={link}>
-                 Ir al Dashboard
-               </Link>
-             </Text>
+             {showDashboardLink && (
+               <Text style={footerText}>
+                 <Link href={`${baseUrl}/dashboard`} style={link}>
+                   Ir al Dashboard
+                 </Link>
+               </Text>
+             )}
            </Section>
         </Container>
       </Body>

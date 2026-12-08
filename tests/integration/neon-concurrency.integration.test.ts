@@ -1,22 +1,56 @@
+import { randomUUID } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 
-const HAS_REAL_DB = Boolean(process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost'));
+const dbUrl = process.env['DATABASE_URL'] || '';
+const HAS_REAL_DB =
+  process.env['RUN_DB_INTEGRATION_TESTS'] === 'true' ||
+  (Boolean(dbUrl) && !dbUrl.includes('localhost') && !dbUrl.includes('127.0.0.1'));
+
+function createClient(connectionString: string): PrismaClient {
+  const adapter =
+    connectionString.includes('neon.tech') || connectionString.includes('neon.build')
+      ? new PrismaNeon({ connectionString })
+      : new PrismaPg({ connectionString });
+  return new PrismaClient({ adapter });
+}
 
 describe.skipIf(!HAS_REAL_DB)('Neon Postgres Integration - Real Concurrency Safety', () => {
   let prisma: PrismaClient;
   let testPartId: string;
-  const tenantId = 'test-concurrency-tenant';
-  const userId = '11111111-1111-1111-1111-111111111111';
+  const runSuffix = Date.now().toString(36);
+  const tenantId = randomUUID();
+  const userId = randomUUID();
 
   beforeAll(async () => {
-    prisma = new PrismaClient();
+    prisma = createClient(dbUrl);
+
+    await prisma.tenant.create({
+      data: {
+        id: tenantId,
+        name: `ConcurrencyTenant-${runSuffix}`,
+        slug: `conc-tenant-${runSuffix}`,
+      },
+    });
+
+    await prisma.user.create({
+      data: {
+        id: userId,
+        email: `conc-user-${runSuffix}@example.com`,
+        password: 'hash-not-used-in-test',
+        name: 'Concurrency User',
+        role: 'ADMIN',
+        tenantId,
+      },
+    });
 
     const created = await prisma.part.create({
       data: {
         name: 'Test Part - Concurrency',
-        sku: `CONC-${Date.now()}`,
+        sku: `CONC-${runSuffix}`,
         quantity: 1,
         cost: new Prisma.Decimal('10.00'),
         price: new Prisma.Decimal('15.00'),
@@ -32,14 +66,19 @@ describe.skipIf(!HAS_REAL_DB)('Neon Postgres Integration - Real Concurrency Safe
 
   afterAll(async () => {
     try {
-      await prisma.part.deleteMany({
-        where: {
-          id: testPartId,
-          tenantId,
-        },
-      });
+      if (prisma) {
+        await prisma.part.deleteMany({
+          where: { tenantId },
+        });
+        await prisma.user.deleteMany({
+          where: { tenantId },
+        });
+        await prisma.tenant.deleteMany({
+          where: { id: tenantId },
+        });
+      }
     } finally {
-      await prisma.$disconnect();
+      await prisma?.$disconnect();
     }
   });
 
@@ -62,7 +101,7 @@ describe.skipIf(!HAS_REAL_DB)('Neon Postgres Integration - Real Concurrency Safe
               }
 
               const updated = await tx.part.update({
-                where: { id: testPartId },
+                where: { id: testPartId, tenantId },
                 data: { quantity: { decrement: 1 } },
               });
 
@@ -74,11 +113,14 @@ describe.skipIf(!HAS_REAL_DB)('Neon Postgres Integration - Real Concurrency Safe
           return { ok: true, data: result };
         } catch (error) {
           const message = error instanceof Error ? error.message : 'unknown error';
+          const code = (error as { code?: string })?.code;
           return {
             ok: false,
             error: message,
             isSerializationError:
+              code === 'P2034' ||
               message.toLowerCase().includes('could not serialize access') ||
+              message.toLowerCase().includes('write conflict') ||
               message.toLowerCase().includes('deadlock') ||
               message.toLowerCase().includes('serializable'),
           };

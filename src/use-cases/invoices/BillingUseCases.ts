@@ -32,6 +32,13 @@ export class GenerateInvoiceFromTicketUseCase {
     userId: string,
     db: TenantDb
   ) {
+    const taxRate = data.taxRate ?? defaultTaxRate;
+    const discountAmount = data.discountAmount ?? 0;
+
+    if (!Number.isFinite(taxRate) || !Number.isFinite(discountAmount)) {
+      throw new Error('Los montos de impuesto y descuento deben ser números válidos');
+    }
+
     const ticket = await db.ticket.findUnique({
       where: { id: data.ticketId },
       include: {
@@ -84,10 +91,28 @@ export class GenerateInvoiceFromTicketUseCase {
     }
 
     const subtotal = laborCost + partsCost;
-    const taxRate = data.taxRate ?? defaultTaxRate;
+    if (
+      !Number.isFinite(laborCost) ||
+      !Number.isFinite(partsCost) ||
+      !Number.isFinite(partsMarkup) ||
+      !Number.isFinite(subtotal)
+    ) {
+      throw new Error('Los montos calculados de la factura deben ser números válidos');
+    }
     const taxAmount = (subtotal * taxRate) / 100;
-    const discountAmount = data.discountAmount ?? 0;
+    if (!Number.isFinite(taxAmount)) {
+      throw new Error('El impuesto calculado de la factura debe ser un número válido');
+    }
+    if (discountAmount < 0 || discountAmount > subtotal) {
+      throw new Error('El descuento no puede superar el subtotal de la factura');
+    }
     const total = subtotal + taxAmount - discountAmount;
+    if (!Number.isFinite(total)) {
+      throw new Error('El total de la factura debe ser un número válido');
+    }
+    if (total < 0) {
+      throw new Error('El total de la factura no puede ser negativo');
+    }
 
     const lastInvoice = await db.invoice.findFirst({
       where: { tenantId },
@@ -413,6 +438,10 @@ export class RegisterInvoicePaymentUseCase {
     userId: string,
     db: TenantDb
   ) {
+    if (!Number.isFinite(data.amount) || data.amount <= 0) {
+      throw new Error('El monto del pago debe ser un número válido mayor a cero');
+    }
+
     const invoice = await db.invoice.findUnique({
       where: { id: data.invoiceId },
       include: { payments: true },
@@ -436,6 +465,10 @@ export class RegisterInvoicePaymentUseCase {
     );
 
     const remaining = Number(invoice.total) - totalPaid;
+
+    if (!Number.isFinite(totalPaid) || !Number.isFinite(remaining)) {
+      throw new Error('El saldo pendiente de la factura no es válido');
+    }
 
     if (data.amount > remaining) {
       throw new Error(
