@@ -26,6 +26,7 @@
   font-family: inherit;
   font-size: var(--font-size-sm);
   resize: vertical;
+  z-index: 1060;
 }
 
 .select {
@@ -36,6 +37,41 @@
   font-family: inherit;
   font-size: var(--font-size-sm);
   background-color: var(--color-surface);
+  z-index: 1060;
+}
+
+/* Ensure dropdowns inside modals render above modal content */
+.modal .select,
+[data-theme="dark"] .select,
+:global([data-theme="dark"]) .select {
+  z-index: 1070;
+}
+
+.modal .textarea,
+[data-theme="dark"] .textarea,
+:global([data-theme="dark"]) .textarea {
+  z-index: 1070;
+}
+
+/* Dark mode fixes for form elements inside modals */
+[data-theme="dark"] .modal .select,
+:global([data-theme="dark"]) .modal .select {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-medium);
+}
+
+[data-theme="dark"] .modal .textarea,
+:global([data-theme="dark"]) .modal .textarea {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-medium);
+}
+
+[data-theme="dark"] .modal option,
+:global([data-theme="dark"]) .modal option {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
 }
 
 .warningBox {

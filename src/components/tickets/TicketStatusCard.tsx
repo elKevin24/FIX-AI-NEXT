@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { formatDateTime as formatDate } from '@/lib/utils';
+import { publicCustomerApproval } from '@/lib/actions';
+import { useState } from 'react';
 import styles from './TicketStatusCard.module.css';
 
 interface TicketWithTenant {
@@ -37,6 +39,29 @@ export default function TicketStatusCard({ ticket }: { ticket: TicketWithTenant 
             </div>
         );
     }
+
+    const [approvalAction, setApprovalAction] = useState<'APPROVE' | 'REJECT' | null>(null);
+    const [approvalLoading, setApprovalLoading] = useState(false);
+    const [approvalResult, setApprovalResult] = useState<{ success: boolean; message: string } | null>(null);
+
+    const handleApproval = async (action: 'APPROVE' | 'REJECT') => {
+        setApprovalAction(action);
+        setApprovalLoading(true);
+        setApprovalResult(null);
+        try {
+            const result = await publicCustomerApproval(ticket.id, action);
+            setApprovalResult({ success: result.success, message: result.message });
+            if (result.success) {
+                // Refresh ticket data after approval/rejection
+                setTimeout(() => window.location.reload(), 1500);
+            }
+        } catch (err) {
+            setApprovalResult({ success: false, message: err instanceof Error ? err.message : 'Error al procesar la solicitud.' });
+        } finally {
+            setApprovalLoading(false);
+            setApprovalAction(null);
+        }
+    };
 
     const getStatusClass = (status: string) => {
         switch (status) {
@@ -150,6 +175,37 @@ export default function TicketStatusCard({ ticket }: { ticket: TicketWithTenant 
 
                 {/* Footer */}
                 <div className={styles['footer']}>
+                    {approvalResult && (
+                        <div
+                            className={styles['alertBox'] || 'p-3 rounded text-sm'}
+                            style={{
+                                backgroundColor: approvalResult.success ? '#f0fdf4' : '#fef2f2',
+                                color: approvalResult.success ? '#166534' : '#991b1b',
+                                border: `1px solid ${approvalResult.success ? '#bbf7d0' : '#fecaca'}`,
+                                marginBottom: '1rem',
+                            }}
+                        >
+                            {approvalResult.message}
+                        </div>
+                    )}
+                    {ticket.status === 'WAITING_APPROVAL' && !approvalResult && (
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                            <button
+                                onClick={() => handleApproval('APPROVE')}
+                                disabled={approvalLoading || approvalAction === 'APPROVE'}
+                                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                            >
+                                {approvalAction === 'APPROVE' ? 'Aprobando...' : '✓ Aprobar Presupuesto'}
+                            </button>
+                            <button
+                                onClick={() => handleApproval('REJECT')}
+                                disabled={approvalLoading || approvalAction === 'REJECT'}
+                                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                            >
+                                {approvalAction === 'REJECT' ? 'Procesando...' : '✗ Rechazar'}
+                            </button>
+                        </div>
+                    )}
                     <span>FIX-AI Workshop Tracker</span>
                     <Link href="/login" className={styles['link']}>
                         Acceso para Personal

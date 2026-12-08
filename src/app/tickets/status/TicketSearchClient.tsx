@@ -33,7 +33,7 @@ export default function TicketSearchClient({
     const performSearch = async (query: string) => {
         const cleanQuery = query.trim();
         if (!cleanQuery) {
-            setError('Por favor ingresa un ID o código de ticket.');
+            setError('Por favor ingresa un ID, código de ticket o número telefónico.');
             inputRef.current?.focus();
             return;
         }
@@ -47,7 +47,7 @@ export default function TicketSearchClient({
             if (result) {
                 setTicket(result);
             } else {
-                setError('ID o código de ticket no encontrado.');
+                setError('No se encontró ningún ticket con ese código, ID o teléfono.');
             }
         } catch (err) {
             console.error(err);

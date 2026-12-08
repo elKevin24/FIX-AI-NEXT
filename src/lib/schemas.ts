@@ -3,7 +3,8 @@ import { ServiceCategory, AuditAction, AuditModule } from '@prisma/client';
 import { passwordSchema } from '@/lib/password-utils';
 
 // Postgres UUID columns accept any 8-4-4-4-12 hex GUID (including seeded/legacy non-RFC-v4 IDs).
-const uuidField = (message: string = 'UUID inválido') => z.guid({ error: message });
+const uuidField = (message: string = 'UUID inválido') =>
+  z.string({ error: message }).uuid({ message });
 
 // ============================================================================
 // TICKET SCHEMAS

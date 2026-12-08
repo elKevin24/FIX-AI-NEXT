@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { update } from 'next-auth/react';
 import { changePassword } from '@/lib/user-actions';
 import { PASSWORD_POLICY } from '@/lib/password-utils';
 import { Input, Button, Alert } from '@/components/ui';
@@ -34,10 +35,17 @@ export default function ChangePasswordForm({ isForced = false }: ChangePasswordF
 
     useEffect(() => {
         if (state.success) {
-            setTimeout(() => {
+            const timer = setTimeout(async () => {
+                // Refresh the session so the JWT picks up passwordMustChange=false immediately
+                try {
+                    await update({});
+                } catch {
+                    // Session update may fail if cookies are not available; navigation will still proceed
+                }
                 router.push('/dashboard');
                 router.refresh();
             }, 1500);
+            return () => clearTimeout(timer);
         }
     }, [state.success, router]);
 

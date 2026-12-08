@@ -67,12 +67,12 @@ export default function CustomersClient({ data, isAdmin }: CustomersClientProps)
             header: 'Acciones',
             cell: ({ row }) => (
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <Link href={`/dashboard/customers/${row.original.id}`}>
-                        <Button variant="ghost" size="sm">Ver</Button>
-                    </Link>
-                    <Link href={`/dashboard/customers/${row.original.id}/edit`}>
-                        <Button variant="secondary" size="sm">Editar</Button>
-                    </Link>
+                    <Button as={Link} href={`/dashboard/customers/${row.original.id}`} variant="ghost" size="sm">
+                        Ver
+                    </Button>
+                    <Button as={Link} href={`/dashboard/customers/${row.original.id}/edit`} variant="secondary" size="sm">
+                        Editar
+                    </Button>
                     {isAdmin && row.original._count.tickets === 0 && (
                         <DeleteCustomerButton 
                             customerId={row.original.id} 
