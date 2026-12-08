@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { JWT } from 'next-auth/jwt';
 
 const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
@@ -27,14 +28,22 @@ import NextAuth from 'next-auth';
 import './auth';
 
 const calls = (NextAuth as any).mock?.calls;
+type JwtCallback = (args: {
+  token: JWT;
+  user?: unknown;
+  trigger?: string;
+}) => Promise<JWT>;
+
 const config = (calls && calls[0] ? calls[0][0] : { providers: [] }) as {
   providers: Array<{
     id?: string;
     options?: { authorize?: (credentials: Record<string, unknown>) => Promise<unknown> };
   }>;
+  callbacks?: { jwt?: JwtCallback };
 };
 const credentialsProvider = config.providers?.find((p: { id?: string }) => p?.id === 'credentials');
 const authorize = credentialsProvider?.options?.authorize ?? (async () => null);
+const jwtCallback = config.callbacks?.jwt ?? (async ({ token }: { token: JWT }) => token);
 
 const USER = {
   id: 'user-1',
@@ -187,5 +196,55 @@ describe('auth authorize (credentials)', () => {
         lockedUntil: expect.any(Date),
       }),
     });
+  });
+});
+
+describe('auth jwt (revalidación)', () => {
+  beforeEach(() => {
+    mocks.userFindUnique.mockReset();
+  });
+
+  it('revalida de inmediato un token con cambio de contraseña obligatorio', async () => {
+    mocks.userFindUnique.mockResolvedValue({
+      role: 'ADMIN',
+      tenantId: 'tenant-1',
+      passwordMustChange: false,
+      isActive: true,
+    });
+    const token: JWT = {
+      sub: USER.id,
+      role: 'ADMIN',
+      tenantId: 'tenant-1',
+      passwordMustChange: true,
+      lastValidatedAt: Date.now(),
+    };
+
+    const result = await jwtCallback({ token, trigger: 'getSession' });
+
+    expect(mocks.userFindUnique).toHaveBeenCalledWith({
+      where: { id: USER.id },
+      select: {
+        role: true,
+        tenantId: true,
+        passwordMustChange: true,
+        isActive: true,
+      },
+    });
+    expect(result.passwordMustChange).toBe(false);
+  });
+
+  it('mantiene el intervalo cuando no hay cambio de contraseña pendiente', async () => {
+    const token: JWT = {
+      sub: USER.id,
+      role: 'ADMIN',
+      tenantId: 'tenant-1',
+      passwordMustChange: false,
+      lastValidatedAt: Date.now(),
+    };
+
+    const result = await jwtCallback({ token, trigger: 'getSession' });
+
+    expect(mocks.userFindUnique).not.toHaveBeenCalled();
+    expect(result).toBe(token);
   });
 });

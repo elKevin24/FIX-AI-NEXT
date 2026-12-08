@@ -100,6 +100,7 @@ export default async function Ticket80mmPage({ params }: Props) {
     // Mapear datos del ticket al formato Ticket80mmData
     const ticketData: Ticket80mmData = {
         id: ticket.id,
+        publicAccessToken: ticket.publicAccessToken,
         ticketNumber: ticket.ticketNumber,
         title: ticket.title,
         description: ticket.description,

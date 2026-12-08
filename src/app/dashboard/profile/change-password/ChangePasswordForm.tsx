@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { update } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { changePassword } from '@/lib/user-actions';
 import { PASSWORD_POLICY } from '@/lib/password-utils';
 import { Input, Button, Alert } from '@/components/ui';
@@ -14,6 +14,8 @@ interface ChangePasswordFormProps {
 
 export default function ChangePasswordForm({ isForced = false }: ChangePasswordFormProps) {
     const router = useRouter();
+    const { update } = useSession();
+    const updateRef = useRef(update);
     const [state, formAction, isPending] = useActionState(changePassword, {
         success: false,
         message: '',
@@ -34,19 +36,24 @@ export default function ChangePasswordForm({ isForced = false }: ChangePasswordF
     const passwordsMatch = newPassword === confirmPassword && newPassword.length > 0;
 
     useEffect(() => {
-        if (state.success) {
-            const timer = setTimeout(async () => {
-                // Refresh the session so the JWT picks up passwordMustChange=false immediately
-                try {
-                    await update({});
-                } catch {
-                    // Session update may fail if cookies are not available; navigation will still proceed
-                }
-                router.push('/dashboard');
-                router.refresh();
-            }, 1500);
-            return () => clearTimeout(timer);
-        }
+        updateRef.current = update;
+    }, [update]);
+
+    useEffect(() => {
+        if (!state.success) return;
+
+        const timeout = setTimeout(async () => {
+            // Refresh the session so the JWT picks up passwordMustChange=false immediately
+            try {
+                await updateRef.current();
+            } catch {
+                // Session update may fail if cookies are not available; navigation will still proceed
+            }
+            router.push('/dashboard');
+            router.refresh();
+        }, 1500);
+
+        return () => clearTimeout(timeout);
     }, [state.success, router]);
 
     return (
