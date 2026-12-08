@@ -5,6 +5,7 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 interface TicketNote {
     id: string;
     content: string;
+    isInternal?: boolean;
     createdAt: Date;
     author: {
         name: string | null;
@@ -243,6 +244,7 @@ export const DeliveryReceiptPDF: React.FC<DeliveryReceiptData> = ({ ticket }) =>
     });
 
     const repairDuration = calculateRepairDuration(ticket.createdAt, ticket.updatedAt);
+    const publicNotes = (ticket.notes || []).filter((n) => n.isInternal !== true).slice(0, 5);
 
     return (
         <Document>
@@ -323,8 +325,8 @@ export const DeliveryReceiptPDF: React.FC<DeliveryReceiptData> = ({ ticket }) =>
                 {/* Trabajo Realizado (Notas) */}
                 <View style={styles['section']}>
                     <Text style={styles['sectionTitle']}>Trabajo Realizado</Text>
-                    {ticket.notes.length > 0 ? (
-                        ticket.notes.slice(0, 5).map((note) => {
+                    {publicNotes.length > 0 ? (
+                        publicNotes.map((note) => {
                             const noteDate = new Date(note.createdAt).toLocaleDateString('es-ES', {
                                 year: 'numeric',
                                 month: 'short',

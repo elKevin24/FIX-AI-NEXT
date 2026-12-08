@@ -1,11 +1,14 @@
 import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
+import Link from 'next/link';
 import TicketDetailView from './TicketDetailView';
 import { getTicketTimeline } from '@/lib/timeline';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { serializeDecimal } from '@/lib/utils';
 import { isSuperAdmin } from '@/lib/authz';
-import { isAdmin as checkIsAdmin } from '@/lib/auth-utils';
+import { isAdmin as checkIsAdmin, hasPermission } from '@/lib/auth-utils';
+import { Card, CardBody, Button } from '@/components/ui';
+import type { UserRole } from '@prisma/client';
 
 interface Props {
     params: Promise<{ id: string }>;
@@ -49,6 +52,17 @@ export default async function TicketDetailPage({ params }: Props) {
         if (!ticket) {
             // Either ticket doesn't exist or doesn't belong to this tenant
             notFound();
+        }
+
+        const canViewAllTickets =
+            isSuperAdminUser || hasPermission(role as UserRole, 'canViewAllTickets');
+        const canAccessTicket =
+            canViewAllTickets ||
+            ticket.assignedToId === userId ||
+            (ticket.status === 'OPEN' && ticket.assignedToId === null);
+
+        if (!canAccessTicket) {
+            return { denied: true as const };
         }
 
         // 3. Fetch Available Resources (Technicians, Parts, Services)
@@ -114,11 +128,17 @@ export default async function TicketDetailPage({ params }: Props) {
             laborCost: s.laborCost ? Number(s.laborCost) : 0,
         })) || []);
 
+        const maskedAttachments = (ticket.attachments || []).map((att: any) => ({
+            ...att,
+            url: `/api/tickets/${ticket.id}/attachments/${att.id}`,
+        }));
+
         const timelineEvents = await getTicketTimeline(ticket.id, ticket.tenantId);
 
         return {
             ticket: serializeDecimal({
                 ...ticket,
+                attachments: maskedAttachments,
                 services: serializedTicketServices,
             }),
             availableUsers: availableUsers.map((u: any) => ({...u, role: u.role as string})),
@@ -131,6 +151,28 @@ export default async function TicketDetailPage({ params }: Props) {
         notFound();
     }
 })();
+
+    if ('denied' in data && data.denied) {
+        return (
+            <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
+                <Card>
+                    <CardBody>
+                        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center', padding: '1rem' }}>
+                            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-error-600)', margin: 0 }}>
+                                Acceso denegado
+                            </h1>
+                            <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                                No tienes permisos para ver este ticket.
+                            </p>
+                            <Button as={Link} href="/dashboard/tickets" variant="primary" size="sm">
+                                Volver a Tickets
+                            </Button>
+                        </div>
+                    </CardBody>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <TicketDetailView

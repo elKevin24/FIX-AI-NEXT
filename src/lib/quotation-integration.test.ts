@@ -19,8 +19,17 @@ vi.mock('./tenant-settings-actions', () => ({
   getTenantSettingsForDocuments: () => Promise.resolve({ businessName: 'FIX-AI', address: 'GT', taxId: 'CF' }),
 }));
 
+const USER_ID = '550e8400-e29b-41d4-a716-446655440001';
+const TENANT_ID = '550e8400-e29b-41d4-a716-446655440002';
+const FOREIGN_TENANT_ID = '550e8400-e29b-41d4-a716-446655440009';
+const PART_1_ID = '550e8400-e29b-41d4-a716-446655440031';
+const CUSTOMER_1_ID = '550e8400-e29b-41d4-a716-446655440021';
+const FOREIGN_CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440029';
+const REGISTER_1_ID = '550e8400-e29b-41d4-a716-446655440041';
+const FOREIGN_REGISTER_ID = '550e8400-e29b-41d4-a716-446655440049';
+
 const mockSession = {
-  user: { id: 'usr-1', tenantId: 'tnt-1', role: 'ADMIN', name: 'Admin' },
+  user: { id: USER_ID, tenantId: TENANT_ID, role: 'ADMIN', name: 'Admin' },
 };
 
 let state: {
@@ -32,6 +41,8 @@ let state: {
   openCashRegister: { id: string; tenantId: string; isOpen: boolean } | null;
   lastQuotationNumber: string | null;
   lastSaleNumber: string | null;
+  qtSeq: number;
+  saleSeq: number;
 };
 
 const makeDb = () => {
@@ -63,14 +74,17 @@ const makeDb = () => {
         return arr;
       }),
       create: vi.fn(({ data }: any) => {
-        const id = `qt-${state.quotations.size + 1}`;
+        state.qtSeq += 1;
+        const id = `550e8400-e29b-41d4-a716-446655443${String(state.qtSeq).padStart(3, '0')}`;
         const q = {
           id, ...data,
           quotationNumber: data.quotationNumber,
           status: 'DRAFT',
           createdAt: new Date(),
           items: (data.items?.create || []).map((item: any, i: number) => ({
-            id: `qi-${i}`, ...item, part: state.parts.get(item.partId) || { id: item.partId, name: 'Part', price: item.unitPrice, quantity: 10 }
+            id: `550e8400-e29b-41d4-a716-446655444${String(i).padStart(3, '0')}`,
+            ...item,
+            part: state.parts.get(item.partId) || { id: item.partId, name: 'Part', price: item.unitPrice, quantity: 10 }
           })),
           customer: data.customerId ? { id: data.customerId, name: data.customerName || '', email: null } : null,
           createdBy: { id: data.createdById, name: 'Admin' },
@@ -115,8 +129,9 @@ const makeDb = () => {
         return null;
       }),
       create: vi.fn(({ data }: any) => {
-        const id = `sale-${state.sales.size + 1}`;
-        const sale = { id, ...data, saleNumber: data.saleNumber || `POS-2025-${String(state.sales.size + 1).padStart(5, '0')}`, createdAt: new Date() };
+        state.saleSeq += 1;
+        const id = `550e8400-e29b-41d4-a716-446655445${String(state.saleSeq).padStart(3, '0')}`;
+        const sale = { id, ...data, saleNumber: data.saleNumber || `POS-2025-${String(state.saleSeq).padStart(5, '0')}`, createdAt: new Date() };
         state.sales.set(id, sale);
         state.lastSaleNumber = sale.saleNumber;
         return sale;
@@ -175,23 +190,25 @@ describe('Quotation Integration — Full Workflows', () => {
     state = {
       quotations: new Map(),
       sales: new Map(),
-      parts: new Map([['part-1', { id: 'part-1', name: 'Motherboard', price: 350, quantity: 5 }]]),
+      parts: new Map([[PART_1_ID, { id: PART_1_ID, name: 'Motherboard', price: 350, quantity: 5 }]]),
       customers: new Map([
-        ['cust-1', { id: 'cust-1', name: 'Carlos López', tenantId: 'tnt-1' }],
-        ['cust-other', { id: 'cust-other', name: 'Foreign Customer', tenantId: 'tnt-2' }],
+        [CUSTOMER_1_ID, { id: CUSTOMER_1_ID, name: 'Carlos López', tenantId: TENANT_ID }],
+        [FOREIGN_CUSTOMER_ID, { id: FOREIGN_CUSTOMER_ID, name: 'Foreign Customer', tenantId: FOREIGN_TENANT_ID }],
       ]),
       cashTransactions: [],
-      openCashRegister: { id: 'reg-1', tenantId: 'tnt-1', isOpen: true },
+      openCashRegister: { id: REGISTER_1_ID, tenantId: TENANT_ID, isOpen: true },
       lastQuotationNumber: null,
       lastSaleNumber: null,
+      qtSeq: 0,
+      saleSeq: 0,
     };
   });
 
   it('COT-01: create → send → accept → convert to sale', async () => {
     const created = await createQuotation({
-      customerId: 'cust-1',
+      customerId: CUSTOMER_1_ID,
       customerName: 'Carlos López',
-      items: [{ partId: 'part-1', quantity: 2, unitPrice: 350, discount: 10 }],
+      items: [{ partId: PART_1_ID, quantity: 2, unitPrice: 350, discount: 10 }],
       globalDiscount: 5,
       validDays: 30,
     });
@@ -223,7 +240,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-02: reject conversion if not ACCEPTED', async () => {
     const created = await createQuotation({
       customerName: 'Test',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -236,7 +253,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-03: reject invalid transition DRAFT → CONVERTED directly', async () => {
     const created = await createQuotation({
       customerName: 'Test',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -248,7 +265,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-04: reject invalid transition SENT → DRAFT', async () => {
     const created = await createQuotation({
       customerName: 'Test',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -261,7 +278,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-05: reject invalid transition ACCEPTED → SENT', async () => {
     const created = await createQuotation({
       customerName: 'Test',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -275,7 +292,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-06: duplicate a quotation', async () => {
     await createQuotation({
       customerName: 'Original',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -289,7 +306,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-07: delete DRAFT only', async () => {
     const created = await createQuotation({
       customerName: 'To Delete',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -302,7 +319,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-08: prevent delete non-DRAFT', async () => {
     const created = await createQuotation({
       customerName: 'Sent Quotation',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -313,9 +330,9 @@ describe('Quotation Integration — Full Workflows', () => {
   });
 
   it('COT-09: sequential numbering', async () => {
-    const q1 = await createQuotation({ customerName: 'A', items: [{ partId: 'part-1', quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
-    const q2 = await createQuotation({ customerName: 'B', items: [{ partId: 'part-1', quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
-    const q3 = await createQuotation({ customerName: 'C', items: [{ partId: 'part-1', quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
+    const q1 = await createQuotation({ customerName: 'A', items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
+    const q2 = await createQuotation({ customerName: 'B', items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
+    const q3 = await createQuotation({ customerName: 'C', items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
 
     const num1 = parseInt(q1.data.quotationNumber.split('-')[2] as string);
     const num2 = parseInt(q2.data.quotationNumber.split('-')[2] as string);
@@ -325,8 +342,8 @@ describe('Quotation Integration — Full Workflows', () => {
   });
 
   it('COT-10: filter quotations by status and search', async () => {
-    await createQuotation({ customerName: 'Alpha', items: [{ partId: 'part-1', quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
-    const beta = await createQuotation({ customerName: 'Beta', items: [{ partId: 'part-1', quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
+    await createQuotation({ customerName: 'Alpha', items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
+    const beta = await createQuotation({ customerName: 'Beta', items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 10, discount: 0 }], validDays: 15, globalDiscount: 0 });
     await updateQuotationStatus(beta.data.id, 'SENT' as any);
 
     const drafts = await getQuotations({ status: 'DRAFT' as any });
@@ -338,7 +355,7 @@ describe('Quotation Integration — Full Workflows', () => {
     const created = await createQuotation({
       customerName: 'Detail Test',
       customerEmail: 'test@example.com',
-      items: [{ partId: 'part-1', quantity: 3, unitPrice: 50, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 3, unitPrice: 50, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -351,7 +368,7 @@ describe('Quotation Integration — Full Workflows', () => {
   it('COT-12: reject CASH conversion when no cash register is open', async () => {
     const created = await createQuotation({
       customerName: 'Cash Closed',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -370,21 +387,21 @@ describe('Quotation Integration — Full Workflows', () => {
 
   it('COT-13: reject cross-tenant customerId on createQuotation (#95)', async () => {
     await expect(createQuotation({
-      customerId: 'cust-other',
+      customerId: FOREIGN_CUSTOMER_ID,
       customerName: 'Foreign Customer',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
-    })).rejects.toThrow('Cliente no encontrado (cust-other)');
+    })).rejects.toThrow(`Cliente no encontrado (${FOREIGN_CUSTOMER_ID})`);
 
     expect(state.quotations.size).toBe(0);
   });
 
   it('COT-14: reject cross-tenant cashRegisterId on convertQuotationToSale (#95)', async () => {
     const created = await createQuotation({
-      customerId: 'cust-1',
+      customerId: CUSTOMER_1_ID,
       customerName: 'Carlos López',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -393,9 +410,9 @@ describe('Quotation Integration — Full Workflows', () => {
 
     await expect(convertQuotationToSale({
       quotationId: created.data.id,
-      cashRegisterId: 'reg-other-tenant',
+      cashRegisterId: FOREIGN_REGISTER_ID,
       payments: [{ method: 'CARD' as any, amount: 112 }],
-    })).rejects.toThrow('Caja registradora no encontrado (reg-other-tenant)');
+    })).rejects.toThrow(`Caja registradora no encontrado (${FOREIGN_REGISTER_ID})`);
 
     expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
     expect(state.sales.size).toBe(0);
@@ -403,9 +420,9 @@ describe('Quotation Integration — Full Workflows', () => {
 
   it('COT-15: reject cross-tenant customerId on convertQuotationToSale (#95)', async () => {
     const created = await createQuotation({
-      customerId: 'cust-1',
+      customerId: CUSTOMER_1_ID,
       customerName: 'Carlos López',
-      items: [{ partId: 'part-1', quantity: 1, unitPrice: 100, discount: 0 }],
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
       validDays: 15,
       globalDiscount: 0,
     });
@@ -414,14 +431,40 @@ describe('Quotation Integration — Full Workflows', () => {
 
     // Simulate tampered/cross-tenant customerId on stored quotation
     const stored = state.quotations.get(created.data.id);
-    stored.customerId = 'cust-other';
+    stored.customerId = FOREIGN_CUSTOMER_ID;
 
     await expect(convertQuotationToSale({
       quotationId: created.data.id,
       payments: [{ method: 'CARD' as any, amount: 112 }],
-    })).rejects.toThrow('Cliente no encontrado (cust-other)');
+    })).rejects.toThrow(`Cliente no encontrado (${FOREIGN_CUSTOMER_ID})`);
 
     expect(state.quotations.get(created.data.id)?.status).toBe('ACCEPTED');
     expect(state.sales.size).toBe(0);
+  });
+
+  it('COT-16 (#97): denies VIEWER and TECHNICIAN on quotation mutations', async () => {
+    const created = await createQuotation({
+      customerId: CUSTOMER_1_ID,
+      customerName: 'Carlos López',
+      items: [{ partId: PART_1_ID, quantity: 1, unitPrice: 100, discount: 0 }],
+      validDays: 15,
+      globalDiscount: 0,
+    });
+
+    for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: USER_ID, tenantId: TENANT_ID, role },
+      } as any);
+
+      await expect(updateQuotationStatus(created.data.id, 'SENT' as any)).rejects.toThrow(
+        'No tienes permiso para actualizar cotizaciones'
+      );
+      await expect(duplicateQuotation(created.data.id)).rejects.toThrow(
+        'No tienes permiso para duplicar cotizaciones'
+      );
+      await expect(deleteQuotation(created.data.id)).rejects.toThrow(
+        'No tienes permiso para eliminar cotizaciones'
+      );
+    }
   });
 });

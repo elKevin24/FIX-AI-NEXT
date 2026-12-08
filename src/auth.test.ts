@@ -113,27 +113,56 @@ describe('auth authorize (credentials)', () => {
     expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
 
-  it('rechaza una cuenta desactivada', async () => {
+  it('rechaza una cuenta desactivada ejecutando comparación constante con DUMMY_HASH', async () => {
     mocks.userFindUnique.mockResolvedValue({ ...USER, isActive: false });
+    mocks.compare.mockResolvedValue(false);
 
     const result = await authorize({ email: USER.email, password: 'Admin@2024!' });
 
     expect(result).toBeNull();
-    expect(mocks.compare).not.toHaveBeenCalled();
+    expect(mocks.compare).toHaveBeenCalledTimes(1);
+    expect(mocks.compare).toHaveBeenCalledWith('Admin@2024!', expect.stringMatching(/^\$2[ab]\$12\$/));
     expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
 
-  it('rechaza una cuenta bloqueada por intentos fallidos', async () => {
+  it('rechaza una cuenta bloqueada por intentos fallidos ejecutando comparación constante con DUMMY_HASH', async () => {
     mocks.userFindUnique.mockResolvedValue({
       ...USER,
       lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
     });
+    mocks.compare.mockResolvedValue(false);
 
     const result = await authorize({ email: USER.email, password: 'Admin@2024!' });
 
     expect(result).toBeNull();
-    expect(mocks.compare).not.toHaveBeenCalled();
+    expect(mocks.compare).toHaveBeenCalledTimes(1);
+    expect(mocks.compare).toHaveBeenCalledWith('Admin@2024!', expect.stringMatching(/^\$2[ab]\$12\$/));
     expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it('retorna respuesta homogénea null entre cuenta inexistente, desactivada, bloqueada y password inválido', async () => {
+    mocks.compare.mockResolvedValue(false);
+
+    mocks.userFindUnique.mockResolvedValueOnce(null);
+    const missingRes = await authorize({ email: 'missing@electrofix.com', password: 'WrongPassword1!' });
+
+    mocks.userFindUnique.mockResolvedValueOnce({ ...USER, isActive: false });
+    const inactiveRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
+
+    mocks.userFindUnique.mockResolvedValueOnce({
+      ...USER,
+      lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
+    });
+    const lockedRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
+
+    mocks.userFindUnique.mockResolvedValueOnce({ ...USER });
+    const wrongPassRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
+
+    expect(missingRes).toBeNull();
+    expect(inactiveRes).toBeNull();
+    expect(lockedRes).toBeNull();
+    expect(wrongPassRes).toBeNull();
+    expect(mocks.compare).toHaveBeenCalledTimes(4);
   });
 
   it('rechaza un password que no cumple el formato mínimo sin consultar la DB', async () => {

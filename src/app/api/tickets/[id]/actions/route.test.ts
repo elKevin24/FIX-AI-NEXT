@@ -19,6 +19,9 @@ vi.mock('next/server', () => ({
 }));
 
 describe('Ticket Actions API', () => {
+  const TICKET_UUID = '550e8400-e29b-41d4-a716-446655440000';
+  const FOREIGN_TECH_UUID = '550e8400-e29b-41d4-a716-446655440099';
+
   const mockSession = {
     user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN' },
   };
@@ -47,7 +50,7 @@ describe('Ticket Actions API', () => {
 
   describe('POST take action', () => {
     it('should allow technician to take a ticket within workload limit', async () => {
-      const ticketId = 'tick-1';
+      const ticketId = TICKET_UUID;
       const ticket = { id: ticketId, tenantId: 'tenant-1', status: 'OPEN', assignedToId: null };
       
       mockDb.ticket.findUnique.mockResolvedValue({
@@ -82,7 +85,7 @@ describe('Ticket Actions API', () => {
     });
 
     it('should block taking ticket if workload limit is reached', async () => {
-      const ticketId = 'tick-1';
+      const ticketId = TICKET_UUID;
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1', assignedToId: null });
 
       mockTx.user.findFirst.mockResolvedValue({
@@ -99,7 +102,7 @@ describe('Ticket Actions API', () => {
     });
 
     it('should block taking ticket if already assigned (race condition check)', async () => {
-      const ticketId = 'tick-1';
+      const ticketId = TICKET_UUID;
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1', assignedToId: null });
 
       mockTx.user.findFirst.mockResolvedValue({
@@ -119,7 +122,7 @@ describe('Ticket Actions API', () => {
     });
 
     it('should handle database errors safely without leaking internals', async () => {
-      const ticketId = 'tick-1';
+      const ticketId = TICKET_UUID;
       mockDb.ticket.findUnique.mockResolvedValue({ id: ticketId, tenantId: 'tenant-1' });
       mockDb.$transaction.mockRejectedValue(new Error('DB connection failed'));
 
@@ -130,7 +133,7 @@ describe('Ticket Actions API', () => {
     });
 
     it('should reject assign action with cross-tenant technician (HTTP 400, #95)', async () => {
-      const ticketId = 'tick-1';
+      const ticketId = TICKET_UUID;
       mockDb.ticket.findUnique.mockResolvedValue({
         id: ticketId,
         tenantId: 'tenant-1',
@@ -142,7 +145,7 @@ describe('Ticket Actions API', () => {
       mockTx.user.findFirst.mockResolvedValue(null);
 
       const res = await POST(
-        createReq({ action: 'assign', assignedToId: 'tech-foreign' }),
+        createReq({ action: 'assign', assignedToId: FOREIGN_TECH_UUID }),
         { params: Promise.resolve({ id: ticketId }) }
       );
 
@@ -150,12 +153,50 @@ describe('Ticket Actions API', () => {
       expect((res as any).data.error).toBe('Technician not found');
       expect(mockTx.user.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'tech-foreign', tenantId: 'tenant-1' },
+          where: { id: FOREIGN_TECH_UUID, tenantId: 'tenant-1' },
         })
       );
       expect(mockTx.ticket.update).not.toHaveBeenCalled();
       expect(notifyTicketStatusChange).not.toHaveBeenCalled();
       expect(notifyTechnicianAssigned).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST validation (#101)', () => {
+    it('returns 400 for invalid ticket UUID param', async () => {
+      const res = await POST(createReq({ action: 'take' }), {
+        params: Promise.resolve({ id: 'not-a-uuid' }),
+      });
+
+      expect(res.status).toBe(400);
+      expect(mockDb.ticket.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for malformed JSON body', async () => {
+      const malformedReq = {
+        json: async () => {
+          throw new SyntaxError('Unexpected token');
+        },
+      } as any;
+
+      const res = await POST(malformedReq, {
+        params: Promise.resolve({ id: TICKET_UUID }),
+      });
+
+      expect(res.status).toBe(400);
+      expect((res as any).data.error).toBe('Invalid JSON body');
+    });
+
+    it('returns 400 for non-string note or invalid action', async () => {
+      const resNote = await POST(createReq({ action: 'take', note: 123 }), {
+        params: Promise.resolve({ id: TICKET_UUID }),
+      });
+      expect(resNote.status).toBe(400);
+
+      const resAction = await POST(createReq({ action: 'invalid_action' }), {
+        params: Promise.resolve({ id: TICKET_UUID }),
+      });
+      expect(resAction.status).toBe(400);
     });
   });
 });

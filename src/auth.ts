@@ -130,12 +130,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
                 // Verificar si la cuenta está activa
                 if (!user.isActive) {
+                    await compare(password, DUMMY_HASH);
                     console.warn("[NextAuth] Account deactivated");
                     return null;
                 }
 
                 // Verificar si la cuenta está bloqueada
                 if (isAccountLocked(user.lockedUntil)) {
+                    await compare(password, DUMMY_HASH);
                     console.warn("[NextAuth] Account temporarily locked");
                     return null;
                 }

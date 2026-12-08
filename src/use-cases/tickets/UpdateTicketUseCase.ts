@@ -1,21 +1,26 @@
 import 'server-only';
 
-import type { Prisma, TicketPriority } from '@prisma/client';
+import type { Prisma, TicketPriority, UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { notifyTicketStatusChange, notifyTechnicianAssigned } from '@/lib/ticket-notifications';
 import { UpdateTicketInput } from '@/lib/schemas';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 import { ValidationError } from '@/lib/errors';
+import { AuthorizationError, requirePermission, requireTicketStatusPermission } from '@/lib/auth-utils';
+import { canTransitionTo } from '@/lib/ticket-state-machine';
 
 export interface UpdateTicketParams {
     validatedData: UpdateTicketInput;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
     userName?: string;
 }
 
 export class UpdateTicketUseCase {
-    static async execute({ validatedData, tenantId, userId, userName }: UpdateTicketParams) {
+    static async execute({ validatedData, tenantId, userId, userRole, userName }: UpdateTicketParams) {
+        requirePermission(userRole, 'canEditTickets');
+
         const tenantDb = getTenantPrisma(tenantId, userId);
         
         const { 
@@ -32,14 +37,41 @@ export class UpdateTicketUseCase {
              throw new Error('Ticket no encontrado');
         }
 
+        if (userRole === 'TECHNICIAN' && existingTicket.assignedToId !== userId) {
+            throw new AuthorizationError('Solo puedes modificar tickets asignados a ti');
+        }
+
+        const isTerminal = status === 'CANCELLED' || status === 'DELETED';
+
+        if (status && status !== existingTicket.status) {
+            if (!canTransitionTo(existingTicket.status, status)) {
+                throw new ValidationError(
+                    `Transición no permitida: No se puede cambiar el estado de '${existingTicket.status}' a '${status}'`,
+                    'status'
+                );
+            }
+            requireTicketStatusPermission(userRole, existingTicket.status, status);
+
+            if (isTerminal && (!cancellationReason || cancellationReason.trim().length < 10)) {
+                throw new ValidationError(
+                    status === 'DELETED'
+                        ? 'Debes ingresar un motivo de eliminación de al menos 10 caracteres'
+                        : 'Debes ingresar un motivo de cancelación de al menos 10 caracteres',
+                    'cancellationReason'
+                );
+            }
+        }
+
+        if (assignedToId !== undefined && assignedToId !== existingTicket.assignedToId) {
+            requirePermission(userRole, 'canAssignTickets', 'No tienes permiso para asignar tickets');
+        }
+
         const updateData: Prisma.TicketUncheckedUpdateInput = {};
         if (title) updateData.title = title;
         if (description) updateData.description = description;
         if (status) updateData.status = status;
         if (priority) updateData.priority = priority as TicketPriority;
         if (assignedToId !== undefined) updateData.assignedToId = assignedToId;
-        
-        const isTerminal = status === 'CANCELLED' || status === 'DELETED';
 
         if (deviceType !== undefined) updateData.deviceType = deviceType;
         if (deviceModel !== undefined) updateData.deviceModel = deviceModel;
@@ -124,6 +156,7 @@ export class UpdateTicketUseCase {
                     {
                         id: existingTicket.id,
                         ticketNumber: existingTicket.ticketNumber,
+                        publicAccessToken: existingTicket.publicAccessToken,
                         title: title || existingTicket.title,
                         status: existingTicket.status,
                         tenantId: existingTicket.tenantId,
@@ -137,7 +170,8 @@ export class UpdateTicketUseCase {
                     { 
                         oldStatus: existingTicket.status, 
                         newStatus: status,
-                        note: cancellationReason || undefined
+                        note: status === 'DELETED' ? undefined : (cancellationReason || undefined),
+                        isInternal: status === 'DELETED',
                     }
                  );
              } catch (e) {
@@ -156,6 +190,7 @@ export class UpdateTicketUseCase {
                      await notifyTechnicianAssigned({
                          id: updatedFullTicket.id,
                          ticketNumber: updatedFullTicket.ticketNumber,
+                         publicAccessToken: updatedFullTicket.publicAccessToken,
                          title: updatedFullTicket.title,
                          status: updatedFullTicket.status,
                          tenantId: updatedFullTicket.tenantId,

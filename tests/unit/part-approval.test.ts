@@ -146,6 +146,22 @@ describe('approveTicketParts', () => {
     expect(result.message).toContain('No hay repuestos pendientes');
     expect(tx.partUsage.update).not.toHaveBeenCalled();
   });
+
+  it('bloquea a VIEWER y TECHNICIAN por falta de permiso canApproveTicketParts (#98)', async () => {
+    for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+      (auth as any).mockResolvedValue({
+        user: { id: 'user-2', tenantId: 'tenant-1', role, email: `${role.toLowerCase()}@test.com` },
+      });
+      const result = await approveTicketParts(null, formDataFrom({ ticketId: TICKET_ID }));
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('permiso');
+    }
+  });
+
+  it('rechaza ticketId no UUID (#101)', async () => {
+    const result = await approveTicketParts(null, formDataFrom({ ticketId: 'not-a-uuid' }));
+    expect(result.success).toBe(false);
+  });
 });
 
 describe('rejectTicketParts', () => {
@@ -198,5 +214,19 @@ describe('rejectTicketParts', () => {
       }),
     );
     expect(notifyTicketStatusChange).toHaveBeenCalled();
+  });
+
+  it('bloquea a VIEWER y TECHNICIAN de rechazar repuestos (#98)', async () => {
+    for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+      (auth as any).mockResolvedValue({
+        user: { id: 'user-2', tenantId: 'tenant-1', role, email: `${role.toLowerCase()}@test.com` },
+      });
+      const result = await rejectTicketParts(
+        null,
+        formDataFrom({ ticketId: TICKET_ID, reason: 'Motivo de rechazo válido' })
+      );
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('permiso');
+    }
   });
 });

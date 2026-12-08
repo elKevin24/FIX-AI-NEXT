@@ -32,6 +32,10 @@ export async function authenticate(
   try {
     const email = formData.get('email')?.toString()?.trim()?.toLowerCase() || 'unknown';
     const ip = await getClientIp();
+    const ipRateLimit = await checkActionRateLimit(ip, 'login-ip', 20, 60);
+    if (!ipRateLimit.success) {
+      return `Demasiados intentos de inicio de sesión. Espera ${ipRateLimit.retryAfter || 60} segundos.`;
+    }
     const rateLimit = await checkActionRateLimit(`${ip}:${email}`, 'login', 10, 60);
     if (!rateLimit.success) {
       return `Demasiados intentos de inicio de sesión. Espera ${rateLimit.retryAfter || 60} segundos.`;
@@ -60,6 +64,10 @@ export async function requestPasswordReset(formData: FormData) {
     if (!email) return { error: 'El email es requerido' };
 
     const ip = await getClientIp();
+    const ipRateLimit = await checkActionRateLimit(ip, 'forgot-password-ip', 10, 900);
+    if (!ipRateLimit.success) {
+      return { error: `Demasiados intentos. Por favor espera ${ipRateLimit.retryAfter || 900} segundos antes de intentar nuevamente.` };
+    }
     const rateLimit = await checkActionRateLimit(`${ip}:${email}`, 'forgot-password', 3, 900);
     if (!rateLimit.success) {
       return { error: `Demasiados intentos. Por favor espera ${rateLimit.retryAfter || 900} segundos antes de intentar nuevamente.` };
@@ -126,6 +134,10 @@ export async function resetPassword(formData: FormData) {
     }
 
     const ip = await getClientIp();
+    const ipRateLimit = await checkActionRateLimit(ip, 'reset-password-ip', 15, 900);
+    if (!ipRateLimit.success) {
+      return { error: `Demasiados intentos fallidos. Por favor espera ${ipRateLimit.retryAfter || 900} segundos.` };
+    }
     const rateLimit = await checkActionRateLimit(`${ip}:${email}`, 'reset-password', 5, 900);
     if (!rateLimit.success) {
       return { error: `Demasiados intentos fallidos. Por favor espera ${rateLimit.retryAfter || 900} segundos.` };

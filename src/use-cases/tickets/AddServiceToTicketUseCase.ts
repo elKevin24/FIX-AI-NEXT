@@ -1,15 +1,18 @@
 import 'server-only';
+import type { UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { AuthorizationError } from '@/lib/auth-utils';
 
 export interface AddServiceToTicketParams {
     ticketId: string;
     serviceId: string;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
 }
 
 export class AddServiceToTicketUseCase {
-    static async execute({ ticketId, serviceId, tenantId, userId }: AddServiceToTicketParams) {
+    static async execute({ ticketId, serviceId, tenantId, userId, userRole }: AddServiceToTicketParams) {
         const tenantDb = getTenantPrisma(tenantId, userId);
 
         const ticket = await tenantDb.ticket.findUnique({
@@ -22,6 +25,10 @@ export class AddServiceToTicketUseCase {
 
         if (ticket.tenantId !== tenantId) {
             throw new Error('No autorizado para editar este ticket');
+        }
+
+        if (userRole === 'TECHNICIAN' && ticket.assignedToId !== userId) {
+            throw new AuthorizationError('Solo puedes agregar servicios a tickets asignados a ti');
         }
 
         const service = await tenantDb.serviceTemplate.findUnique({

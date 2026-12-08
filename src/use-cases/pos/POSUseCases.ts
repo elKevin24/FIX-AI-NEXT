@@ -22,6 +22,16 @@ export async function buildValidatedSaleTotals(
   discount: number,
   taxRate: number,
 ): Promise<SaleTotals> {
+  if (!Number.isFinite(discount) || !Number.isFinite(taxRate)) {
+    throw new Error('El descuento y la tasa de impuesto deben ser números válidos');
+  }
+
+  for (const cartItem of cartItems) {
+    if (!Number.isFinite(cartItem.quantity) || cartItem.quantity <= 0) {
+      throw new Error('La cantidad de cada producto debe ser un número válido mayor a cero');
+    }
+  }
+
   const partIds = cartItems.map((item) => item.partId);
   const parts = await db.part.findMany({
     where: { id: { in: partIds } },
@@ -44,21 +54,42 @@ export async function buildValidatedSaleTotals(
     }
 
     const unitPrice = decimalToNumber(part.price);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new Error(`El precio de "${part.name}" no es válido`);
+    }
     const lineTotal = unitPrice * cartItem.quantity;
+    if (!Number.isFinite(lineTotal)) {
+      throw new Error(`El total de línea de "${part.name}" no es válido`);
+    }
     subtotal += lineTotal;
 
     saleItems.push({ partId: part.id, partName: part.name, quantity: cartItem.quantity, unitPrice, total: lineTotal });
   }
 
+  if (!Number.isFinite(subtotal)) {
+    throw new Error('El subtotal de la venta debe ser un número válido');
+  }
   const discountAmount = discount;
+  if (!Number.isFinite(discountAmount) || discountAmount < 0 || discountAmount > subtotal) {
+    throw new Error('El descuento no puede superar el subtotal de la venta');
+  }
   const taxableAmount = subtotal - discountAmount;
   const taxAmount = (taxableAmount * taxRate) / 100;
   const total = taxableAmount + taxAmount;
+  if (!Number.isFinite(taxableAmount) || !Number.isFinite(taxAmount) || !Number.isFinite(total)) {
+    throw new Error('Los totales de la venta deben ser números válidos');
+  }
+  if (total < 0) {
+    throw new Error('El total de la venta no puede ser negativo');
+  }
 
   return { saleItems, subtotal, discountAmount, taxableAmount, taxAmount, total };
 }
 
 export function assertPaymentsCoverTotal(totalPayments: number, saleTotal: number): number {
+  if (!Number.isFinite(totalPayments) || !Number.isFinite(saleTotal)) {
+    throw new Error('Los montos de pago y total deben ser números válidos');
+  }
   if (totalPayments < saleTotal) {
     throw new Error(
       `El total de pagos (Q${totalPayments.toFixed(2)}) es menor al total (Q${saleTotal.toFixed(2)})`,
@@ -94,6 +125,12 @@ export class CreatePOSSaleUseCase {
     db: TenantDb
   ) {
     const saleTotals = await buildValidatedSaleTotals(db, data.items, data.discountAmount ?? 0, taxRate);
+
+    for (const payment of data.payments) {
+      if (!Number.isFinite(payment.amount) || payment.amount <= 0) {
+        throw new Error('Cada monto de pago debe ser un número válido mayor a cero');
+      }
+    }
 
     const totalPayments = data.payments.reduce((sum, payment) => sum + payment.amount, 0);
     const changeGiven = assertPaymentsCoverTotal(totalPayments, saleTotals.total);

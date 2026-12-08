@@ -55,6 +55,10 @@ export async function updatePart(prevState: ActionState, formData: FormData) {
         return { success: false, message: 'No autorizado' };
     }
 
+    if (!hasPermission(session.user.role as UserRole, 'canEditParts')) {
+        return { success: false, message: 'No tienes permiso para editar repuestos' };
+    }
+
     const data = {
         partId: formData.get('partId'),
         name: formData.get('name'),

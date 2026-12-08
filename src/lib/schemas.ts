@@ -3,7 +3,16 @@ import { ServiceCategory, AuditAction, AuditModule } from '@prisma/client';
 import { passwordSchema } from '@/lib/password-utils';
 
 // Postgres UUID columns accept any 8-4-4-4-12 hex GUID (including seeded/legacy non-RFC-v4 IDs).
-const uuidField = (message: string = 'UUID inválido') => z.guid({ error: message });
+export const uuidField = (message: string = 'UUID inválido') => z.guid({ error: message });
+
+const emptyToUndefined = (val: unknown) => {
+  if (val === null || val === undefined) return undefined;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? undefined : trimmed;
+  }
+  return val;
+};
 
 // ============================================================================
 // TICKET SCHEMAS
@@ -94,6 +103,56 @@ export const UpdateTicketStatusSchema = z.object({
 export const DeleteTicketSchema = z.object({
   ticketId: z.string().min(1, 'ID de ticket requerido'),
   reason: z.string().min(10, 'El motivo de eliminación debe tener al menos 10 caracteres.'),
+});
+
+export const TicketCustomerInputSchema = z.object({
+  customerId: z.preprocess(emptyToUndefined, uuidField('ID de cliente inválido').optional()),
+  customerName: z.preprocess(emptyToUndefined, z.string({ error: 'Nombre de cliente inválido' }).max(120, 'El nombre del cliente es demasiado largo').optional()),
+  customerEmail: z.preprocess(emptyToUndefined, z.string({ error: 'Email de cliente inválido' }).email('Formato de email de cliente inválido').max(255, 'El email es demasiado largo').optional()),
+  customerPhone: z.preprocess(emptyToUndefined, z.string({ error: 'Teléfono inválido' }).max(30, 'El teléfono es demasiado largo').optional()),
+  customerDpi: z.preprocess(emptyToUndefined, z.string({ error: 'DPI inválido' }).max(30, 'El DPI es demasiado largo').optional()),
+  customerNit: z.preprocess(emptyToUndefined, z.string({ error: 'NIT inválido' }).max(30, 'El NIT es demasiado largo').optional()),
+}).refine((data) => Boolean(data.customerName || data.customerId), {
+  message: 'El nombre del cliente o un ID válido es requerido.',
+  path: ['customerName'],
+});
+
+export const AddTicketNoteSchema = z.object({
+  ticketId: uuidField('ID de ticket inválido'),
+  content: z.string({ error: 'El contenido de la nota es requerido' }).trim().min(1, 'El contenido de la nota es requerido').max(2000, 'La nota es demasiado larga'),
+  isInternal: z.boolean(),
+});
+
+export const DeleteTicketNoteSchema = z.object({
+  noteId: uuidField('ID de nota inválido'),
+});
+
+export const AddPartToTicketSchema = z.object({
+  ticketId: uuidField('ID de ticket inválido'),
+  partId: uuidField('ID de repuesto inválido'),
+  quantity: z.number({ error: 'Cantidad inválida' }).int('La cantidad debe ser un entero').min(1, 'La cantidad mínima es 1').max(10000, 'La cantidad excede el límite permitido'),
+});
+
+export const TicketIdParamSchema = z.object({
+  ticketId: uuidField('ID de ticket inválido'),
+});
+
+export const RejectTicketPartsSchema = z.object({
+  ticketId: uuidField('ID de ticket inválido'),
+  reason: z.string({ error: 'El motivo de rechazo es requerido' }).trim().min(10, 'El motivo de rechazo debe tener al menos 10 caracteres').max(500, 'El motivo de rechazo es demasiado largo'),
+});
+
+export const RemovePartFromTicketSchema = z.object({
+  usageId: uuidField('ID de uso de repuesto inválido'),
+});
+
+export const AddServiceToTicketSchema = z.object({
+  ticketId: uuidField('ID de ticket inválido'),
+  serviceId: uuidField('ID de servicio inválido'),
+});
+
+export const RemoveServiceFromTicketSchema = z.object({
+  serviceUsageId: uuidField('ID de servicio de ticket inválido'),
 });
 
 // ============================================================================
@@ -291,6 +350,21 @@ export const CloseCashRegisterSchema = z.object({
   cashRegisterId: uuidField('ID de caja inválido'),
   closingBalance: z.number().nonnegative('El saldo final no puede ser negativo'),
   notes: z.string().max(500).optional().nullable(),
+});
+
+export const GetCashRegisterStatsSchema = z.object({
+  cashRegisterId: uuidField('ID de caja inválido'),
+});
+
+export const RegisterInvoicePaymentInCashSchema = z.object({
+  invoiceId: uuidField('ID de factura inválido'),
+  amount: z.number({ error: 'Monto inválido' }).positive('El monto debe ser positivo').max(10000000, 'El monto excede el límite permitido'),
+});
+
+export const GenerateCashCutSchema = z.object({
+  cashRegisterId: uuidField('ID de caja inválido'),
+  cutType: z.enum(['CORTE_X', 'CORTE_Z'], { error: 'Tipo de corte inválido' }),
+  physicalCashReported: z.number({ error: 'Monto físico inválido' }).nonnegative('El monto físico no puede ser negativo').max(10000000, 'El monto excede el límite permitido').optional(),
 });
 
 // ============================================================================

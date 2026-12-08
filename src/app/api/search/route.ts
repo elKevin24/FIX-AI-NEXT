@@ -1,5 +1,6 @@
 import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
 import { globalSmartSearch } from '@/lib/search-service';
 
 /**
@@ -11,6 +12,11 @@ import { globalSmartSearch } from '@/lib/search-service';
  * @returns Array of search results
  */
 export async function GET(request: NextRequest) {
+    const session = await auth();
+    if (!session?.user?.tenantId) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get('q') || '';
 
@@ -19,7 +25,11 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const rawResults = await globalSmartSearch(query);
+        const rawResults = await globalSmartSearch(
+            query,
+            session.user.id,
+            session.user.role
+        );
 
         // Normalize for frontend consumption (lowercase types)
         const results = rawResults.map(r => ({

@@ -3,6 +3,8 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 import { renderToStream } from '@react-pdf/renderer';
 import { DeliveryReceiptPDF } from '@/components/pdf/DeliveryReceiptPDF';
 
@@ -42,6 +44,7 @@ export async function GET(
                         },
                     },
                     notes: {
+                        where: { isInternal: false },
                         include: {
                             author: {
                                 select: {
@@ -77,6 +80,7 @@ export async function GET(
                         },
                     },
                     notes: {
+                        where: { isInternal: false },
                         include: {
                             author: {
                                 select: {
@@ -96,6 +100,17 @@ export async function GET(
 
         if (!ticket) {
             return NextResponse.json({ error: 'Ticket no encontrado' }, { status: 404 });
+        }
+
+        if (
+            !isSuperAdminUser &&
+            !hasPermission(session.user.role as UserRole, 'canViewAllTickets') &&
+            ticket.assignedToId !== session.user.id
+        ) {
+            return NextResponse.json(
+                { error: 'No tienes permiso para acceder a este ticket' },
+                { status: 403 }
+            );
         }
 
         // Verificar que el ticket esté completado (RESOLVED o CLOSED)

@@ -1,6 +1,8 @@
 import 'server-only';
+import type { UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { createNotification } from '@/lib/notification-service';
+import { AuthorizationError } from '@/lib/auth-utils';
 
 export interface AddTicketNoteParams {
     ticketId: string;
@@ -8,10 +10,11 @@ export interface AddTicketNoteParams {
     isInternal: boolean;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
 }
 
 export class AddTicketNoteUseCase {
-    static async execute({ ticketId, content, isInternal, tenantId, userId }: AddTicketNoteParams) {
+    static async execute({ ticketId, content, isInternal, tenantId, userId, userRole }: AddTicketNoteParams) {
         const tenantDb = getTenantPrisma(tenantId, userId);
 
         const ticket = await tenantDb.ticket.findUnique({
@@ -20,6 +23,10 @@ export class AddTicketNoteUseCase {
 
         if (!ticket) {
             throw new Error('Ticket no encontrado');
+        }
+
+        if (userRole === 'TECHNICIAN' && ticket.assignedToId !== userId) {
+            throw new AuthorizationError('Solo puedes agregar notas a tickets asignados a ti');
         }
 
         await tenantDb.ticketNote.create({

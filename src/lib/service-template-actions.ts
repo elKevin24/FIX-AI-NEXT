@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { requireTenantSession } from '@/lib/auth-context';
+import { assertPermission, requireTenantSession } from '@/lib/auth-context';
+import { hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 import {
   CreateServiceTemplateSchema,
   UpdateServiceTemplateSchema,
@@ -33,12 +35,12 @@ import {
 export type { ServiceTemplateFormData, TemplateAnalytics };
 
 /**
- * Asserts valid tenant session with ADMIN role for service template actions.
- * Throws "No autorizado" if no session and "Permiso denegado" if not admin.
+ * Asserts valid tenant session with template management permission for service template actions.
+ * Throws "No autorizado" if no session and "Permiso denegado" if lacking canManageTemplates.
  */
 async function requireTemplateAdminSession() {
   const session = await requireTenantSession();
-  if (session.userRole !== 'ADMIN') {
+  if (!hasPermission(session.userRole as UserRole, 'canManageTemplates')) {
     throw new Error('Permiso denegado');
   }
   return session;
@@ -197,6 +199,7 @@ export async function duplicateServiceTemplate(id: string) {
 
 export async function createTicketFromTemplate(formData: FormData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
+  await assertPermission(userRole, 'canCreateTickets', 'No tienes permiso para crear tickets');
 
   const formDataObj = Object.fromEntries(formData);
 

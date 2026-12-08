@@ -5,7 +5,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { UpdateUserSchema } from '@/lib/schemas';
 import { DeleteUserUseCase, UpdateManagedUserUseCase } from '@/use-cases/users';
 import { toClientMessage } from '@/lib/errors';
-import { hasPermission } from '@/lib/auth-utils';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 
 // GET /api/users/[id] - Get single user
@@ -24,6 +24,19 @@ export async function GET(
     }
 
     const { id } = await params;
+    const userRole = session.user.role as UserRole;
+    const isSelf = Boolean(session.user.id && session.user.id === id);
+    if (
+      !isSelf &&
+      !hasPermission(userRole, 'canCreateUsers') &&
+      !hasPermission(userRole, 'canEditUsers')
+    ) {
+      return NextResponse.json(
+        { error: 'Forbidden: insufficient permissions' },
+        { status: 403 }
+      );
+    }
+
     const db = getTenantPrisma(session.user.tenantId);
 
     const user = await db.user.findFirst({
@@ -101,6 +114,9 @@ export async function PATCH(
     });
   } catch (error: unknown) {
     console.error('Error updating user:', error);
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     return NextResponse.json(
       { error: toClientMessage(error, 'Internal Server Error') },
       { status: error instanceof Error && error.message.includes('no encontrado') ? 404 : 500 }
@@ -133,7 +149,13 @@ export async function DELETE(
     }
 
     const db = getTenantPrisma(session.user.tenantId, session.user.id);
-    await DeleteUserUseCase.execute(id, session.user.tenantId, session.user.id, db);
+    await DeleteUserUseCase.execute(
+      id,
+      session.user.tenantId,
+      session.user.id,
+      session.user.role as UserRole,
+      db
+    );
 
     return NextResponse.json(
       { message: 'User deleted successfully' },
@@ -141,6 +163,9 @@ export async function DELETE(
     );
   } catch (error: unknown) {
     console.error('Error deleting user:', error);
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     return NextResponse.json(
       { error: toClientMessage(error, 'Internal Server Error') },
       { status: error instanceof Error && error.message.includes('no encontrado') ? 404 : 500 }

@@ -1,8 +1,12 @@
 import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
+import Link from 'next/link';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
 import { prisma } from '@/lib/prisma';
+import { Card, CardBody, Button } from '@/components/ui';
+import type { Prisma, UserRole } from '@prisma/client';
 import PrintHalfLetterClient from './PrintHalfLetterClient';
 
 interface Props {
@@ -43,9 +47,11 @@ export default async function PrintHalfLetterPage({ params }: Props) {
       include: { part: true },
     },
     services: true,
-  };
+  } satisfies Prisma.TicketInclude;
 
-  let ticket: any;
+  type HalfLetterPageTicket = Prisma.TicketGetPayload<{ include: typeof ticketInclude }>;
+
+  let ticket: HalfLetterPageTicket | null;
 
   if (isSuperAdminUser) {
     ticket = await prisma.ticket.findUnique({
@@ -62,6 +68,32 @@ export default async function PrintHalfLetterPage({ params }: Props) {
 
   if (!ticket) {
     notFound();
+  }
+
+  if (
+    !isSuperAdminUser &&
+    !hasPermission(session.user.role as UserRole, 'canViewAllTickets') &&
+    ticket.assignedToId !== userId
+  ) {
+    return (
+      <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
+        <Card>
+          <CardBody>
+            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center', padding: '1rem' }}>
+              <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-error-600)', margin: 0 }}>
+                Acceso denegado
+              </h1>
+              <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                No tienes permisos para ver este ticket.
+              </p>
+              <Button as={Link} href="/dashboard/tickets" variant="primary" size="sm">
+                Volver a Tickets
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    );
   }
 
   type TicketPartUsage = (typeof ticket)['partsUsed'][number];

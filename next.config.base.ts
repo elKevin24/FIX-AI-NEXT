@@ -74,7 +74,7 @@ function buildSecurityHeaders() {
       ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
       : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     isProduction
       ? "connect-src 'self' https:"
@@ -111,10 +111,6 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'fix-ai-next.vercel.app',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.public.blob.vercel-storage.com',
       },
     ],
   },

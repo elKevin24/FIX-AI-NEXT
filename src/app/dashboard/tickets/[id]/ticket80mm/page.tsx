@@ -7,12 +7,16 @@
 
 import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
+import type { Prisma, UserRole } from '@prisma/client';
 import TicketActions from '@/components/tickets/TicketActions';
 import { Ticket80mmData } from '@/types/ticket80mm';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
-import { Button } from '@/components/ui/Button';
+import { Card, CardBody, Button } from '@/components/ui';
 import styles from './page.module.css';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
@@ -29,24 +33,64 @@ export default async function Ticket80mmPage({ params }: Props) {
     }
 
     const { tenantId, id: userId } = session.user;
-    const prisma = getTenantPrisma(tenantId, userId);
+    const isSuperAdminUser = isSuperAdmin(session.user);
 
-    // Obtener ticket con todas las relaciones necesarias
-    const ticket = await prisma.ticket.findUnique({
-        where: { id },
-        include: {
-            customer: true,
-            tenant: { select: { id: true, name: true } },
-            assignedTo: { select: SAFE_USER_SELECT },
-            partsUsed: {
-                include: { part: true },
-            },
-            services: true,
+    const ticketInclude = {
+        customer: true,
+        tenant: { select: { id: true, name: true } },
+        assignedTo: { select: SAFE_USER_SELECT },
+        partsUsed: {
+            include: { part: true },
         },
-    });
+        services: true,
+    } satisfies Prisma.TicketInclude;
+
+    type Ticket80mmQueryResult = Prisma.TicketGetPayload<{ include: typeof ticketInclude }>;
+
+    let ticket: Ticket80mmQueryResult | null;
+
+    if (isSuperAdminUser) {
+        ticket = await prisma.ticket.findUnique({
+            where: { id },
+            include: ticketInclude,
+        });
+    } else {
+        const tenantPrisma = getTenantPrisma(tenantId, userId);
+        // Obtener ticket con todas las relaciones necesarias
+        ticket = await tenantPrisma.ticket.findUnique({
+            where: { id },
+            include: ticketInclude,
+        });
+    }
 
     if (!ticket) {
         notFound();
+    }
+
+    if (
+        !isSuperAdminUser &&
+        !hasPermission(session.user.role as UserRole, 'canViewAllTickets') &&
+        ticket.assignedToId !== userId
+    ) {
+        return (
+            <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
+                <Card>
+                    <CardBody>
+                        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center', padding: '1rem' }}>
+                            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-error-600)', margin: 0 }}>
+                                Acceso denegado
+                            </h1>
+                            <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                                No tienes permisos para ver este ticket.
+                            </p>
+                            <Button as={Link} href="/dashboard/tickets" variant="primary" size="sm">
+                                Volver a Tickets
+                            </Button>
+                        </div>
+                    </CardBody>
+                </Card>
+            </div>
+        );
     }
 
     // Workaround: Inferencia explícita para evitar errores con Prisma Client Extensions en arrays anidados

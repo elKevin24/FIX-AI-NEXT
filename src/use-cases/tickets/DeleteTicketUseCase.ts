@@ -1,4 +1,6 @@
 import 'server-only';
+import type { UserRole } from '@prisma/client';
+import { requirePermission } from '@/lib/auth-utils';
 import { UpdateTicketStatusUseCase } from './UpdateTicketStatusUseCase';
 
 export interface DeleteTicketParams {
@@ -6,10 +8,13 @@ export interface DeleteTicketParams {
     reason: string;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
 }
 
 export class DeleteTicketUseCase {
-    static async execute({ ticketId, reason, tenantId, userId }: DeleteTicketParams) {
+    static async execute({ ticketId, reason, tenantId, userId, userRole }: DeleteTicketParams) {
+        requirePermission(userRole, 'canDeleteTickets');
+
         if (!reason || reason.trim().length < 10) {
             throw new Error('El motivo de eliminación debe tener al menos 10 caracteres');
         }
@@ -22,6 +27,7 @@ export class DeleteTicketUseCase {
             note: `[TICKET ELIMINADO]: ${reason}`,
             tenantId,
             userId,
+            userRole,
         });
     }
 }

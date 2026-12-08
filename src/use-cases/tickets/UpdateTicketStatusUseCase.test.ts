@@ -3,6 +3,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { createNotification } from '@/lib/notification-service';
 import { notifyTicketStatusChange } from '@/lib/ticket-notifications';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { AuthorizationError } from '@/lib/auth-utils';
 import { UpdateTicketStatusUseCase, type UpdateTicketStatusDependencies } from './UpdateTicketStatusUseCase';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 
@@ -17,6 +18,7 @@ const createNotificationMock = vi.mocked(createNotification);
 const TICKET = {
   id: 'ticket-1',
   ticketNumber: 'TK-0001',
+  publicAccessToken: 'pub-tok-status-1',
   title: 'Pantalla rota',
   status: 'OPEN' as string,
   tenantId: 'tenant-1',
@@ -48,6 +50,7 @@ const BASE_PARAMS = {
   ticketId: 'ticket-1',
   tenantId: 'tenant-1',
   userId: 'user-1',
+  userRole: 'ADMIN' as const,
 };
 
 describe('UpdateTicketStatusUseCase', () => {
@@ -203,5 +206,102 @@ describe('UpdateTicketStatusUseCase', () => {
     expect(customTechNotifier).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'tech-99',
     }));
+  });
+
+  it('bloquea a TECHNICIAN transicionar a CLOSED, CANCELLED o DELETED (#98)', async () => {
+    const { db } = makeEnv({ ticket: { ...TICKET, status: 'RESOLVED', assignedToId: 'user-1' } });
+
+    await expect(
+      UpdateTicketStatusUseCase.execute({
+        ...BASE_PARAMS,
+        userRole: 'TECHNICIAN',
+        status: 'CLOSED' as any,
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    makeEnv({ ticket: { ...TICKET, status: 'OPEN', assignedToId: 'user-1' } });
+    await expect(
+      UpdateTicketStatusUseCase.execute({
+        ...BASE_PARAMS,
+        userRole: 'TECHNICIAN',
+        status: 'CANCELLED' as any,
+        note: 'Motivo suficientemente largo',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    await expect(
+      UpdateTicketStatusUseCase.execute({
+        ...BASE_PARAMS,
+        userRole: 'TECHNICIAN',
+        status: 'DELETED' as any,
+        note: 'Motivo suficientemente largo',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('omite nota interna y reenvía publicAccessToken al notificar cambio de estado (#100)', async () => {
+    makeEnv({ ticket: { ...TICKET, status: 'IN_PROGRESS' } });
+
+    await UpdateTicketStatusUseCase.execute({
+      ...BASE_PARAMS,
+      status: 'RESOLVED' as any,
+      note: 'Diagnóstico interno confidencial',
+    });
+
+    expect(notifyTicketStatusChangeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-status-1' }),
+      expect.objectContaining({
+        oldStatus: 'IN_PROGRESS',
+        newStatus: 'RESOLVED',
+        note: undefined,
+        isInternal: true,
+      })
+    );
+  });
+
+  it('bloquea a TECHNICIAN B cambiar el estado de un ticket asignado a TECHNICIAN A o sin asignar (#98 IDOR)', async () => {
+    const { db } = makeEnv({ ticket: { ...TICKET, status: 'IN_PROGRESS', assignedToId: 'tech-a' } });
+
+    await expect(
+      UpdateTicketStatusUseCase.execute({
+        ...BASE_PARAMS,
+        userId: 'tech-b',
+        userRole: 'TECHNICIAN',
+        status: 'RESOLVED' as any,
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    makeEnv({ ticket: { ...TICKET, status: 'OPEN', assignedToId: null } });
+    await expect(
+      UpdateTicketStatusUseCase.execute({
+        ...BASE_PARAMS,
+        userId: 'tech-b',
+        userRole: 'TECHNICIAN',
+        status: 'IN_PROGRESS' as any,
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('permite a TECHNICIAN cambiar el estado de su propio ticket asignado (#98)', async () => {
+    const { tx } = makeEnv({ ticket: { ...TICKET, status: 'OPEN', assignedToId: 'tech-a' } });
+
+    const result = await UpdateTicketStatusUseCase.execute({
+      ...BASE_PARAMS,
+      userId: 'tech-a',
+      userRole: 'TECHNICIAN',
+      status: 'IN_PROGRESS' as any,
+    });
+
+    expect(result).toBe(true);
+    expect(tx.ticket.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'ticket-1', tenantId: 'tenant-1' },
+        data: expect.objectContaining({ status: 'IN_PROGRESS' }),
+      })
+    );
   });
 });

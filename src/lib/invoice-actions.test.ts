@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { registerPayment } from './invoice-actions';
+import {
+  generateInvoiceFromTicket,
+  registerPayment,
+  cancelInvoice,
+  getInvoices,
+  getInvoiceById,
+  getFinancialStats,
+} from './invoice-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { InvoiceStatus, PaymentMethod } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
+import { AuthorizationError } from '@/lib/auth-utils';
 
 // Mock dependencies
 vi.mock('@/auth');
@@ -13,6 +21,9 @@ vi.mock('next/cache', () => ({
 }));
 vi.mock('./cash-register-actions', () => ({
   registerInvoicePaymentInCash: vi.fn(),
+}));
+vi.mock('./tenant-settings-actions', () => ({
+  getTaxRate: vi.fn().mockResolvedValue(12),
 }));
 
 describe('invoice-actions.ts', () => {
@@ -102,5 +113,152 @@ describe('invoice-actions.ts', () => {
   
         await expect(registerPayment(paymentData)).rejects.toThrow('El monto excede el saldo pendiente');
       });
+  });
+
+  describe('RBAC, Zod & financial bounds (#97)', () => {
+    const ticketId = '550e8400-e29b-41d4-a716-446655440001';
+    const invoiceId = '550e8400-e29b-41d4-a716-446655440002';
+
+    it('denies VIEWER and TECHNICIAN on generateInvoiceFromTicket, registerPayment, and cancelInvoice', async () => {
+      for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+        (auth as any).mockResolvedValue({
+          user: { id: 'user-1', tenantId: 'tenant-1', role },
+        });
+
+        await expect(generateInvoiceFromTicket({ ticketId })).rejects.toThrow(
+          'No tienes permiso para generar facturas'
+        );
+
+        await expect(
+          registerPayment({
+            invoiceId,
+            amount: 50,
+            paymentMethod: PaymentMethod.CASH,
+          })
+        ).rejects.toThrow('No tienes permiso para registrar pagos');
+
+        await expect(cancelInvoice(invoiceId, 'Motivo válido')).rejects.toThrow(
+          'No tienes permiso para cancelar facturas'
+        );
+      }
+    });
+
+    it('denies VIEWER and TECHNICIAN on invoice read actions and allows MANAGER', async () => {
+      for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+        (auth as any).mockResolvedValue({
+          user: { id: 'user-1', tenantId: 'tenant-1', role },
+        });
+
+        await expect(getInvoices()).rejects.toThrow(AuthorizationError);
+        await expect(getInvoiceById(invoiceId)).rejects.toThrow(AuthorizationError);
+        await expect(getFinancialStats()).rejects.toThrow(AuthorizationError);
+      }
+
+      (auth as any).mockResolvedValue({
+        user: { id: 'user-1', tenantId: 'tenant-1', role: 'MANAGER' },
+      });
+      mockDb.invoice.findMany.mockResolvedValue([]);
+      await expect(getInvoices()).resolves.toEqual([]);
+      await expect(getFinancialStats()).resolves.toBeDefined();
+    });
+
+    it('rejects invalid UUID and empty/oversized reason on cancelInvoice', async () => {
+      await expect(cancelInvoice('not-a-uuid', 'Motivo válido')).rejects.toThrow('Datos inválidos:');
+      await expect(cancelInvoice(invoiceId, '   ')).rejects.toThrow('Datos inválidos:');
+      await expect(cancelInvoice(invoiceId, 'x'.repeat(501))).rejects.toThrow('Datos inválidos:');
+    });
+
+    it('rejects discountAmount exceeding subtotal and negative total in generateInvoiceFromTicket', async () => {
+      mockDb.ticket.findUnique.mockResolvedValue({
+        id: ticketId,
+        tenantId: 'tenant-1',
+        status: 'RESOLVED',
+        invoice: null,
+        customerId: '550e8400-e29b-41d4-a716-446655440003',
+        customer: { name: 'Cliente', nit: null, dpi: null, address: null },
+        services: [{ laborCost: 100 }],
+        partsUsed: [],
+        serviceTemplate: null,
+      });
+
+      await expect(
+        generateInvoiceFromTicket({
+          ticketId,
+          discountAmount: 150,
+        })
+      ).rejects.toThrow('El descuento no puede superar el subtotal de la factura');
+
+      await expect(
+        generateInvoiceFromTicket({
+          ticketId,
+          taxRate: -200,
+          discountAmount: 0,
+        })
+      ).rejects.toThrow('Datos inválidos:');
+
+      // Also verify negative total check directly via negative taxRate in UseCase
+      const { GenerateInvoiceFromTicketUseCase } = await import('@/use-cases/invoices');
+      await expect(
+        GenerateInvoiceFromTicketUseCase.execute(
+          { ticketId, taxRate: -200, discountAmount: 0 },
+          12,
+          'tenant-1',
+          'user-1',
+          mockDb
+        )
+      ).rejects.toThrow('El total de la factura no puede ser negativo');
+    });
+
+    it('rejects NaN and Infinity financial inputs in direct BillingUseCases calls (#97)', async () => {
+      const { GenerateInvoiceFromTicketUseCase, RegisterInvoicePaymentUseCase } = await import(
+        '@/use-cases/invoices'
+      );
+
+      mockDb.ticket.findUnique.mockResolvedValue({
+        id: ticketId,
+        tenantId: 'tenant-1',
+        status: 'RESOLVED',
+        invoice: null,
+        customerId: '550e8400-e29b-41d4-a716-446655440003',
+        customer: { name: 'Cliente', nit: null, dpi: null, address: null },
+        services: [{ laborCost: 100 }],
+        partsUsed: [],
+        serviceTemplate: null,
+      });
+
+      for (const badNum of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+        await expect(
+          GenerateInvoiceFromTicketUseCase.execute(
+            { ticketId, discountAmount: badNum },
+            12,
+            'tenant-1',
+            'user-1',
+            mockDb
+          )
+        ).rejects.toThrow('números válidos');
+
+        await expect(
+          GenerateInvoiceFromTicketUseCase.execute(
+            { ticketId, taxRate: badNum, discountAmount: 0 },
+            12,
+            'tenant-1',
+            'user-1',
+            mockDb
+          )
+        ).rejects.toThrow('números válidos');
+
+        await expect(
+          RegisterInvoicePaymentUseCase.execute(
+            { invoiceId, amount: badNum, paymentMethod: PaymentMethod.CASH },
+            'tenant-1',
+            'user-1',
+            mockDb
+          )
+        ).rejects.toThrow('número válido');
+      }
+
+      expect(mockDb.invoice.create).not.toHaveBeenCalled();
+      expect(mockDb.payment.create).not.toHaveBeenCalled();
+    });
   });
 });

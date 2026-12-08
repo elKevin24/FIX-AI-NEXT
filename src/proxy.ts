@@ -38,6 +38,7 @@ if (redisUrl && redisToken) {
     redis: redis,
     limiter: Ratelimit.slidingWindow(10, '1 m'),
     analytics: true,
+    prefix: '@fix/proxy-auth',
   });
 
   // Search limit: 30 requests per 1 minute
@@ -45,6 +46,7 @@ if (redisUrl && redisToken) {
     redis: redis,
     limiter: Ratelimit.slidingWindow(30, '1 m'),
     analytics: true,
+    prefix: '@fix/proxy-search',
   });
 }
 
