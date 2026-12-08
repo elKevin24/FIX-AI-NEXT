@@ -84,7 +84,7 @@ export function QuotationsClient({
             .filter(
                 (p) =>
                     p.name.toLowerCase().includes(term) ||
-                    p.sku.toLowerCase().includes(term)
+                    (p.sku && p.sku.toLowerCase().includes(term))
             )
             .slice(0, 10);
     }, [parts, productSearch]);

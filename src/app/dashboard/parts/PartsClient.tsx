@@ -66,9 +66,9 @@ export default function PartsClient({ data }: { data: PartData[] }) {
             header: 'Acciones',
             cell: ({ row }) => (
                 <div className="flex gap-2">
-                    <Link href={`/dashboard/parts/${row.original.id}`}>
-                        <Button variant="ghost" size="sm">Editar</Button>
-                    </Link>
+                    <Button as={Link} href={`/dashboard/parts/${row.original.id}/edit`} variant="ghost" size="sm">
+                        Editar
+                    </Button>
                 </div>
             ),
         },
