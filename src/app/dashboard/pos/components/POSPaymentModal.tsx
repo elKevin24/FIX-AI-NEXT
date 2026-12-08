@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PaymentMethod } from '@prisma/client';
+import type { PaymentMethod } from '@prisma/client';
 import { formatCurrency, PAYMENT_METHOD_LABELS } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -158,7 +158,7 @@ interface PaymentFormProps {
 }
 
 function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
-    const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
+    const [method, setMethod] = useState<PaymentMethod>('CASH');
     const [amount, setAmount] = useState(remainingAmount);
     const [transactionRef, setTransactionRef] = useState('');
 
@@ -169,7 +169,7 @@ function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
         setTransactionRef('');
     };
 
-    const needsRef = method === PaymentMethod.CARD || method === PaymentMethod.TRANSFER;
+    const needsRef = method === 'CARD' || method === 'TRANSFER';
 
     return (
         <div className={styles['paymentForm']}>
@@ -180,11 +180,11 @@ function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
                     className={styles['methodSelect']}
                     aria-label="Método de pago"
                 >
-                    <option value={PaymentMethod.CASH}>Efectivo</option>
-                    <option value={PaymentMethod.CARD}>Tarjeta</option>
-                    <option value={PaymentMethod.TRANSFER}>Transferencia</option>
-                    <option value={PaymentMethod.CHECK}>Cheque</option>
-                    <option value={PaymentMethod.OTHER}>Otro</option>
+                    <option value="CASH">Efectivo</option>
+                    <option value="CARD">Tarjeta</option>
+                    <option value="TRANSFER">Transferencia</option>
+                    <option value="CHECK">Cheque</option>
+                    <option value="OTHER">Otro</option>
                 </select>
                 <Input
                     type="number"

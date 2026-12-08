@@ -124,10 +124,20 @@ const Ticket80mm = forwardRef<HTMLDivElement, Ticket80mmProps>(
                 try {
                     const QRCode = (await import('qrcode')).default;
 
-                    // Determinar URL base
-                    const base = baseUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-                    const publicTicketId = ticket.publicAccessToken || ticket.id;
-                    const ticketUrl = `${base}/tickets/status/${publicTicketId}`;
+                    // Validar y normalizar URL base (solo orígenes http/https seguros)
+                    const fallbackOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+                    let safeOrigin = fallbackOrigin;
+                    if (baseUrl) {
+                        try {
+                            const parsed = new URL(baseUrl);
+                            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                                safeOrigin = parsed.origin;
+                            }
+                        } catch {
+                            safeOrigin = fallbackOrigin;
+                        }
+                    }
+                    const ticketUrl = `${safeOrigin}/tickets/status/${encodeURIComponent(ticket.id)}`;
 
                     // Generar QR code como data URL
                     const qrDataUrl = await QRCode.toDataURL(ticketUrl, {

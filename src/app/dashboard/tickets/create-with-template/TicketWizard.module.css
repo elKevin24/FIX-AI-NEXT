@@ -26,9 +26,10 @@
 }
 
 :global([data-theme="dark"]) .wizard,
+:global([data-theme="dark-colorblind"]) .wizard,
 :global(.dark) .wizard {
   border-color: var(--color-border-medium);
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-card-dark);
 }
 
 /* Progress Steps */
@@ -36,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 1.5rem 0 2.5rem 0;
+  margin: 1.5rem 0 2.5rem;
 }
 
 .step {
@@ -119,6 +120,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -143,7 +145,7 @@
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--color-text-primary);
-  margin: 0 0 1.25rem 0;
+  margin: 0 0 1.25rem;
   letter-spacing: -0.01em;
 }
 
@@ -168,9 +170,10 @@
 }
 
 :global([data-theme="dark"]) .customerSelected,
+:global([data-theme="dark-colorblind"]) .customerSelected,
 :global(.dark) .customerSelected {
-  background: hsl(145, 70%, 14%);
-  border-color: hsl(145, 60%, 30%);
+  background: var(--color-success-50);
+  border-color: var(--color-success-300);
 }
 
 .checkIcon {
@@ -190,13 +193,14 @@
 .customerName {
   font-weight: 700;
   font-size: 0.9375rem;
-  margin: 0 0 0.2rem 0;
+  margin: 0 0 0.2rem;
   color: var(--color-success-900);
 }
 
 :global([data-theme="dark"]) .customerName,
+:global([data-theme="dark-colorblind"]) .customerName,
 :global(.dark) .customerName {
-  color: hsl(145, 80%, 90%);
+  color: var(--color-success-800);
 }
 
 .customerDetail {
@@ -206,8 +210,9 @@
 }
 
 :global([data-theme="dark"]) .customerDetail,
+:global([data-theme="dark-colorblind"]) .customerDetail,
 :global(.dark) .customerDetail {
-  color: hsl(145, 60%, 80%);
+  color: var(--color-success-700);
 }
 
 /* New Customer Fields */
@@ -239,21 +244,23 @@
 }
 
 :global([data-theme="dark"]) .templateInfo,
+:global([data-theme="dark-colorblind"]) .templateInfo,
 :global(.dark) .templateInfo {
-  background: hsl(220, 70%, 15%);
-  border-color: hsl(220, 60%, 30%);
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-tint-border);
 }
 
 .templateInfo h3 {
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--color-primary-800);
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.75rem;
 }
 
 :global([data-theme="dark"]) .templateInfo h3,
+:global([data-theme="dark-colorblind"]) .templateInfo h3,
 :global(.dark) .templateInfo h3 {
-  color: hsl(220, 95%, 85%);
+  color: var(--color-primary-800);
 }
 
 .partsList {

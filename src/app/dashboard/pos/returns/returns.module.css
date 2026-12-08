@@ -610,7 +610,7 @@
 
 .refundMethodBtn.active {
   border-color: var(--color-primary-600);
-  background: rgba(59, 130, 246, 0.05);
+  background: var(--color-primary-tint);
 }
 
 .refundMethodBtn .icon {
@@ -632,7 +632,7 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border-width: 0;
 }

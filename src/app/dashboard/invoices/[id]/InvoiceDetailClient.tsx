@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PaymentMethod } from '@prisma/client';
+import type { PaymentMethod } from '@prisma/client';
 import { registerPayment } from '@/lib/invoice-actions';
 import { formatCurrency } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
+import { Button, Modal } from '@/components/ui';
 import styles from './invoice-detail.module.css';
 
 interface InvoiceDetailClientProps {
@@ -15,13 +15,16 @@ interface InvoiceDetailClientProps {
 
 export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProps) {
   const router = useRouter();
+  const amountId = useId();
+  const methodId = useId();
+  const referenceId = useId();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form State
   const [amount, setAmount] = useState<string>('');
-  const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
+  const [method, setMethod] = useState<PaymentMethod>('CASH');
   const [reference, setReference] = useState('');
 
 
@@ -204,80 +207,91 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
         </div>
       </section>
 
-      {/* Modal de Pago */}
-      {isModalOpen && (
-        <div className={styles['modal']}>
-          <div className={styles['modalContent']}>
-            <div className={styles['modalHeader']}>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-gray-800)', marginBottom: '0.5rem' }}>Registrar Pago</h2>
-              <p style={{ color: 'var(--color-text-tertiary)', fontSize: '0.875rem' }}>Deuda pendiente: <strong>{formatCurrency(remaining)}</strong></p>
+      {/* Modal de Pago accesible con focus trap y Escape */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Registrar Pago"
+        size="sm"
+      >
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+          Deuda pendiente: <strong>{formatCurrency(remaining)}</strong>
+        </p>
+
+        <form onSubmit={handleRegisterPayment}>
+          {error && (
+            <div
+              role="alert"
+              className={styles['errorMessage']}
+              style={{ color: 'var(--color-error-600)', marginBottom: '1rem', fontSize: '0.875rem' }}
+            >
+              {error}
             </div>
+          )}
 
-            <form onSubmit={handleRegisterPayment}>
-              {error && <div className={styles['errorMessage']} style={{ color: 'var(--color-error-600)', marginBottom: '1rem', fontSize: '0.875rem' }}>{error}</div>}
-              
-              <div className={styles['formGroup']}>
-                <label>Monto a Pagar</label>
-                <input 
-                  type="number" 
-                  step="0.01" 
-                  required 
-                  max={remaining}
-                  className={styles['input']}
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                />
-              </div>
-
-              <div className={styles['formGroup']}>
-                <label>Método de Pago</label>
-                <select 
-                  className={styles['select']}
-                  value={method}
-                  onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                >
-                  <option value="CASH">Efectivo</option>
-                  <option value="CARD">Tarjeta (Débito/Crédito)</option>
-                  <option value="TRANSFER">Transferencia Bancaria</option>
-                  <option value="OTHER">Otro</option>
-                </select>
-              </div>
-
-              <div className={styles['formGroup']}>
-                <label>Referencia (Opcional)</label>
-                <input 
-                  type="text" 
-                  className={styles['input']}
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="No. de boleta o transacción"
-                />
-              </div>
-
-              <div className={styles['buttonGroup']}>
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => setIsModalOpen(false)}
-                >
-                  Cancelar
-                </Button>
-                <Button 
-                  type="submit" 
-                  variant="primary" 
-                  size="sm"
-                  isLoading={isSubmitting}
-                  disabled={isSubmitting}
-                >
-                  Confirmar Pago
-                </Button>
-              </div>
-            </form>
+          <div className={styles['formGroup']}>
+            <label htmlFor={amountId}>Monto a Pagar</label>
+            <input
+              id={amountId}
+              type="number"
+              step="0.01"
+              required
+              max={remaining}
+              className={styles['input']}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+            />
           </div>
-        </div>
-      )}
+
+          <div className={styles['formGroup']}>
+            <label htmlFor={methodId}>Método de Pago</label>
+            <select
+              id={methodId}
+              className={styles['select']}
+              value={method}
+              onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+            >
+              <option value="CASH">Efectivo</option>
+              <option value="CARD">Tarjeta (Débito/Crédito)</option>
+              <option value="TRANSFER">Transferencia Bancaria</option>
+              <option value="OTHER">Otro</option>
+            </select>
+          </div>
+
+          <div className={styles['formGroup']}>
+            <label htmlFor={referenceId}>Referencia (Opcional)</label>
+            <input
+              id={referenceId}
+              type="text"
+              className={styles['input']}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              placeholder="No. de boleta o transacción"
+            />
+          </div>
+
+          <div className={styles['buttonGroup']}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={isSubmitting}
+              disabled={isSubmitting}
+            >
+              Confirmar Pago
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

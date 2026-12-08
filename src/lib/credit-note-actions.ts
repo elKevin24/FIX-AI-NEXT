@@ -8,6 +8,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { CreditNoteStatus } from '@prisma/client';
+
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { getTenantSettingsForDocuments } from './tenant-settings-actions';
@@ -60,6 +61,7 @@ export async function getPOSSaleForReturn(saleId: string) {
  */
 export async function createCreditNote(data: z.infer<typeof CreateCreditNoteSchema>) {
     const { tenantId, userId, userRole, db } = await requireTenantSession();
+
     await assertPermission(userRole, 'canCreateCreditNotes', 'No tienes permiso para crear notas de crédito');
 
     const validated = CreateCreditNoteSchema.safeParse(data);
@@ -112,6 +114,7 @@ export async function getCreditNoteById(id: string) {
  */
 export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
     const { userId, userRole, db } = await requireTenantSession();
+
     await assertPermission(userRole, 'canProcessRefunds', 'No tienes permiso para procesar reembolsos');
 
     const validated = ProcessRefundSchema.safeParse(data);
@@ -129,6 +132,7 @@ export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
  * Cancel a credit note (only pending ones)
  */
 export async function cancelCreditNote(id: string, reason: string) {
+
     const { tenantId, userRole, db } = await requireTenantSession();
     await assertPermission(userRole, 'canCancelCreditNotes', 'No tienes permiso para cancelar notas de crédito');
 

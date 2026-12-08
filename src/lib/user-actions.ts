@@ -59,6 +59,11 @@ export async function createUser(
     const { id: creatorId, tenantId, role: creatorRole } = session.user;
     requirePermission(creatorRole as UserRole, 'canCreateUsers');
 
+    const rateLimit = await checkActionRateLimit(creatorId, 'create-user', 20, 300);
+    if (!rateLimit.success) {
+      return { success: false, message: 'Demasiadas creaciones de usuario. Intenta en unos minutos.' };
+    }
+
     const db = getTenantPrisma(tenantId, creatorId);
 
     const rawData = {
@@ -286,6 +291,11 @@ export async function resetPassword(
       requireAdminOrManager(actorRole as UserRole);
     }
 
+    const rateLimit = await checkActionRateLimit(actorId, 'admin-reset-password', 15, 300);
+    if (!rateLimit.success) {
+      return { success: false, message: 'Demasiados reseteos de contraseña. Intenta en unos minutos.' };
+    }
+
     const rawData = {
       userId,
       newPassword: formData.get('newPassword') || undefined,
@@ -450,6 +460,11 @@ export async function deleteUser(
 
     const { id: actorId, tenantId, role: actorRole } = session.user;
     requirePermission(actorRole as UserRole, 'canDeleteUsers');
+
+    const rateLimit = await checkActionRateLimit(actorId, 'delete-user', 15, 300);
+    if (!rateLimit.success) {
+      return { success: false, message: 'Demasiadas eliminaciones de usuario. Intenta en unos minutos.' };
+    }
 
     const userId = formData.get('userId') as string;
     if (!userId) {

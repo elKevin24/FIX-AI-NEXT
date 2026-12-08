@@ -98,6 +98,7 @@ function buildSecurityHeaders() {
 const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
+  reactCompiler: true,
   compress: true,
   allowedDevOrigins: ['localhost', '127.0.0.1', '*.run.app'],
   deploymentId: process.env['NEXT_DEPLOYMENT_ID'] || process.env['VERCEL_DEPLOYMENT_ID'] || undefined,

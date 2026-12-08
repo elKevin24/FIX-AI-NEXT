@@ -106,9 +106,9 @@ export async function validateTemplateStock(
   };
 }
 
-// ============================================================================
+// ======
 // TEMPLATE QUERIES
-// ============================================================================
+// ======
 
 export async function getServiceTemplates() {
   const { db } = await requireTenantSession();
@@ -125,9 +125,9 @@ export async function getServiceTemplate(id: string) {
   return GetServiceTemplateByIdUseCase.execute(id, tenantId, db);
 }
 
-// ============================================================================
+// ======
 // TEMPLATE CRUD (ADMIN ONLY)
-// ============================================================================
+// ======
 
 export async function createServiceTemplate(formData: FormData) {
   const { tenantId, userId, db } = await requireTemplateAdminSession();
@@ -193,12 +193,13 @@ export async function duplicateServiceTemplate(id: string) {
   return duplicate;
 }
 
-// ============================================================================
+// ======
 // CREATE TICKET FROM TEMPLATE
-// ============================================================================
+// ======
 
 export async function createTicketFromTemplate(formData: FormData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
+
   await assertPermission(userRole, 'canCreateTickets', 'No tienes permiso para crear tickets');
 
   const formDataObj = Object.fromEntries(formData);
@@ -239,9 +240,9 @@ export async function createTicketFromTemplate(formData: FormData) {
   return ticket;
 }
 
-// ============================================================================
+// ======
 // TEMPLATE DEFAULT PARTS
-// ============================================================================
+// ======
 
 export async function getAvailableParts() {
   const { db } = await requireTenantSession();
@@ -299,9 +300,9 @@ export async function removePartFromTemplate(id: string) {
   return { success: true };
 }
 
-// ============================================================================
+// ======
 // ANALYTICS
-// ============================================================================
+// ======
 
 export async function getTemplateAnalytics(startDate?: Date, endDate?: Date): Promise<TemplateAnalytics> {
   const { db } = await requireTemplateAdminSession();

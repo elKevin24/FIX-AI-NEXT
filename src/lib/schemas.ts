@@ -264,7 +264,7 @@ export const UpdatePartSchema = CreatePartSchema.extend({
 
 export const ServiceTemplateSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido').max(100, 'El nombre es demasiado largo'),
-  category: z.nativeEnum(ServiceCategory, {
+  category: z.enum(['MAINTENANCE', 'REPAIR', 'UPGRADE', 'DIAGNOSTIC', 'INSTALLATION', 'CONSULTATION'] as const satisfies readonly ServiceCategory[], {
     error: 'Categoría inválida',
   }),
   defaultTitle: z.string().min(1, 'El título default es requerido').max(255, 'El título es demasiado largo'),

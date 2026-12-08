@@ -11,11 +11,11 @@ interface ThemeContextType {
     resolvedTheme: ResolvedTheme;
 }
 
+const VALID_THEMES: Theme[] = ['light', 'dark', 'dark-colorblind', 'auto'];
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// Helper to get system theme preference
 const getSystemTheme = (): 'light' | 'dark' => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
         return window.matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'
             : 'light';
@@ -23,71 +23,75 @@ const getSystemTheme = (): 'light' | 'dark' => {
     return 'light';
 };
 
-// Resolve 'auto' to actual theme
-const resolveTheme = (theme: Theme): ResolvedTheme => {
-    if (theme === 'auto') {
-        return getSystemTheme();
+function readCookieTheme(): Theme | null {
+    if (typeof document === 'undefined') return null;
+    try {
+        const match = document.cookie.match(/(?:^|;\s*)theme=([^;]+)/);
+        if (!match?.[1]) return null;
+        const decoded = decodeURIComponent(match[1]);
+        if (VALID_THEMES.includes(decoded as Theme)) {
+            return decoded as Theme;
+        }
+    } catch {
+        // Ignorar errores de acceso a cookies
     }
-    return theme;
-};
+    return null;
+}
+
+function readInitialTheme(): Theme {
+    const cookieTheme = readCookieTheme();
+    if (cookieTheme) return cookieTheme;
+
+    if (typeof window !== 'undefined') {
+        try {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme && VALID_THEMES.includes(savedTheme as Theme)) {
+                return savedTheme as Theme;
+            }
+        } catch {
+            // localStorage no disponible
+        }
+    }
+    return 'auto';
+}
+
+function persistThemeCookie(newTheme: Theme) {
+    if (typeof document === 'undefined') return;
+    document.cookie = `theme=${encodeURIComponent(newTheme)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
+
+function applyThemeToDom(resolved: ResolvedTheme) {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    // Read initial theme from DOM (set by blocking script)
-    const getInitialTheme = (): Theme => {
-        if (typeof window !== 'undefined') {
-            try {
-                const savedTheme = localStorage.getItem('theme');
-                if (savedTheme && ['light', 'dark', 'dark-colorblind', 'auto'].includes(savedTheme)) {
-                    return savedTheme as Theme;
-                }
-            } catch {
-                // localStorage unavailable (privacy mode, storage restrictions) - fall back to auto
-            }
-        }
-        return 'auto'; // Default to auto
-    };
+    const [theme, setThemeState] = useState<Theme>(readInitialTheme);
+    const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(getSystemTheme);
 
-    const [theme, setThemeState] = useState<Theme>(getInitialTheme);
-    const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
-        resolveTheme(getInitialTheme())
-    );
+    const resolvedTheme: ResolvedTheme = theme === 'auto' ? systemTheme : theme;
 
-    // Apply resolved theme to DOM
     useEffect(() => {
-        const resolved = resolveTheme(theme);
-        if (resolved !== resolvedTheme) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setResolvedTheme(resolved);
-        }
-        document.documentElement.setAttribute('data-theme', resolved);
-    }, [theme, resolvedTheme]);
+        applyThemeToDom(resolvedTheme);
+    }, [resolvedTheme]);
 
-    // Listen for system theme changes when theme is 'auto'
     useEffect(() => {
-        if (theme !== 'auto') return;
+        if (theme !== 'auto' || typeof window.matchMedia !== 'function') return;
 
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         const handleChange = () => {
-            const resolved = resolveTheme('auto');
-            setResolvedTheme(resolved);
-            document.documentElement.setAttribute('data-theme', resolved);
+            setSystemTheme(mediaQuery.matches ? 'dark' : 'light');
         };
 
         mediaQuery.addEventListener('change', handleChange);
         return () => mediaQuery.removeEventListener('change', handleChange);
     }, [theme]);
 
-    // Sync theme across browser tabs
     useEffect(() => {
         const handleStorageChange = (e: StorageEvent) => {
-            if (e.key === 'theme' && e.newValue) {
-                const newTheme = e.newValue as Theme;
-                if (['light', 'dark', 'dark-colorblind', 'auto'].includes(newTheme)) {
-                    setThemeState(newTheme);
-                    const resolved = resolveTheme(newTheme);
-                    setResolvedTheme(resolved);
-                    document.documentElement.setAttribute('data-theme', resolved);
-                }
+            if (e.key === 'theme' && e.newValue && VALID_THEMES.includes(e.newValue as Theme)) {
+                setThemeState(e.newValue as Theme);
             }
         };
 
@@ -97,10 +101,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const setTheme = (newTheme: Theme) => {
         setThemeState(newTheme);
-        localStorage.setItem('theme', newTheme);
-        const resolved = resolveTheme(newTheme);
-        setResolvedTheme(resolved);
-        document.documentElement.setAttribute('data-theme', resolved);
+        try {
+            localStorage.setItem('theme', newTheme);
+        } catch {
+            // localStorage restringido
+        }
+        persistThemeCookie(newTheme);
+        applyThemeToDom(newTheme === 'auto' ? systemTheme : newTheme);
     };
 
     return (

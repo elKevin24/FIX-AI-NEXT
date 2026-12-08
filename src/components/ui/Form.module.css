@@ -19,7 +19,8 @@
 .textarea,
 .select {
   width: 100%;
-  padding: 0.75rem 1rem;
+  min-height: 2.75rem; /* Mínimo 44px táctil */
+  padding: 0.625rem 1rem;
   font-family: var(--font-family-base);
   font-size: 0.9375rem;
   color: var(--color-text-primary);

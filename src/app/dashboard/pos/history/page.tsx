@@ -1,10 +1,11 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { hasPermission } from '@/lib/auth-utils';
+import { POSSaleStatus } from '@prisma/client';
 import type { UserRole } from '@prisma/client';
+import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getPOSSales, getPOSSalesStats } from '@/lib/pos-actions';
+import { getPOSSales, getPOSSalesPaginated, getPOSSalesStats } from '@/lib/pos-actions';
 import SalesHistoryClient from './SalesHistoryClient';
 
 export const metadata = {
@@ -12,7 +13,19 @@ export const metadata = {
   description: 'Consulta el historial completo de ventas de mostrador del taller.',
 };
 
-export default async function SalesHistoryPage() {
+interface SalesHistoryPageProps {
+    searchParams: Promise<{
+        search?: string;
+        status?: string;
+        sort?: string;
+        order?: string;
+        page?: string;
+    }>;
+}
+
+const VALID_SALE_STATUSES = new Set<string>(Object.values(POSSaleStatus));
+
+export default async function SalesHistoryPage({ searchParams }: SalesHistoryPageProps) {
     const session = await auth();
 
     if (!session?.user?.tenantId) {
@@ -42,10 +55,36 @@ export default async function SalesHistoryPage() {
         );
     }
 
-    const [sales, stats] = await Promise.all([
-        getPOSSales(),
+    const params = await searchParams;
+    const statusParam = params.status && VALID_SALE_STATUSES.has(params.status)
+        ? (params.status as POSSaleStatus)
+        : undefined;
+    const page = Number(params.page) || 1;
+    const sortOrder = params.order === 'asc' ? 'asc' : 'desc';
+
+    const [paginatedSales, stats] = await Promise.all([
+        getPOSSalesPaginated({
+            search: params.search?.trim() || undefined,
+            status: statusParam,
+            sortBy: params.sort || undefined,
+            sortOrder,
+            page,
+            pageSize: 20,
+        }),
         getPOSSalesStats(),
     ]);
 
-    return <SalesHistoryClient initialSales={sales} stats={stats} />;
+    return (
+        <SalesHistoryClient
+            sales={paginatedSales.items}
+            pagination={{
+                currentPage: paginatedSales.currentPage,
+                totalPages: paginatedSales.totalPages,
+                hasNextPage: paginatedSales.hasNextPage,
+                hasPrevPage: paginatedSales.hasPrevPage,
+                totalItems: paginatedSales.totalItems,
+            }}
+            stats={stats}
+        />
+    );
 }

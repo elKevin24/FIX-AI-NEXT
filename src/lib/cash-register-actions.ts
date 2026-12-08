@@ -6,6 +6,7 @@
  */
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { serializeDecimal } from '@/lib/utils';
@@ -221,6 +222,11 @@ export async function generateCashCutAction(
   physicalCashReported?: number,
 ) {
   const { tenantId, userId, userRole } = await requireTenantSession();
+  await assertNotViewer(userRole, 'generar cortes de caja');
+  z.string().trim().min(1, 'ID de caja requerido').parse(cashRegisterId);
+  if (physicalCashReported !== undefined) {
+    z.number().min(0, 'El efectivo reportado no puede ser negativo').parse(physicalCashReported);
+  }
 
   const validatedFields = GenerateCashCutSchema.safeParse({
     cashRegisterId,

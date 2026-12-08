@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { getReportData } from '@/lib/report-actions';
 import { formatCurrency } from '@/lib/utils';
@@ -22,6 +22,8 @@ interface Props {
 }
 
 export default function ReportsClient({ initialData }: Props) {
+  const startDateId = useId();
+  const endDateId = useId();
   const [data, setData] = useState(initialData);
   const [isPending, startTransition] = useTransition();
 
@@ -53,8 +55,9 @@ export default function ReportsClient({ initialData }: Props) {
         actions={
           <div className={styles['filters']}>
             <div className={styles['filterGroup']}>
-              <label>Desde</label>
+              <label htmlFor={startDateId}>Desde</label>
               <input 
+                id={startDateId}
                 type="date" 
                 className={styles['input']} 
                 value={startDate}
@@ -62,8 +65,9 @@ export default function ReportsClient({ initialData }: Props) {
               />
             </div>
             <div className={styles['filterGroup']}>
-              <label>Hasta</label>
+              <label htmlFor={endDateId}>Hasta</label>
               <input 
+                id={endDateId}
                 type="date" 
                 className={styles['input']}
                 value={endDate}
@@ -71,6 +75,7 @@ export default function ReportsClient({ initialData }: Props) {
               />
             </div>
             <button 
+              type="button"
               className={styles['input']} 
               style={{ 
                   marginTop: 'auto', 

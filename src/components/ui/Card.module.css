@@ -4,12 +4,6 @@
 
 .card {
   background: var(--color-surface);
-
-  /* Fallback para navegadores sin backdrop-filter */
-  @supports not (backdrop-filter: blur(20px)) {
-    background: rgba(255, 255, 255, 0.95);
-  }
-
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border-light);
@@ -23,14 +17,19 @@
   box-sizing: border-box;
 }
 
+@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  .card {
+    background: var(--color-surface);
+  }
+}
+
 [data-theme="dark"] .card,
 :global([data-theme="dark"]) .card,
-:global(.dark) .card {
+:global(.dark) .card,
+[data-theme="dark-colorblind"] .card,
+:global([data-theme="dark-colorblind"]) .card {
   border: 1px solid var(--color-border-medium);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-  @supports not (backdrop-filter: blur(20px)) {
-    background: rgba(30, 30, 35, 0.95);
-  }
+  box-shadow: var(--shadow-card-dark);
 }
 
 @media (hover: hover) {
@@ -73,7 +72,7 @@
 .cardDescription {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
-  margin: 0.5rem 0 0 0;
+  margin: 0.5rem 0 0;
   line-height: 1.5;
 }
 

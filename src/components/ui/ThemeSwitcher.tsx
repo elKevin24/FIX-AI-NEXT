@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { SunMedium, Sun, Moon, Eye, ChevronDown, Check } from 'lucide-react';
 import { useTheme, type Theme } from '@/contexts/ThemeContext';
 import styles from './ThemeSwitcher.module.css';
 
-const themes: { value: Theme; label: string; icon: string }[] = [
-    { value: 'auto', label: 'Auto (Sistema)', icon: '🌓' },
-    { value: 'light', label: 'Light', icon: '☀️' },
-    { value: 'dark', label: 'Dark', icon: '🌙' },
-    { value: 'dark-colorblind', label: 'Dark Colorblind', icon: '👁️' },
+const themes: { value: Theme; label: string; Icon: React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }> }[] = [
+    { value: 'auto', label: 'Auto (Sistema)', Icon: SunMedium },
+    { value: 'light', label: 'Light', Icon: Sun },
+    { value: 'dark', label: 'Dark', Icon: Moon },
+    { value: 'dark-colorblind', label: 'Dark Colorblind', Icon: Eye },
 ];
 
 interface ThemeSwitcherProps {
@@ -21,7 +22,7 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
     const [focusedIndex, setFocusedIndex] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLButtonElement>(null);
+    const mainButtonRef = useRef<HTMLButtonElement>(null);
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
     const currentTheme = themes.find((t) => t.value === theme) || themes[0];
@@ -51,11 +52,14 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
         }
     }, [focusedIndex, isOpen]);
 
-    const handleThemeChange = (newTheme: Theme) => {
+    const handleThemeChange = (newTheme: Theme, returnFocus = true) => {
         const themeLabel = themes.find(t => t.value === newTheme)?.label;
         setTheme(newTheme);
         setAnnouncement(`Tema cambiado a ${themeLabel}`);
         setIsOpen(false);
+        if (returnFocus) {
+            mainButtonRef.current?.focus();
+        }
         
         // Limpiar anuncio después de 3 segundos
         setTimeout(() => setAnnouncement(''), 3000);
@@ -85,7 +89,7 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
             case 'Escape':
                 e.preventDefault();
                 setIsOpen(false);
-                triggerRef.current?.focus();
+                mainButtonRef.current?.focus();
                 break;
             case 'Home':
                 e.preventDefault();
@@ -94,6 +98,9 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
             case 'End':
                 e.preventDefault();
                 setFocusedIndex(themes.length - 1);
+                break;
+            case 'Tab':
+                setIsOpen(false);
                 break;
         }
     };
@@ -113,6 +120,10 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
                 setFocusedIndex(currentIndex >= 0 ? currentIndex : 0);
             }
             setIsOpen(true);
+        } else if (e.key === 'Escape' && isOpen) {
+            e.preventDefault();
+            setIsOpen(false);
+            mainButtonRef.current?.focus();
         }
     };
 
@@ -120,7 +131,7 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
         <>
             <div className={styles['themeSwitcher']} ref={dropdownRef}>
                 <button
-                    ref={triggerRef}
+                    ref={mainButtonRef}
                     type="button"
                     className={styles['themeButton']}
                     onClick={() => {
@@ -131,34 +142,22 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
                         setIsOpen(!isOpen);
                     }}
                     onKeyDown={handleMainButtonKeyDown}
-                    aria-label="Cambiar tema"
+                    aria-label={`Cambiar tema: ${currentTheme?.label ?? 'Auto (Sistema)'}`}
                     aria-haspopup="menu"
                     aria-expanded={isOpen}
                     suppressHydrationWarning
                 >
                     <span className={styles['icon']} suppressHydrationWarning>
-                        {currentTheme?.icon}
+                        {currentTheme ? <currentTheme.Icon size={16} aria-hidden /> : null}
                     </span>
                     <span className={styles['label']} suppressHydrationWarning>
                         {currentTheme?.label}
                     </span>
-                    <svg
-                        className={`${styles['chevron']} ${isOpen ? styles['chevronOpen'] : ''}`}
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
+                    <ChevronDown
+                        size={16}
                         aria-hidden="true"
-                    >
-                        <path
-                            d="M4 6L8 10L12 6"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </svg>
+                        className={`${styles['chevron']} ${isOpen ? styles['chevronOpen'] : ''}`}
+                    />
                 </button>
 
                 {isOpen && (
@@ -171,6 +170,7 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
                     >
                         {themes.map((t, index) => (
                             <button
+                                type="button"
                                 key={t.value}
                                 ref={(el) => {
                                     buttonRefs.current[index] = el;
@@ -182,26 +182,16 @@ export default function ThemeSwitcher({ placement = 'up' }: ThemeSwitcherProps =
                                 onClick={() => handleThemeChange(t.value)}
                                 aria-current={t.value === theme ? 'true' : undefined}
                             >
-                                <span className={styles['optionIcon']}>{t.icon}</span>
+                                <span className={styles['optionIcon']}>
+                                    <t.Icon size={16} aria-hidden />
+                                </span>
                                 <span className={styles['optionLabel']}>{t.label}</span>
                                 {t.value === theme && (
-                                    <svg
-                                        className={styles['checkIcon']}
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 16 16"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
+                                    <Check
+                                        size={16}
                                         aria-hidden="true"
-                                    >
-                                        <path
-                                            d="M13 4L6 11L3 8"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
+                                        className={styles['checkIcon']}
+                                    />
                                 )}
                             </button>
                         ))}

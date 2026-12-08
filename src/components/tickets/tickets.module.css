@@ -14,7 +14,7 @@
 
 .statusInProgress {
   background-color: var(--color-accent-100);
-  color: #9a3412;
+  color: var(--color-accent-700);
 }
 
 .statusResolved {

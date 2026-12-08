@@ -11,7 +11,7 @@ jobs:
     name: Typecheck, Lint, Test & Security Audit
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb?sslmode=disable
       NEXTAUTH_SECRET: ci-dummy-secret-key-123456789012345678901234567890
       NEXTAUTH_URL: http://localhost:3000
 
@@ -67,8 +67,8 @@ jobs:
           --health-retries=10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
-      DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb?sslmode=disable
+      DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb?sslmode=disable
       RUN_DB_INTEGRATION_TESTS: 'true'
       AUTH_SECRET: ci-dummy-secret-key-123456789012345678901234567890
       NEXTAUTH_SECRET: ci-dummy-secret-key-123456789012345678901234567890

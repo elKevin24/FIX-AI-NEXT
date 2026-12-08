@@ -12,6 +12,17 @@ import { isAdmin } from '@/lib/auth-utils';
 import { validatePassword } from '@/lib/password-utils';
 import { checkActionRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
+import { z } from 'zod';
+
+const ForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email('Ingresa un correo electrónico válido'),
+});
+
+const ResetPasswordSubmitSchema = z.object({
+  token: z.string().trim().min(10, 'El enlace es inválido o está corrupto.'),
+  email: z.string().trim().email('Correo electrónico inválido.'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+});
 
 async function getClientIp(): Promise<string> {
   try {
@@ -60,8 +71,11 @@ export async function authenticate(
 
 export async function requestPasswordReset(formData: FormData) {
   try {
-    const email = formData.get('email')?.toString()?.trim()?.toLowerCase();
-    if (!email) return { error: 'El email es requerido' };
+    const parsedEmail = ForgotPasswordRequestSchema.safeParse({
+      email: formData.get('email')?.toString()?.trim()?.toLowerCase(),
+    });
+    if (!parsedEmail.success) return { error: parsedEmail.error.issues[0]?.message || 'El email es requerido' };
+    const email = parsedEmail.data.email;
 
     const ip = await getClientIp();
     const ipRateLimit = await checkActionRateLimit(ip, 'forgot-password-ip', 10, 900);
@@ -125,13 +139,15 @@ export async function requestPasswordReset(formData: FormData) {
 
 export async function resetPassword(formData: FormData) {
   try {
-    const rawToken = formData.get('token')?.toString();
-    const email = formData.get('email')?.toString()?.trim()?.toLowerCase();
-    const password = formData.get('password')?.toString();
-    
-    if (!rawToken || !email || !password) {
-      return { error: 'Datos inválidos o el enlace está corrupto.' };
+    const parsedReset = ResetPasswordSubmitSchema.safeParse({
+      token: formData.get('token')?.toString(),
+      email: formData.get('email')?.toString()?.trim()?.toLowerCase(),
+      password: formData.get('password')?.toString(),
+    });
+    if (!parsedReset.success) {
+      return { error: parsedReset.error.issues[0]?.message || 'Datos inválidos o el enlace está corrupto.' };
     }
+    const { token: rawToken, email, password } = parsedReset.data;
 
     const ip = await getClientIp();
     const ipRateLimit = await checkActionRateLimit(ip, 'reset-password-ip', 15, 900);

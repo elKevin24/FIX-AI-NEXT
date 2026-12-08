@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   createQuotation,
   getQuotations,
+  getQuotationsPaginated,
   getQuotationById,
   updateQuotationStatus,
   convertQuotationToSale,
@@ -437,7 +438,30 @@ describe('quotation-actions', () => {
     });
   });
 
-  describe('RBAC & Zod validation (#97, #101)', () => {
+  describe('getQuotationsPaginated', () => {
+    it('returns SQL-paginated quotations with search, clamped page, and whitelisted sort', async () => {
+      mockDb.pOSQuotation.count.mockResolvedValue(21);
+      mockDb.pOSQuotation.findMany.mockResolvedValue([mockQuotation]);
+
+      const result = await getQuotationsPaginated({
+        search: 'Juan',
+        sortBy: 'validUntil',
+        sortOrder: 'asc',
+        page: 4,
+        pageSize: 20,
+      });
+
+      expect(result.currentPage).toBe(2);
+      expect(result.totalPages).toBe(2);
+      expect(result.totalItems).toBe(21);
+      expect(result.items).toHaveLength(1);
+      expect(mockDb.pOSQuotation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 20,
+          take: 20,
+          orderBy: [{ validUntil: 'asc' }, { id: 'desc' }],
+        })
+      );  describe('RBAC & Zod validation (#97, #101)', () => {
     it('denies VIEWER and TECHNICIAN on all quotation mutations', async () => {
       for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
         vi.mocked(auth).mockResolvedValue({

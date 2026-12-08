@@ -21,7 +21,7 @@
 :global([data-theme="dark"]) .searchGroup:focus-within,
 :global(.dark) .searchGroup:focus-within {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+  box-shadow: var(--shadow-focus-ring);
 }
 
 .searchGroup.error {
@@ -48,9 +48,10 @@
 
 .searchButton {
   background: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   border: none;
   border-radius: 0.75rem;
+  min-height: 2.75rem;
   padding: 0.625rem 1.25rem;
   margin: 0.25rem;
   font-size: 0.875rem;
@@ -67,7 +68,9 @@
 }
 
 .searchButton:disabled {
-  background: var(--color-gray-400);
+  background: var(--color-primary-600);
+  color: var(--color-on-primary);
+  opacity: 0.6;
   cursor: wait;
 }
 

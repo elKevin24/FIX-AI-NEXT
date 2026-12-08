@@ -42,7 +42,7 @@
 /* Main Content Area - Liquid Glass */
 .mainContent {
   flex: 1;
-  padding: 0 1rem 1rem 1rem; /* Eliminado padding superior */
+  padding: 0 1rem 1rem; /* Eliminado padding superior */
   position: relative;
   z-index: 1;
   overflow-y: auto;
@@ -57,7 +57,7 @@
   }
 
   .mainContent {
-    padding: 0 2rem 2rem 2rem; /* Eliminado padding superior */
+    padding: 0 2rem 2rem; /* Eliminado padding superior */
     height: 100vh;
     overflow-y: auto;
   }

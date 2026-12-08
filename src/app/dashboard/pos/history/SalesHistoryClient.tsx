@@ -2,18 +2,20 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { POSSaleStatus, PaymentMethod } from '@prisma/client';
-import { voidPOSSale, getPOSSales } from '@/lib/pos-actions';
+import type { POSSaleStatus, PaymentMethod } from '@prisma/client';
+import { voidPOSSale } from '@/lib/pos-actions';
 import { formatCurrency, formatDateTime as formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
+import PaginationControls from '@/components/ui/PaginationControls';
 import { Modal } from '@/components/ui/Modal';
 import { ColumnDef } from '@tanstack/react-table';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
+import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
 import styles from './history.module.css';
 
 // ... (Types remain the same)
@@ -59,16 +61,25 @@ interface Stats {
     byPaymentMethod: Record<string, number>;
 }
 
+interface PaginationMeta {
+    currentPage: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    totalItems: number;
+}
+
 interface SalesHistoryClientProps {
-    initialSales: Sale[];
+    sales: Sale[];
+    pagination: PaginationMeta;
     stats: Stats | null;
 }
 
-export default function SalesHistoryClient({ initialSales, stats }: SalesHistoryClientProps) {
+export default function SalesHistoryClient({ sales, pagination, stats }: SalesHistoryClientProps) {
     const router = useRouter();
-    const [sales, setSales] = useState<Sale[]>(initialSales);
-    const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<POSSaleStatus | ''>('');
+    const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
+    const [search, setSearch] = useDebouncedUrlSearch('search');
+    const statusFilter = getParam('status', '') as POSSaleStatus | '';
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
     const [showVoidModal, setShowVoidModal] = useState(false);
     const [voidReason, setVoidReason] = useState('');
@@ -105,15 +116,6 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
         return labels[method];
     };
 
-    // Filter sales
-    const filteredSales = sales.filter(sale => {
-        const matchesSearch = !search ||
-            sale.saleNumber.toLowerCase().includes(search.toLowerCase()) ||
-            sale.customerName.toLowerCase().includes(search.toLowerCase());
-        const matchesStatus = !statusFilter || sale.status === statusFilter;
-        return matchesSearch && matchesStatus;
-    });
-
     // Handle void sale
     const handleVoidSale = async () => {
         if (!selectedSale || !voidReason.trim()) {
@@ -131,9 +133,8 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
             setVoidReason('');
             setSelectedSale(null);
 
-            // Refresh sales
-            const updatedSales = await getPOSSales();
-            setSales(updatedSales);
+            // Refresh server-paginated sales and summary stats
+            router.refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Error al anular la venta');
         } finally {
@@ -192,7 +193,7 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                     >
                         Ver
                     </Button>
-                    {row.original.status === POSSaleStatus.COMPLETED && (
+                    {row.original.status === 'COMPLETED' && (
                         <Button
                             variant="ghost"
                             size="sm"
@@ -260,23 +261,36 @@ export default function SalesHistoryClient({ initialSales, stats }: SalesHistory
                 <select
                     aria-label="Filtrar ventas por estado"
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as POSSaleStatus | '')}
+                    onChange={(e) => setParams({ status: e.target.value || null, page: null })}
                     className={styles['select']}
                 >
                     <option value="">Todos los estados</option>
-                    <option value={POSSaleStatus.COMPLETED}>Completadas</option>
-                    <option value={POSSaleStatus.VOIDED}>Anuladas</option>
-                    <option value={POSSaleStatus.PARTIALLY_REFUNDED}>Reembolso Parcial</option>
-                    <option value={POSSaleStatus.FULLY_REFUNDED}>Reembolso Total</option>
+                    <option value="COMPLETED">Completadas</option>
+                    <option value="VOIDED">Anuladas</option>
+                    <option value="PARTIALLY_REFUNDED">Reembolso Parcial</option>
+                    <option value="FULLY_REFUNDED">Reembolso Total</option>
                 </select>
             </div>
 
             {/* Sales Table - Premium DataTable */}
-            <DataTable
-                columns={columns}
-                data={filteredSales}
+            <DataTable 
+                columns={columns} 
+                data={sales}
+                sorting={sorting}
+                onSortingChange={onSortingChange}
+                manualSorting
                 caption="Historial de ventas del punto de venta"
             />
+
+            {pagination.totalPages > 1 && (
+                <PaginationControls
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    hasNextPage={pagination.hasNextPage}
+                    hasPrevPage={pagination.hasPrevPage}
+                    totalItems={pagination.totalItems}
+                />
+            )}
 
             {/* Sale Detail Modal */}
             <Modal

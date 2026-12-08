@@ -1,4 +1,5 @@
-import { redirect } from 'next/navigation';
+import { QuotationStatus } from '@prisma/client';
+import { getQuotationsPaginated, getQuotationStats, markExpiredQuotations } from '@/lib/quotation-actions';import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { UserRole } from '@prisma/client';
 import { auth } from '@/auth';
@@ -16,7 +17,15 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function QuotationsPage() {
+interface QuotationsPageProps {
+    searchParams: Promise<{
+        search?: string;
+        status?: string;
+        sort?: string;
+        order?: string;
+        page?: string;
+    }>;
+}export default async function QuotationsPage() {
     const session = await auth();
     if (!session?.user?.tenantId) {
         redirect('/login');
@@ -50,8 +59,28 @@ export default async function QuotationsPage() {
         await markExpiredQuotations();
     }
 
-    const [quotations, stats, parts, customers, settings] = await Promise.all([
-        getQuotations(),
+const VALID_QUOTATION_STATUSES = new Set<string>(Object.values(QuotationStatus));
+
+export default async function QuotationsPage({ searchParams }: QuotationsPageProps) {
+    // Mark expired quotations on page load (ignore viewer permission error)
+    await markExpiredQuotations().catch(() => undefined);
+
+    const params = await searchParams;
+    const statusParam = params.status && VALID_QUOTATION_STATUSES.has(params.status)
+        ? (params.status as QuotationStatus)
+        : undefined;
+    const page = Number(params.page) || 1;
+    const sortOrder = params.order === 'asc' ? 'asc' : 'desc';
+
+    const [paginatedQuotations, stats, parts, customers, settings] = await Promise.all([
+        getQuotationsPaginated({
+            search: params.search?.trim() || undefined,
+            status: statusParam,
+            sortBy: params.sort || undefined,
+            sortOrder,
+            page,
+            pageSize: 20,
+        }),
         getQuotationStats(),
         getPartsForPOS(),
         getCustomersForPOS(),
@@ -60,7 +89,14 @@ export default async function QuotationsPage() {
 
     return (
         <QuotationsClient
-            initialQuotations={quotations}
+            initialQuotations={paginatedQuotations.items}
+            pagination={{
+                currentPage: paginatedQuotations.currentPage,
+                totalPages: paginatedQuotations.totalPages,
+                hasNextPage: paginatedQuotations.hasNextPage,
+                hasPrevPage: paginatedQuotations.hasPrevPage,
+                totalItems: paginatedQuotations.totalItems,
+            }}
             stats={stats}
             parts={parts}
             customers={customers}

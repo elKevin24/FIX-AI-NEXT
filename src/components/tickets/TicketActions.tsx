@@ -10,10 +10,12 @@
 
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useSyncExternalStore } from 'react';
+import { Camera, FileText, Share2, Printer } from 'lucide-react';
 import Ticket80mm from './Ticket80mm';
 import { Ticket80mmData } from '@/types/ticket80mm';
 import styles from './TicketActions.module.css';
+import ticketStyles from './Ticket80mm.module.css';
 
 interface TicketActionsProps {
     ticket: Ticket80mmData;
@@ -61,25 +63,37 @@ const TicketActions: React.FC<TicketActionsProps> = ({
 }) => {
     const ticketRef = useRef<HTMLDivElement>(null);
     const [isProcessing, setIsProcessing] = useState(false);
+    const canShareMobile = useSyncExternalStore(
+        () => () => {},
+        () => isMobileDevice() && supportsWebShare(),
+        () => false
+    );
 
     /**
      * Genera el ticket como imagen usando html2canvas
      */
     const generateImage = async (): Promise<Blob> => {
-        if (!ticketRef.current) {
+        const target = ticketRef.current;
+        if (!target) {
             throw new Error('Referencia al ticket no disponible');
         }
 
-        // Importación dinámica de html2canvas
+        // Importación dinámica de html2canvas solo al exportar imagen PNG
         const html2canvas = (await import('html2canvas')).default;
 
-        const canvas = await html2canvas(ticketRef.current, {
-            scale: 3, // Alta resolución
-            backgroundColor: '#ffffff',
-            logging: false,
-            width: 302,
-            windowWidth: 302,
-        });
+        target.classList.add(ticketStyles['exportSafe'] ?? '');
+        let canvas: HTMLCanvasElement;
+        try {
+            canvas = await html2canvas(target, {
+                scale: 3, // Alta resolución
+                backgroundColor: '#ffffff',
+                logging: false,
+                width: 302,
+                windowWidth: 302,
+            });
+        } finally {
+            target.classList.remove(ticketStyles['exportSafe'] ?? '');
+        }
 
         return new Promise((resolve, reject) => {
             canvas.toBlob((blob) => {
@@ -119,48 +133,36 @@ const TicketActions: React.FC<TicketActionsProps> = ({
     };
 
     /**
-     * Descarga el ticket como PDF usando jsPDF
+     * Descarga el ticket 80mm como PDF generado en el servidor (@react-pdf/renderer)
      */
     const handleDownloadPDF = async () => {
         try {
             setIsProcessing(true);
             onDownloadStart?.();
 
-            const blob = await generateImage();
-
-            // Importación dinámica de jsPDF
-            const { default: jsPDF } = await import('jspdf');
-
-            // Crear PDF en formato de ticket (80mm x altura automática)
-            const pdf = new jsPDF({
-                orientation: 'portrait',
-                unit: 'mm',
-                format: [80, 297], // 80mm de ancho, altura A4
+            const query = new URLSearchParams({
+                parts: String(showParts),
+                services: String(showServices),
+                costs: String(showCostSummary),
+                qr: String(showQR),
             });
 
-            // Convertir blob a base64
-            const reader = new FileReader();
-            reader.readAsDataURL(blob);
+            const response = await fetch(
+                `/api/tickets/${encodeURIComponent(ticket.id)}/pdf/ticket80mm?${query.toString()}`
+            );
 
-            await new Promise<void>((resolve, reject) => {
-                reader.onload = () => {
-                    try {
-                        const imageData = reader.result as string;
-                        const imgWidth = 76; // Margen de 2mm por lado
-                        const imgHeight = (imgWidth * ticketRef.current!.clientHeight) / ticketRef.current!.clientWidth;
+            if (!response.ok) {
+                throw new Error('No se pudo generar el PDF del ticket 80mm');
+            }
 
-                        pdf.addImage(imageData, 'PNG', 2, 2, imgWidth, imgHeight);
-
-                        const ticketId = ticket.id.slice(0, 8).toUpperCase();
-                        pdf.save(`ticket-${ticketId}.pdf`);
-
-                        resolve();
-                    } catch (error) {
-                        reject(error);
-                    }
-                };
-                reader.onerror = reject;
-            });
+            const pdfBlob = await response.blob();
+            const url = URL.createObjectURL(pdfBlob);
+            const link = document.createElement('a');
+            const ticketId = ticket.id.slice(0, 8).toUpperCase();
+            link.download = `ticket-${ticketId}.pdf`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
 
             onDownloadComplete?.();
         } catch (error) {
@@ -221,9 +223,6 @@ const TicketActions: React.FC<TicketActionsProps> = ({
         window.print();
     };
 
-    const isMobile = isMobileDevice();
-    const canShare = supportsWebShare();
-
     return (
         <div className={styles['container']}>
             {/* Ticket Component */}
@@ -242,44 +241,48 @@ const TicketActions: React.FC<TicketActionsProps> = ({
             {/* Action Buttons */}
             <div className={styles['actionsBar']}>
                 <button
+                    type="button"
                     className={styles['actionButton']}
                     onClick={handleDownloadImage}
                     disabled={isProcessing}
                     title="Descargar como Imagen"
                 >
-                    <span className={styles['buttonIcon']}>📷</span>
+                    <Camera size={16} aria-hidden="true" />
                     <span className={styles['buttonText']}>Imagen</span>
                 </button>
 
                 <button
+                    type="button"
                     className={styles['actionButton']}
                     onClick={handleDownloadPDF}
                     disabled={isProcessing}
                     title="Descargar como PDF"
                 >
-                    <span className={styles['buttonIcon']}>📄</span>
+                    <FileText size={16} aria-hidden="true" />
                     <span className={styles['buttonText']}>PDF</span>
                 </button>
 
-                {isMobile && canShare && (
+                {canShareMobile && (
                     <button
+                        type="button"
                         className={`${styles['actionButton']} ${styles['shareButton']}`}
                         onClick={handleShare}
                         disabled={isProcessing}
                         title="Compartir por WhatsApp/Telegram"
                     >
-                        <span className={styles['buttonIcon']}>📱</span>
+                        <Share2 size={16} aria-hidden="true" />
                         <span className={styles['buttonText']}>Compartir</span>
                     </button>
                 )}
 
                 <button
+                    type="button"
                     className={styles['actionButton']}
                     onClick={handlePrint}
                     disabled={isProcessing}
                     title="Imprimir"
                 >
-                    <span className={styles['buttonIcon']}>🖨️</span>
+                    <Printer size={16} aria-hidden="true" />
                     <span className={styles['buttonText']}>Imprimir</span>
                 </button>
             </div>

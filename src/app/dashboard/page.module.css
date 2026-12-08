@@ -82,6 +82,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
+
   /* Removed background, border, and backdrop-filter to avoid double borders with GlobalSearch */
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   margin-top: -0.25rem;
@@ -154,9 +155,10 @@
 .chartTitle {
   font-size: 0.95rem;
   font-weight: 700;
+
   /* Softened Contrast */
   color: var(--color-gray-800);
-  margin: 0 0 1rem 0;
+  margin: 0 0 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -226,6 +228,7 @@
 
 .table td {
   padding: 0.75rem 1rem;
+
   /* Softened Contrast: Secondary text for table data */
   color: var(--color-text-secondary);
   border-bottom: 1px solid var(--color-border-light);

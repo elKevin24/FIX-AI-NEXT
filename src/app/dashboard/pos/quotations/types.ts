@@ -34,8 +34,17 @@ export type Payment = {
 
 export type QuotationDetail = Awaited<ReturnType<typeof getQuotationById>>;
 
+export interface QuotationsPaginationMeta {
+    currentPage: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    totalItems: number;
+}
+
 export interface QuotationsProps {
     initialQuotations: QuotationListItem[];
+    pagination: QuotationsPaginationMeta;
     stats: {
         totalQuotations: number;
         thisMonthQuotations: number;

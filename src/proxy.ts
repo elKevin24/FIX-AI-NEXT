@@ -98,15 +98,17 @@ async function checkRateLimit(ip: string, type: 'auth' | 'search'): Promise<{ al
   return { allowed: true };
 }
 
+function hasPathPrefix(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
   
   // Normalización estricta para comparaciones
   const lowerPathname = pathname.toLowerCase();
-  const cleanPathname = lowerPathname.endsWith('/') && lowerPathname.length > 1 
-    ? lowerPathname.slice(0, -1) 
-    : lowerPathname;
+  const cleanPathname = lowerPathname.replace(/\/+$/, '') || '/';
 
   // 1. Rate limiting
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || request.headers.get('x-real-ip') || 'unknown';
@@ -123,7 +125,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // 1b. Rate limiting (Búsqueda API - Mitigación DDoS)
-  if (cleanPathname.startsWith('/api/search')) {
+  if (hasPathPrefix(cleanPathname, '/api/search')) {
     const rateLimit = await checkRateLimit(ip, 'search'); // Reuse the same function but with a suffixed key
     // A production app should configure a higher limit or specific limit window for search,
     // but reusing the existing memory map prevents simple script floods.
@@ -135,14 +137,29 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 2. Obtener sesión de forma segura
+  // 2. Clasificación de ruta y alcance de autenticación
+  const isLogin = cleanPathname === LOGIN_PATH;
+  const isApi = hasPathPrefix(cleanPathname, '/api');
+  const isPublicApi =
+    hasPathPrefix(cleanPathname, '/api/auth') ||
+    hasPathPrefix(cleanPathname, '/api/cron') ||
+    hasPathPrefix(cleanPathname, '/api/health') ||
+    hasPathPrefix(cleanPathname, '/api/ready');
+  const isDashboard = hasPathPrefix(cleanPathname, DASHBOARD_PATH);
+  const requiresAuthCheck = isLogin || isDashboard || (isApi && !isPublicApi);
+
+  if (!requiresAuthCheck) {
+    return NextResponse.next();
+  }
+
+  // 3. Obtener sesión de forma segura solo para rutas que requieren autenticación
   const session = await auth();
   const user = session?.user;
 
-  // 3. Lógica de Redirección para Usuarios Autenticados en /login
-  if (cleanPathname === LOGIN_PATH) {
+  // 4. Lógica de Redirección para Usuarios Autenticados en /login
+  if (isLogin) {
     if (user) {
-      const redirectUrl = user.passwordMustChange 
+      const redirectUrl = user.passwordMustChange
         ? new URL(CHANGE_PASSWORD_PATH, request.url)
         : new URL(DASHBOARD_PATH, request.url);
       return NextResponse.redirect(redirectUrl);
@@ -150,17 +167,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Protección de Rutas (Dashboard y API interna)
-  const isApi = cleanPathname.startsWith('/api');
-  const isPublicApi =
-    cleanPathname.startsWith('/api/auth') ||
-    cleanPathname.startsWith('/api/cron') ||
-    cleanPathname.startsWith('/api/health') ||
-    cleanPathname.startsWith('/api/ready');
-  const isDashboard = cleanPathname.startsWith(DASHBOARD_PATH);
-
-  // Si la ruta requiere protección
-  if ((isDashboard || isApi) && !isPublicApi) {
+  // 5. Protección de Rutas (Dashboard y API interna)
+  if (isDashboard || (isApi && !isPublicApi)) {
     // Si NO está autenticado
     if (!user) {
       if (isApi) {
@@ -177,7 +185,7 @@ export async function proxy(request: NextRequest) {
     // Si requiere cambio de contraseña
     if (user.passwordMustChange) {
       const isChangingPassword = cleanPathname === CHANGE_PASSWORD_PATH;
-      
+
       if (!isChangingPassword) {
         if (isApi) {
           return new NextResponse(JSON.stringify({ error: 'Password change required', code: 'PASSWORD_MUST_CHANGE' }), {

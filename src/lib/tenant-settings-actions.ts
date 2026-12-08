@@ -7,17 +7,19 @@
 
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { UpdateTenantSettingsSchema } from '@/lib/schemas';
 import { hasPermission } from '@/lib/auth-utils';
 import {
   TenantSettingsData,
   TenantSettings,
-  GetTenantSettingsUseCase,
   UpdateTenantSettingsUseCase,
-  GetTaxRateUseCase,
-  GetTenantSettingsForDocumentsUseCase,
 } from '@/use-cases/tenant-settings';
+import {
+  getCachedTenantSettings,
+  getCachedTenantTaxRate,
+  getCachedTenantSettingsForDocuments,
+} from '@/lib/cached-tenant-data';
 
 export type { TenantSettingsData, TenantSettings };
 
@@ -30,8 +32,7 @@ export async function getTenantSettings(): Promise<TenantSettings | null> {
     throw new Error('No autorizado');
   }
 
-  const db = getTenantPrisma(session.user.tenantId, session.user.id);
-  return await GetTenantSettingsUseCase.execute(session.user.tenantId, db);
+  return await getCachedTenantSettings(session.user.tenantId);
 }
 
 /**
@@ -72,6 +73,9 @@ export async function updateTenantSettings(data: TenantSettingsData): Promise<{
 
     revalidatePath('/dashboard/settings');
     revalidatePath('/dashboard/settings/business');
+    if (!process.env['VITEST'] && typeof revalidateTag === 'function') {
+      revalidateTag(`tenant-settings:${session.user.tenantId}`, 'max');
+    }
 
     return { success: true, settings };
   } catch (error) {
@@ -90,8 +94,7 @@ export async function getTaxRate(): Promise<number> {
     return 12; // Default fallback
   }
 
-  const db = getTenantPrisma(session.user.tenantId, session.user.id);
-  return await GetTaxRateUseCase.execute(session.user.tenantId, db);
+  return await getCachedTenantTaxRate(session.user.tenantId);
 }
 
 /**
@@ -113,6 +116,5 @@ export async function getTenantSettingsForDocuments(): Promise<{
     return null;
   }
 
-  const db = getTenantPrisma(session.user.tenantId, session.user.id);
-  return await GetTenantSettingsForDocumentsUseCase.execute(session.user.tenantId, db);
+  return await getCachedTenantSettingsForDocuments(session.user.tenantId);
 }

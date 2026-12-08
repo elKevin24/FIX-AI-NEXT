@@ -13,7 +13,7 @@ export interface CreateBatchTicketsParams {
     userId: string;
 }
 
-type TenantDb = ReturnType<typeof getTenantPrisma>;
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
 
 export interface CreateBatchTicketsDependencies {
     customerResolver?: { resolve(customerInfo: CustomerInfo): Promise<{ id: string; name: string; email?: string | null }> };

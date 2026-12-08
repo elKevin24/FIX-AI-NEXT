@@ -129,9 +129,11 @@
 .valueInvoice {
   color: var(--color-primary-600);
 }
+
 .valuePos {
   color: var(--color-secondary-600);
 }
+
 .valueTotal {
   color: var(--color-success-600);
 }

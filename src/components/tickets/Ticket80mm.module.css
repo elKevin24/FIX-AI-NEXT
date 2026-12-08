@@ -17,6 +17,19 @@
   border: 1px solid #e5e7eb;
 }
 
+.exportSafe,
+.exportSafe * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.exportSafe {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
 /* Header Section */
 .header {
   border-bottom: 2px solid #000000;
@@ -97,7 +110,7 @@
   flex: 1;
   font-family: "JetBrains Mono", "Geist Mono", "Courier New", monospace;
   color: #000000;
-  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 /* Description */
@@ -361,7 +374,7 @@
 
   /* Evitar saltos de página dentro del ticket */
   .ticket80mm {
-    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }
 

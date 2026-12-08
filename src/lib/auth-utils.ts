@@ -14,7 +14,8 @@
 import { UserRole, TicketStatus } from '@prisma/client';
 import { AuthorizationError } from '@/lib/errors/domain-errors';
 
-export { UserRole, AuthorizationError };
+export type { UserRole };
+export { AuthorizationError };
 
 /**
  * Permisos definidos para cada rol

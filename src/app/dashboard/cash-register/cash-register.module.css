@@ -11,6 +11,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -60,6 +61,7 @@
   background: var(--color-success-50);
   color: var(--color-success-700);
 }
+
 .status_CLOSED {
   background: var(--color-error-50);
   color: var(--color-error-700);
@@ -144,9 +146,11 @@
 .type_INCOME {
   border-left-color: var(--color-success-600);
 }
+
 .type_EXPENSE {
   border-left-color: var(--color-error-600);
 }
+
 .type_WITHDRAWAL {
   border-left-color: var(--color-warning-600);
 }
@@ -161,6 +165,7 @@
   font-weight: 500;
   font-size: 0.875rem;
 }
+
 .transDate {
   font-size: 0.75rem;
   color: var(--color-text-tertiary);
@@ -174,6 +179,7 @@
 .amount_IN {
   color: var(--color-success-600);
 }
+
 .amount_OUT {
   color: var(--color-error-600);
 }
@@ -220,10 +226,12 @@
   background: var(--color-primary-600);
   color: var(--color-text-inverse);
 }
+
 .btnDanger {
   background: var(--color-error-600);
   color: var(--color-text-inverse);
 }
+
 .btnSecondary {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
@@ -247,15 +255,17 @@
 @keyframes pulseAnim {
   0% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+    box-shadow: var(--shadow-pulse-success-start);
   }
+
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+    box-shadow: var(--shadow-pulse-success-end);
   }
+
   100% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+    box-shadow: var(--shadow-pulse-success-end);
   }
 }
 

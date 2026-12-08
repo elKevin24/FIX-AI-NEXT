@@ -15,11 +15,18 @@ import { GenerateInvoiceSchema, RegisterPaymentSchema, uuidField } from '@/lib/s
 import {
   GenerateInvoiceFromTicketUseCase,
   GetInvoicesUseCase,
+  GetInvoicesPaginatedUseCase,
+  GetInvoiceSummaryStatsUseCase,
   GetInvoiceByIdUseCase,
   RegisterInvoicePaymentUseCase,
   CancelInvoiceActionUseCase,
   GetFinancialStatsUseCase,
+  InvoiceListFilters,
+  InvoicePaginatedFilters,
+  InvoiceSummaryStats,
 } from '@/use-cases/invoices';
+
+export type { InvoiceListFilters, InvoicePaginatedFilters, InvoiceSummaryStats };
 
 // ============================================================================
 // TYPES
@@ -106,6 +113,22 @@ export async function getInvoices(filters?: {
 }
 
 /**
+ * Obtiene facturas paginadas, filtradas y ordenadas desde SQL
+ */
+export async function getInvoicesPaginated(filters?: InvoicePaginatedFilters) {
+  const { tenantId, db } = await requireTenantSession();
+  return await GetInvoicesPaginatedUseCase.execute(filters, tenantId, db);
+}
+
+/**
+ * Obtiene el resumen agregado (Total Facturado, Cobrado, Pendiente, Cantidad) del tenant
+ */
+export async function getInvoiceSummaryStats(): Promise<InvoiceSummaryStats> {
+  const { tenantId, db } = await requireTenantSession();
+  return await GetInvoiceSummaryStatsUseCase.execute(tenantId, db);
+}
+
+/**
  * Obtiene una factura por ID
  */
 export async function getInvoiceById(id: string) {
@@ -154,6 +177,9 @@ export async function cancelInvoice(invoiceId: string, reason: string) {
   if (!validatedFields.success) {
     throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
   }
+
+  const validInvoiceId = z.string().trim().min(1, 'ID de factura requerido').parse(invoiceId);
+  const validReason = z.string().trim().min(1, 'El motivo es requerido').max(500).parse(reason);
 
   const updated = await CancelInvoiceActionUseCase.execute(
     validatedFields.data.invoiceId,

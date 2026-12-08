@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import ThemeInit from "@/components/ThemeInit";
+import { THEME_SCRIPT } from "@/components/ThemeInit";
 import { PWAProvider } from "@/components/PWAProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
@@ -100,8 +100,14 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="es" className={inter.variable} suppressHydrationWarning>
-            <head />
+        <html
+            lang="es"
+            className={inter.variable}
+            suppressHydrationWarning
+        >
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+            </head>
             <body>
                 <a
                     href="#main-content"
@@ -138,7 +144,6 @@ export default function RootLayout({
                         }),
                     }}
                 />
-                <ThemeInit />
                 <ThemeProvider>
                     <PWAProvider>
                         {children}
