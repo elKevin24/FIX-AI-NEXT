@@ -117,6 +117,7 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
+    agentUpgrade: 'security',
     optimizePackageImports: [
       '@tanstack/react-table',
       'recharts',
