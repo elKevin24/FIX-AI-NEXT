@@ -5,10 +5,11 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { CreateUserSchema } from '@/lib/schemas';
 import { CreateManagedUserUseCase } from '@/use-cases/users';
 import { toClientMessage } from '@/lib/errors';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 
 // GET /api/users - List all users in tenant
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await auth();
 
@@ -16,6 +17,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
+      );
+    }
+
+    const userRole = session.user.role as UserRole;
+    if (
+      !hasPermission(userRole, 'canCreateUsers') &&
+      !hasPermission(userRole, 'canEditUsers') &&
+      !hasPermission(userRole, 'canDeactivateUsers') &&
+      !hasPermission(userRole, 'canDeleteUsers')
+    ) {
+      return NextResponse.json(
+        { error: 'Forbidden: insufficient permissions' },
+        { status: 403 }
       );
     }
 
@@ -86,6 +100,9 @@ export async function POST(request: NextRequest) {
     );
   } catch (error: unknown) {
     console.error('Error creating user:', error);
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     return NextResponse.json(
       { error: toClientMessage(error, 'Internal Server Error') },
       { status: error instanceof Error && error.message.includes('permiso') ? 403 : 500 }

@@ -4,6 +4,7 @@ import { notifyLowStock, notifyTicketCreated } from '@/lib/ticket-notifications'
 export interface TicketNotificationData {
     id: string;
     ticketNumber: string | null;
+    publicAccessToken?: string | null;
     title: string;
     status: string;
     tenantId: string;
@@ -51,6 +52,7 @@ export class NotificationDispatcher {
             await notifyTicketCreated({
                 id: ticket.id,
                 ticketNumber: ticket.ticketNumber || ticket.id.slice(0, 8),
+                publicAccessToken: ticket.publicAccessToken,
                 title: ticket.title,
                 status: ticket.status,
                 tenantId: ticket.tenantId,

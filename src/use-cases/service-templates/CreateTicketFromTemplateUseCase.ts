@@ -87,6 +87,7 @@ export class CreateTicketFromTemplateUseCase {
         await notifyTicketCreated({
           id: ticketWithRelations.id,
           ticketNumber: ticketWithRelations.ticketNumber,
+          publicAccessToken: ticketWithRelations.publicAccessToken,
           title: ticketWithRelations.title,
           deviceType: ticketWithRelations.deviceType,
           deviceModel: ticketWithRelations.deviceModel,

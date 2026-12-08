@@ -6,7 +6,7 @@ import React from 'react';
 async function render(element: React.ReactElement) {
   const html = await renderEmailHtml(element);
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return { container: doc.body };
+  return { container: doc.body, html };
 }
 import TicketCreatedEmail from './TicketCreated';
 import TicketStatusChangedEmail from './TicketStatusChanged';
@@ -39,6 +39,18 @@ describe('Transactional Email Templates', () => {
       const { container } = await render(<TicketCreatedEmail customerName="Bob" ticketTitle="Test" ticketLink="#" />);
       expect(container.textContent).toContain('Bob');
     });
+
+    it('does not leak /dashboard link in customer email footer (#100)', async () => {
+      const { html } = await render(
+        <TicketCreatedEmail
+          customerName="Alice"
+          ticketNumber="TICK-1001"
+          ticketTitle="Screen Repair"
+          ticketLink="https://example.com/tickets/status?token=abc"
+        />
+      );
+      expect(html).not.toContain('/dashboard');
+    });
   });
 
   describe('TicketStatusChangedEmail', () => {
@@ -57,6 +69,20 @@ describe('Transactional Email Templates', () => {
       expect(container.textContent).toContain('Charlie');
       expect(container.textContent).toContain('#TICK-2002');
       expect(container.textContent).toContain('Technician started diagnostics');
+    });
+
+    it('does not leak /dashboard link in customer email footer (#100)', async () => {
+      const { html } = await render(
+        <TicketStatusChangedEmail
+          customerName="Charlie"
+          ticketNumber="TICK-2002"
+          ticketTitle="Battery replacement"
+          oldStatus="OPEN"
+          newStatus="IN_PROGRESS"
+          ticketLink="https://example.com/tickets/status?token=xyz"
+        />
+      );
+      expect(html).not.toContain('/dashboard');
     });
   });
 
@@ -80,11 +106,30 @@ describe('Transactional Email Templates', () => {
       expect(container.textContent).toContain('OLED Display');
       expect(container.textContent).toContain('Q150.00');
     });
+
+    it('does not default ticketLink to internal /dashboard/tickets path and does not leak /dashboard in footer (#100)', async () => {
+      const { container, html } = await render(
+        <PartsApprovalRequiredEmail
+          customerName="David"
+          ticketNumber="TICK-3003"
+          ticketTitle="MacBook Screen"
+          partName="OLED Display"
+          quantity={1}
+          priceAtProposal={150}
+          total={150}
+        />
+      );
+      expect(html).not.toContain('/dashboard');
+      const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href') || '');
+      for (const href of links) {
+        expect(href).not.toContain('/dashboard/tickets');
+      }
+    });
   });
 
   describe('TechnicianAssignedEmail', () => {
-    it('renders technician assignment notification', async () => {
-      const { container } = await render(
+    it('renders technician assignment notification with dashboard footer link', async () => {
+      const { container, html } = await render(
         <TechnicianAssignedEmail
           technicianName="Carlos Tech"
           ticketNumber="TICK-4004"
@@ -95,6 +140,7 @@ describe('Transactional Email Templates', () => {
       );
       expect(container.textContent).toContain('Carlos Tech');
       expect(container.textContent).toContain('#TICK-4004');
+      expect(html).toContain('/dashboard');
     });
   });
 
@@ -115,8 +161,8 @@ describe('Transactional Email Templates', () => {
   });
 
   describe('LowStockEmail', () => {
-    it('renders low stock alert with parts table', async () => {
-      const { container } = await render(
+    it('renders low stock alert with parts table and dashboard footer link', async () => {
+      const { container, html } = await render(
         <LowStockEmail
           partName="USB-C Charging Port"
           currentQuantity={2}
@@ -126,6 +172,7 @@ describe('Transactional Email Templates', () => {
       expect(container.textContent).toContain('USB-C Charging Port');
       expect(container.textContent).toContain('2 unidades');
       expect(container.textContent).toContain('Taller Central');
+      expect(html).toContain('/dashboard');
     });
   });
 

@@ -1,10 +1,12 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { auth } from '@/auth';
 import { Suspense } from 'react';
-import { Prisma, TicketPriority, TicketStatus } from '@prisma/client';
+import { Prisma, TicketPriority, TicketStatus, type UserRole } from '@prisma/client';
 import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
 import { SAFE_USER_SELECT } from '@/lib/prisma-selects';
 import TicketSearchFilters from './TicketSearchFilters';
 import { Button } from '@/components/ui';
@@ -40,8 +42,8 @@ export const metadata = {
 export default async function TicketsPage({ searchParams }: TicketsPageProps) {
     const session = await auth();
 
-    if (!session?.user) {
-        return <div>Error: Not authenticated</div>;
+    if (!session?.user?.id || !session?.user?.tenantId) {
+        redirect('/login');
     }
 
     const params = await searchParams;
@@ -61,9 +63,17 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
     // Super Admin: evaluación centralizada y segura
     const isSuperAdminUser = isSuperAdmin(session.user);
     const tenantId = session.user.tenantId;
+    const canViewAllTickets =
+        isSuperAdminUser || hasPermission(session.user.role as UserRole, 'canViewAllTickets');
 
     // Construir el where clause base para filtros estándar
-    const where: any = {};
+    const where: Prisma.TicketWhereInput = {};
+    if (!canViewAllTickets) {
+        where.OR = [
+            { assignedToId: session.user.id },
+            { status: TicketStatus.OPEN, assignedToId: null },
+        ];
+    }
     if (status) where.status = status;
     if (priority) where.priority = priority;
     if (assignedTo) where.assignedTo = { email: { contains: assignedTo, mode: 'insensitive' } };
@@ -86,6 +96,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
             LEFT JOIN users u ON t."assignedToId" = u.id
             WHERE 1=1
               ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
+              ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
               ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
               ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
               ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
@@ -113,6 +124,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
             LEFT JOIN users u ON t."assignedToId" = u.id
             WHERE 1=1
               ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
+              ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
               ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
               ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
               ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}

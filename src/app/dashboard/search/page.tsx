@@ -1,6 +1,9 @@
 import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
+import { hasPermission } from '@/lib/auth-utils';
+import type { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import styles from '../tickets/tickets.module.css';
 import PageHeader from '@/components/PageHeader';
@@ -20,20 +23,24 @@ export default async function SearchPage({ searchParams }: Props) {
     const query = params.q || '';
     const session = await auth();
 
-    if (!session?.user) {
+    const superAdmin = isSuperAdmin(session?.user);
+    if (!session?.user || (!superAdmin && !session.user.tenantId)) {
         redirect('/login');
     }
 
-    const superAdmin = isSuperAdmin(session.user);
-    const tenantFilter = superAdmin ? {} : { tenantId: session.user.tenantId };
+    const canViewAllTickets = superAdmin || hasPermission(session.user.role as UserRole, 'canViewAllTickets');
+
+    const db = superAdmin
+        ? prisma
+        : getTenantPrisma(session.user.tenantId as string, session.user.id || undefined);
 
     // Check if query is a valid UUID
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query);
 
     // Search tickets
-    const tickets = query.length >= 2 ? await prisma.ticket.findMany({
+    const tickets = query.length >= 2 ? await db.ticket.findMany({
         where: {
-            ...tenantFilter,
+            ...(canViewAllTickets ? {} : { assignedToId: session.user.id }),
             OR: [
                 { title: { contains: query, mode: 'insensitive' } },
                 { description: { contains: query, mode: 'insensitive' } },
@@ -54,9 +61,8 @@ export default async function SearchPage({ searchParams }: Props) {
     }) : [];
 
     // Search customers
-    const customers = query.length >= 2 ? await prisma.customer.findMany({
+    const customers = query.length >= 2 ? await db.customer.findMany({
         where: {
-            ...tenantFilter,
             OR: [
                 { name: { contains: query, mode: 'insensitive' } },
                 { email: { contains: query, mode: 'insensitive' } },

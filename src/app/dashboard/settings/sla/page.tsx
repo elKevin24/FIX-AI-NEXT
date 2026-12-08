@@ -18,7 +18,10 @@ export const metadata = {
 
 export default async function SLASettingsPage() {
     const session = await auth();
-    if (!session?.user?.tenantId || !hasPermission(session.user.role as UserRole, 'canManageTenantSettings')) {
+    if (!session?.user?.tenantId) {
+        redirect('/login');
+    }
+    if (!hasPermission(session.user.role as UserRole, 'canManageTenantSettings')) {
         redirect('/dashboard');
     }
 

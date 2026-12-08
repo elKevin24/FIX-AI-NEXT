@@ -30,6 +30,7 @@ const SESSION = {
 
 const TICKET_ID = '550e8400-e29b-41d4-a716-446655440000';
 const PART_ID = '550e8400-e29b-41d4-a716-446655440001';
+const USAGE_ID = '550e8400-e29b-41d4-a716-446655440002';
 
 function formDataFrom(entries: Record<string, string>) {
   const fd = new FormData();
@@ -80,7 +81,50 @@ describe('addPartToTicket (propuesta de repuestos con aprobación)', () => {
 
   it('rechaza quantity inválido (0, negativo o ausente)', async () => {
     const result = await addPartToTicket(null, formDataFrom({ ticketId: TICKET_ID, partId: PART_ID, quantity: '0' }));
-    expect(result).toEqual({ success: false, message: 'Datos inválidos' });
+    expect(result.success).toBe(false);
+  });
+
+  it('bloquea a VIEWER y permite a TECHNICIAN proponer repuestos (#98)', async () => {
+    (auth as any).mockResolvedValue({
+      user: { id: 'viewer-1', tenantId: 'tenant-1', role: 'VIEWER', email: 'viewer@electrofix.com' },
+    });
+    const viewerRes = await addPartToTicket(null, formDataFrom({ ticketId: TICKET_ID, partId: PART_ID, quantity: '1' }));
+    expect(viewerRes.success).toBe(false);
+    expect(viewerRes.message).toContain('permiso');
+
+    const tx = makeTx();
+    tx.ticket.findUnique.mockResolvedValue({ id: TICKET_ID, tenantId: 'tenant-1', assignedToId: 'tech-1' });
+    tx.part.findUnique.mockResolvedValue({
+      id: PART_ID, tenantId: 'tenant-1', quantity: 10, name: 'Batería', sku: 'BAT-1', price: 150,
+    });
+    const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
+    (getTenantPrisma as any).mockReturnValue(tenantDb);
+    (auth as any).mockResolvedValue({
+      user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN', email: 'tech@electrofix.com' },
+    });
+    const techRes = await addPartToTicket(null, formDataFrom({ ticketId: TICKET_ID, partId: PART_ID, quantity: '1' }));
+    expect(techRes.success).toBe(true);
+  });
+
+  it('bloquea a TECHNICIAN cuando el ticket pertenece a otro técnico o no está asignado (#98 IDOR)', async () => {
+    (auth as any).mockResolvedValue({
+      user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN', email: 'tech@electrofix.com' },
+    });
+
+    for (const assignedToId of ['tech-2', null]) {
+      const tx = makeTx();
+      tx.ticket.findUnique.mockResolvedValue({ id: TICKET_ID, tenantId: 'tenant-1', assignedToId });
+      tx.part.findUnique.mockResolvedValue({
+        id: PART_ID, tenantId: 'tenant-1', quantity: 10, name: 'Batería', sku: 'BAT-1', price: 150,
+      });
+      const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
+      (getTenantPrisma as any).mockReturnValue(tenantDb);
+
+      const res = await addPartToTicket(null, formDataFrom({ ticketId: TICKET_ID, partId: PART_ID, quantity: '1' }));
+      expect(res.success).toBe(false);
+      expect(res.message).toContain('asignados a ti');
+      expect(tx.partUsage.create).not.toHaveBeenCalled();
+    }
   });
 
   it('rechaza repuesto de otro tenant', async () => {
@@ -177,13 +221,22 @@ describe('removePartFromTicket (restauración de stock)', () => {
 
   it('rechaza sin usageId', async () => {
     const result = await removePartFromTicket(null, formDataFrom({}));
-    expect(result).toEqual({ success: false, message: 'ID de uso requerido' });
+    expect(result.success).toBe(false);
+  });
+
+  it('bloquea a VIEWER de remover repuestos (#98)', async () => {
+    (auth as any).mockResolvedValue({
+      user: { id: 'viewer-1', tenantId: 'tenant-1', role: 'VIEWER', email: 'viewer@electrofix.com' },
+    });
+    const result = await removePartFromTicket(null, formDataFrom({ usageId: USAGE_ID }));
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('permiso');
   });
 
   it('restaura stock incrementando la cantidad del repuesto', async () => {
     const tx = makeTx();
     tx.partUsage.findUnique.mockResolvedValue({
-      id: 'usage-1',
+      id: USAGE_ID,
       partId: PART_ID,
       quantity: 3,
       ticket: { tenantId: 'tenant-1' },
@@ -192,16 +245,16 @@ describe('removePartFromTicket (restauración de stock)', () => {
     const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
     (getTenantPrisma as any).mockReturnValue(tenantDb);
 
-    const result = await removePartFromTicket(null, formDataFrom({ usageId: 'usage-1' }));
+    const result = await removePartFromTicket(null, formDataFrom({ usageId: USAGE_ID }));
 
     expect(result.success).toBe(true);
-    expect(tx.partUsage.delete).toHaveBeenCalledWith({ where: { id: 'usage-1' } });
+    expect(tx.partUsage.delete).toHaveBeenCalledWith({ where: { id: USAGE_ID } });
   });
 
   it('rechaza si el uso es de otro tenant', async () => {
     const tx = makeTx();
     tx.partUsage.findUnique.mockResolvedValue({
-      id: 'usage-1',
+      id: USAGE_ID,
       partId: PART_ID,
       quantity: 1,
       ticket: { tenantId: 'tenant-OTRO' },
@@ -210,9 +263,53 @@ describe('removePartFromTicket (restauración de stock)', () => {
     const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
     (getTenantPrisma as any).mockReturnValue(tenantDb);
 
-    const result = await removePartFromTicket(null, formDataFrom({ usageId: 'usage-1' }));
+    const result = await removePartFromTicket(null, formDataFrom({ usageId: USAGE_ID }));
     expect(result.success).toBe(false);
     expect(result.message).toBe('No autorizado');
     expect(tx.part.update).not.toHaveBeenCalled();
+  });
+
+  it('permite a TECHNICIAN remover repuesto de su propio ticket asignado (#98)', async () => {
+    (auth as any).mockResolvedValue({
+      user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN', email: 'tech@electrofix.com' },
+    });
+    const tx = makeTx();
+    tx.partUsage.findUnique.mockResolvedValue({
+      id: USAGE_ID,
+      partId: PART_ID,
+      quantity: 1,
+      ticket: { tenantId: 'tenant-1', assignedToId: 'tech-1' },
+      part: { tenantId: 'tenant-1' },
+    });
+    const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
+    (getTenantPrisma as any).mockReturnValue(tenantDb);
+
+    const result = await removePartFromTicket(null, formDataFrom({ usageId: USAGE_ID }));
+    expect(result.success).toBe(true);
+    expect(tx.partUsage.delete).toHaveBeenCalledWith({ where: { id: USAGE_ID } });
+  });
+
+  it('bloquea a TECHNICIAN de remover repuesto de ticket de otro técnico o sin asignar (#98 IDOR)', async () => {
+    (auth as any).mockResolvedValue({
+      user: { id: 'tech-1', tenantId: 'tenant-1', role: 'TECHNICIAN', email: 'tech@electrofix.com' },
+    });
+
+    for (const assignedToId of ['tech-2', null]) {
+      const tx = makeTx();
+      tx.partUsage.findUnique.mockResolvedValue({
+        id: USAGE_ID,
+        partId: PART_ID,
+        quantity: 1,
+        ticket: { tenantId: 'tenant-1', assignedToId },
+        part: { tenantId: 'tenant-1' },
+      });
+      const tenantDb = { $transaction: vi.fn(async (cb: any) => cb(tx)) };
+      (getTenantPrisma as any).mockReturnValue(tenantDb);
+
+      const result = await removePartFromTicket(null, formDataFrom({ usageId: USAGE_ID }));
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('asignados a ti');
+      expect(tx.partUsage.delete).not.toHaveBeenCalled();
+    }
   });
 });

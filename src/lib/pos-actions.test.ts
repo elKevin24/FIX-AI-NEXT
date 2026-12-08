@@ -1,10 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createPOSSale, voidPOSSale } from './pos-actions';
-import { CreatePOSSaleUseCase } from '@/use-cases/pos';
+import {
+  createPOSSale,
+  voidPOSSale,
+  getPartsForPOS,
+  getPOSSales,
+  getCustomersForPOS,
+  getPOSSalesStats,
+} from './pos-actions';
+import { CreatePOSSaleUseCase, buildValidatedSaleTotals } from '@/use-cases/pos';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { revalidatePath } from 'next/cache';
 import { NotFoundError } from '@/lib/errors';
+import { AuthorizationError } from '@/lib/auth-utils';
 
 vi.mock('@/auth');
 vi.mock('@/lib/tenant-prisma');
@@ -32,14 +40,17 @@ describe('POS Actions', () => {
     },
     customer: {
         findFirst: vi.fn(),
+        findMany: vi.fn(),
     },
     pOSSale: {
         findFirst: vi.fn(),
+        findMany: vi.fn(),
+        aggregate: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
     },
     pOSSaleItem: { create: vi.fn() },
-    pOSSalePayment: { create: vi.fn() },
+    pOSSalePayment: { create: vi.fn(), findMany: vi.fn() },
     cashTransaction: { create: vi.fn() },
     $transaction: vi.fn((callback) => callback(mockDb)),
   };
@@ -187,6 +198,127 @@ describe('POS Actions', () => {
                   data: expect.objectContaining({ status: 'VOIDED' }) 
               })
           );
+      });
+  });
+
+  describe('RBAC & financial bounds (#97)', () => {
+      it('denies VIEWER and TECHNICIAN on createPOSSale and voidPOSSale', async () => {
+          const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+          const validSaleId = '123e4567-e89b-12d3-a456-426614174001';
+
+          for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+              (auth as any).mockResolvedValue({
+                  user: { id: 'user-1', tenantId: 'tenant-1', role },
+              });
+
+              await expect(
+                  createPOSSale({
+                      items: [{ partId: validPartId, quantity: 1 }],
+                      payments: [{ amount: 112, paymentMethod: 'CASH' as any }],
+                  })
+              ).rejects.toThrow('No tienes permiso para realizar ventas');
+
+              await expect(voidPOSSale(validSaleId, 'Razón válida')).rejects.toThrow(
+                  'No tienes permiso para anular ventas'
+              );
+          }
+      });
+
+      it('denies VIEWER and TECHNICIAN on POS read actions and allows MANAGER', async () => {
+          for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+              (auth as any).mockResolvedValue({
+                  user: { id: 'user-1', tenantId: 'tenant-1', role },
+              });
+
+              await expect(getPartsForPOS()).rejects.toThrow(AuthorizationError);
+              await expect(getPOSSales()).rejects.toThrow(AuthorizationError);
+              await expect(getCustomersForPOS()).rejects.toThrow(AuthorizationError);
+              await expect(getPOSSalesStats()).rejects.toThrow(AuthorizationError);
+          }
+
+          (auth as any).mockResolvedValue({
+              user: { id: 'user-1', tenantId: 'tenant-1', role: 'MANAGER' },
+          });
+          mockDb.part.findMany.mockResolvedValue([]);
+          mockDb.pOSSale.findMany.mockResolvedValue([]);
+          mockDb.customer.findMany.mockResolvedValue([]);
+          mockDb.pOSSale.aggregate.mockResolvedValue({
+              _count: { id: 0 },
+              _sum: { total: null, taxAmount: null, discountAmount: null },
+          });
+          mockDb.pOSSalePayment.findMany.mockResolvedValue([]);
+
+          await expect(getPartsForPOS()).resolves.toEqual([]);
+          await expect(getPOSSales()).resolves.toEqual([]);
+          await expect(getCustomersForPOS()).resolves.toEqual([]);
+          await expect(getPOSSalesStats()).resolves.toMatchObject({ salesCount: 0, totalSales: 0 });
+      });
+
+      it('rejects invalid UUID and empty/oversized reason on voidPOSSale', async () => {
+          const validSaleId = '123e4567-e89b-12d3-a456-426614174001';
+
+          await expect(voidPOSSale('not-a-uuid', 'Razón válida')).rejects.toThrow('Datos inválidos:');
+          await expect(voidPOSSale(validSaleId, '   ')).rejects.toThrow('Datos inválidos:');
+          await expect(voidPOSSale(validSaleId, 'x'.repeat(501))).rejects.toThrow('Datos inválidos:');
+      });
+
+      it('rejects discountAmount exceeding subtotal and negative total', async () => {
+          const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+          mockDb.part.findMany.mockResolvedValue([
+              { id: validPartId, name: 'Item 1', quantity: 10, price: 100 },
+          ]);
+
+          await expect(
+              createPOSSale({
+                  items: [{ partId: validPartId, quantity: 1 }],
+                  payments: [{ amount: 10, paymentMethod: 'CASH' as any }],
+                  discountAmount: 150,
+              })
+          ).rejects.toThrow('El descuento no puede superar el subtotal de la venta');
+
+          await expect(
+              buildValidatedSaleTotals(mockDb, [{ partId: validPartId, quantity: 1 }], -10, 12)
+          ).rejects.toThrow('El descuento no puede superar el subtotal de la venta');
+
+          await expect(
+              buildValidatedSaleTotals(mockDb, [{ partId: validPartId, quantity: 1 }], 0, -200)
+          ).rejects.toThrow('El total de la venta no puede ser negativo');
+      });
+
+      it('rejects NaN and Infinity financial inputs in direct POSUseCases calls (#97)', async () => {
+          const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+          mockDb.part.findMany.mockResolvedValue([
+              { id: validPartId, name: 'Item 1', quantity: 10, price: 100 },
+          ]);
+
+          for (const badNum of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+              await expect(
+                  buildValidatedSaleTotals(mockDb, [{ partId: validPartId, quantity: 1 }], badNum, 12)
+              ).rejects.toThrow('números válidos');
+
+              await expect(
+                  buildValidatedSaleTotals(mockDb, [{ partId: validPartId, quantity: 1 }], 0, badNum)
+              ).rejects.toThrow('números válidos');
+
+              await expect(
+                  buildValidatedSaleTotals(mockDb, [{ partId: validPartId, quantity: badNum }], 0, 12)
+              ).rejects.toThrow('número válido');
+
+              await expect(
+                  CreatePOSSaleUseCase.execute(
+                      {
+                          items: [{ partId: validPartId, quantity: 1 }],
+                          payments: [{ amount: badNum, paymentMethod: 'CARD' as any }],
+                      },
+                      12,
+                      'tenant-1',
+                      'user-1',
+                      mockDb
+                  )
+              ).rejects.toThrow('número válido');
+          }
+
+          expect(mockDb.pOSSale.create).not.toHaveBeenCalled();
       });
   });
 });

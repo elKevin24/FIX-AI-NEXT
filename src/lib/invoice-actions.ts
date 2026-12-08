@@ -5,11 +5,13 @@
  * Delegating domain operations to BillingUseCases.
  */
 
-import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+import { requireTenantSession, assertPermission } from '@/lib/auth-context';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { InvoiceStatus, PaymentMethod } from '@prisma/client';
 import { getTaxRate } from './tenant-settings-actions';
-import { GenerateInvoiceSchema, RegisterPaymentSchema } from '@/lib/schemas';
+import { GenerateInvoiceSchema, RegisterPaymentSchema, uuidField } from '@/lib/schemas';
 import {
   GenerateInvoiceFromTicketUseCase,
   GetInvoicesUseCase,
@@ -43,13 +45,31 @@ export interface PaymentData {
 // INVOICE GENERATION
 // ============================================================================
 
+const CancelInvoiceSchema = z.object({
+  invoiceId: uuidField('ID de factura inválido'),
+  reason: z.string({ error: 'Debe proporcionar un motivo de cancelación' })
+    .trim()
+    .min(1, 'Debe proporcionar un motivo de cancelación')
+    .max(500, 'El motivo es demasiado largo'),
+});
+
+function assertInvoiceReadAccess(userRole: string): void {
+  if (
+    !hasPermission(userRole, 'canGenerateInvoices') &&
+    !hasPermission(userRole, 'canRegisterPayments') &&
+    !hasPermission(userRole, 'canCancelInvoices')
+  ) {
+    throw new AuthorizationError('No tienes permiso para consultar facturación e información financiera');
+  }
+}
+
 /**
  * Genera una factura automática para un ticket cerrado
  * Calcula automáticamente los costos de partes y mano de obra
  */
 export async function generateInvoiceFromTicket(rawData: InvoiceData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'generar facturas');
+  await assertPermission(userRole, 'canGenerateInvoices', 'No tienes permiso para generar facturas');
 
   const validatedFields = GenerateInvoiceSchema.safeParse(rawData);
   if (!validatedFields.success) {
@@ -80,7 +100,8 @@ export async function getInvoices(filters?: {
   from?: Date;
   to?: Date;
 }) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertInvoiceReadAccess(userRole);
   return await GetInvoicesUseCase.execute(filters, tenantId, db);
 }
 
@@ -88,7 +109,8 @@ export async function getInvoices(filters?: {
  * Obtiene una factura por ID
  */
 export async function getInvoiceById(id: string) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertInvoiceReadAccess(userRole);
   return await GetInvoiceByIdUseCase.execute(id, tenantId, db);
 }
 
@@ -101,7 +123,7 @@ export async function getInvoiceById(id: string) {
  */
 export async function registerPayment(rawData: PaymentData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'registrar pagos');
+  await assertPermission(userRole, 'canRegisterPayments', 'No tienes permiso para registrar pagos');
 
   const validatedFields = RegisterPaymentSchema.safeParse(rawData);
   if (!validatedFields.success) {
@@ -126,18 +148,23 @@ export async function registerPayment(rawData: PaymentData) {
  */
 export async function cancelInvoice(invoiceId: string, reason: string) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'cancelar facturas');
+  await assertPermission(userRole, 'canCancelInvoices', 'No tienes permiso para cancelar facturas');
+
+  const validatedFields = CancelInvoiceSchema.safeParse({ invoiceId, reason });
+  if (!validatedFields.success) {
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
+  }
 
   const updated = await CancelInvoiceActionUseCase.execute(
-    invoiceId,
-    reason,
+    validatedFields.data.invoiceId,
+    validatedFields.data.reason,
     tenantId,
     userId,
     db
   );
 
   revalidatePath('/dashboard/invoices');
-  revalidatePath(`/dashboard/invoices/${invoiceId}`);
+  revalidatePath(`/dashboard/invoices/${validatedFields.data.invoiceId}`);
 
   return updated;
 }
@@ -150,6 +177,7 @@ export async function cancelInvoice(invoiceId: string, reason: string) {
  * Obtiene estadísticas financieras del tenant
  */
 export async function getFinancialStats(filters?: { from?: Date; to?: Date }) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertInvoiceReadAccess(userRole);
   return await GetFinancialStatsUseCase.execute(filters, tenantId, db);
 }

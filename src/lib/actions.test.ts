@@ -306,6 +306,54 @@ describe('Core Actions CRUD', () => {
             expect(result.message).toBe('No tienes permiso para crear repuestos');
         });
 
+        it('updatePart should deny VIEWER and TECHNICIAN (#96)', async () => {
+            const validPartId = '123e4567-e89b-12d3-a456-426614174002';
+
+            for (const role of ['VIEWER', 'TECHNICIAN'] as const) {
+                (auth as any).mockResolvedValueOnce({
+                    user: { id: `${role.toLowerCase()}-1`, tenantId: 'tenant-1', role }
+                });
+
+                const formData = new FormData();
+                formData.append('partId', validPartId);
+                formData.append('name', 'RAM');
+                formData.append('quantity', '10');
+                formData.append('cost', '50');
+                formData.append('price', '80');
+
+                const result = await updatePart(null, formData);
+                expect(result.success).toBe(false);
+                expect(result.message).toBe('No tienes permiso para editar repuestos');
+            }
+
+            expect(mockDb.part.update).not.toHaveBeenCalled();
+        });
+
+        it('updatePart should allow MANAGER and ADMIN (#96)', async () => {
+            const validPartId = '123e4567-e89b-12d3-a456-426614174002';
+
+            for (const role of ['MANAGER', 'ADMIN'] as const) {
+                vi.clearAllMocks();
+                (auth as any).mockResolvedValueOnce({
+                    user: { id: `${role.toLowerCase()}-1`, tenantId: 'tenant-1', role }
+                });
+                (getTenantPrisma as any).mockReturnValue(mockDb);
+                mockDb.part.findUnique.mockResolvedValue({ id: validPartId, tenantId: 'tenant-1', quantity: 10, minStock: 2 });
+                mockDb.part.update.mockResolvedValue({ id: validPartId, tenantId: 'tenant-1', quantity: 10, minStock: 2 });
+
+                const formData = new FormData();
+                formData.append('partId', validPartId);
+                formData.append('name', 'RAM');
+                formData.append('quantity', '10');
+                formData.append('cost', '50');
+                formData.append('price', '80');
+
+                await updatePart(null, formData);
+                expect(mockDb.part.update).toHaveBeenCalledTimes(1);
+                expect(redirect).toHaveBeenCalledWith('/dashboard/parts');
+            }
+        });
+
         it('createUser should return error if user is VIEWER', async () => {
             (auth as any).mockResolvedValueOnce({
                 user: { id: 'viewer-1', tenantId: 'tenant-1', role: 'VIEWER' }

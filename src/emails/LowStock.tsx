@@ -17,6 +17,7 @@ export const LowStockEmail = ({
     <EmailLayout
       previewText={`Alerta de stock bajo: ${partName}`}
       heading="⚠️ Alerta de Stock Bajo"
+      showDashboardLink={true}
     >
       <Text style={paragraph}>
         El repuesto <strong>{partName}</strong> ha alcanzado el nivel mínimo de inventario en{' '}

@@ -29,7 +29,11 @@ export default async function AuditLogsPage(props: {
     const searchParams = await props.searchParams;
     const session = await auth();
 
-    if (!session || (!isAdmin(session.user.role) && !isManager(session.user.role))) {
+    if (!session?.user?.tenantId) {
+        redirect("/login");
+    }
+
+    if (!isAdmin(session.user.role) && !isManager(session.user.role)) {
         redirect("/dashboard");
     }
 

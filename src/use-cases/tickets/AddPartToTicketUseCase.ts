@@ -1,7 +1,8 @@
 import 'server-only';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { isSuperAdmin } from '@/lib/authz';
+import { AuthorizationError } from '@/lib/auth-utils';
 import { notifyPartsApprovalRequired } from '@/lib/ticket-notifications';
 
 export interface AddPartToTicketParams {
@@ -10,11 +11,12 @@ export interface AddPartToTicketParams {
     quantity: number;
     tenantId: string;
     userId: string;
+    userRole: UserRole;
     email?: string | null;
 }
 
 export class AddPartToTicketUseCase {
-    static async execute({ ticketId, partId, quantity, tenantId, userId, email }: AddPartToTicketParams) {
+    static async execute({ ticketId, partId, quantity, tenantId, userId, userRole, email }: AddPartToTicketParams) {
         const tenantDb = getTenantPrisma(tenantId, userId);
         const superAdmin = isSuperAdmin({ id: userId, email });
 
@@ -30,6 +32,10 @@ export class AddPartToTicketUseCase {
 
             if (!superAdmin && ticket.tenantId !== tenantId) {
                 throw new Error('No autorizado');
+            }
+
+            if (userRole === 'TECHNICIAN' && ticket.assignedToId !== userId) {
+                throw new AuthorizationError('Solo puedes agregar repuestos a tickets asignados a ti');
             }
 
             const part = await tx.part.findUnique({ where: { id: partId } });
@@ -82,6 +88,7 @@ export class AddPartToTicketUseCase {
                 {
                     id: result.ticket.id,
                     ticketNumber: result.ticket.ticketNumber,
+                    publicAccessToken: result.ticket.publicAccessToken,
                     title: result.ticket.title,
                     status: result.ticket.status,
                     tenantId: result.ticket.tenantId,

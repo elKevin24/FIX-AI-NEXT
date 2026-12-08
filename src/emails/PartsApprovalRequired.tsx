@@ -25,7 +25,7 @@ export const PartsApprovalRequiredEmail = ({
   quantity = 1,
   priceAtProposal = 0,
   total = 0,
-  ticketLink = `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets`,
+  ticketLink = '#',
 }: PartsApprovalRequiredEmailProps) => {
   return (
     <EmailLayout

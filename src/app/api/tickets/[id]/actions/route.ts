@@ -1,10 +1,22 @@
 import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/auth';
 import { UserRole } from '@prisma/client';
 import { TicketAction, AuthorizationError } from '@/lib/auth-utils';
+import { uuidField } from '@/lib/schemas';
 import { ExecuteTicketActionUseCase } from '@/use-cases/tickets/ExecuteTicketActionUseCase';
 import { NotFoundError, ValidationError, toClientMessage } from '@/lib/errors';
+
+const TicketActionBodySchema = z.object({
+  action: z.enum(
+    ['take', 'assign', 'start', 'wait_for_parts', 'resume', 'resolve', 'deliver', 'cancel', 'reopen'],
+    { error: 'Acción inválida o requerida' }
+  ),
+  assignedToId: uuidField('ID de técnico inválido').nullable().optional(),
+  note: z.string({ error: 'La nota debe ser texto' }).max(1000, 'La nota es demasiado larga').nullable().optional(),
+  cancellationReason: z.string({ error: 'El motivo de cancelación debe ser texto' }).max(500, 'El motivo de cancelación es demasiado largo').nullable().optional(),
+});
 
 /**
  * @swagger
@@ -53,26 +65,41 @@ export async function POST(
     }
 
     const { id } = await params;
-    const body = await req.json();
-    const { action, assignedToId, note, cancellationReason } = body;
-
-    if (!action) {
+    const idValidation = uuidField('ID de ticket inválido').safeParse(id);
+    if (!idValidation.success) {
       return NextResponse.json(
-        { error: 'Action is required' },
+        { error: idValidation.error.issues[0]?.message || 'ID de ticket inválido' },
         { status: 400 }
       );
     }
 
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+
+    const bodyValidation = TicketActionBodySchema.safeParse(rawBody);
+    if (!bodyValidation.success) {
+      return NextResponse.json(
+        { error: bodyValidation.error.issues[0]?.message || 'Datos de acción inválidos' },
+        { status: 400 }
+      );
+    }
+
+    const { action, assignedToId, note, cancellationReason } = bodyValidation.data;
+
     const result = await ExecuteTicketActionUseCase.execute({
-      ticketId: id,
+      ticketId: idValidation.data,
       action: action as TicketAction,
       tenantId: session.user.tenantId,
       userId: session.user.id,
       userRole: session.user.role as UserRole,
       userName: session.user.name,
-      assignedToId,
-      note,
-      cancellationReason,
+      assignedToId: assignedToId ?? undefined,
+      note: note ?? undefined,
+      cancellationReason: cancellationReason ?? undefined,
     });
 
     return NextResponse.json({

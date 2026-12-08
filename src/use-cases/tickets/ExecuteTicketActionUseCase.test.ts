@@ -14,6 +14,7 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
   const baseTicket = {
     id: 'ticket-1',
     ticketNumber: 'TK-001',
+    publicAccessToken: 'pub-tok-exec-1',
     title: 'Laptop display repair',
     status: 'OPEN',
     tenantId: 'tenant-1',
@@ -87,7 +88,10 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
 
   it('rechaza con ValidationError si la transición de estado es inválida según la máquina de estados', async () => {
     // Un ticket OPEN no puede pasar directamente a 'resolve' sin estar IN_PROGRESS
-    mockDb.ticket.findUnique.mockResolvedValueOnce(baseTicket);
+    mockDb.ticket.findUnique.mockResolvedValueOnce({
+      ...baseTicket,
+      assignedToId: 'user-tech-1',
+    });
 
     await expect(
       ExecuteTicketActionUseCase.execute(
@@ -126,7 +130,15 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
         }),
       })
     );
-    expect(mockStatusNotifier).toHaveBeenCalled();
+    expect(mockStatusNotifier).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-exec-1' }),
+      expect.objectContaining({
+        oldStatus: 'OPEN',
+        newStatus: 'IN_PROGRESS',
+        note: undefined,
+        isInternal: true,
+      })
+    );
   });
 
   it('ejecuta acción "cancel" restaurando repuestos al inventario de forma atómica', async () => {
@@ -194,5 +206,96 @@ describe('ExecuteTicketActionUseCase (Design Patterns: Strategy & State Machine 
     expect(mockTx.ticket.update).not.toHaveBeenCalled();
     expect(mockStatusNotifier).not.toHaveBeenCalled();
     expect(mockTechNotifier).not.toHaveBeenCalled();
+  });
+
+  it('omite notas internas en acciones no públicas y envía nota pública en "deliver" (#100)', async () => {
+    const inProgressTicket = { ...baseTicket, status: 'IN_PROGRESS', assignedToId: 'user-tech-1' };
+    mockDb.ticket.findUnique.mockResolvedValueOnce(inProgressTicket);
+
+    await ExecuteTicketActionUseCase.execute(
+      {
+        ...baseParams,
+        action: 'resolve',
+        note: 'Nota interna del técnico',
+      },
+      {
+        db: mockDb as unknown as ExecuteTicketActionDependencies['db'],
+        statusNotifier: mockStatusNotifier,
+      }
+    );
+
+    expect(mockStatusNotifier).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-exec-1' }),
+      expect.objectContaining({
+        oldStatus: 'IN_PROGRESS',
+        newStatus: 'RESOLVED',
+        note: undefined,
+        isInternal: true,
+      })
+    );
+
+    vi.clearAllMocks();
+    const resolvedTicket = { ...baseTicket, status: 'RESOLVED' };
+    mockDb.ticket.findUnique.mockResolvedValueOnce(resolvedTicket);
+
+    await ExecuteTicketActionUseCase.execute(
+      {
+        ...baseParams,
+        userRole: 'ADMIN',
+        action: 'deliver',
+        note: 'Equipo entregado con garantía',
+      },
+      {
+        db: mockDb as unknown as ExecuteTicketActionDependencies['db'],
+        statusNotifier: mockStatusNotifier,
+      }
+    );
+
+    expect(mockStatusNotifier).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-exec-1' }),
+      expect.objectContaining({
+        oldStatus: 'RESOLVED',
+        newStatus: 'CLOSED',
+        note: 'Equipo entregado con garantía',
+        isInternal: false,
+      })
+    );
+  });
+
+  it('bloquea a TECHNICIAN B ejecutar acciones sobre ticket asignado a TECHNICIAN A o sin asignar (#98 IDOR)', async () => {
+    const techATicket = { ...baseTicket, status: 'IN_PROGRESS', assignedToId: 'user-tech-1' };
+
+    for (const action of ['start', 'wait_for_parts', 'resume', 'resolve'] as const) {
+      mockDb.ticket.findUnique.mockResolvedValueOnce(techATicket);
+
+      await expect(
+        ExecuteTicketActionUseCase.execute(
+          {
+            ...baseParams,
+            userId: 'user-tech-2',
+            action,
+            note: 'Intento no autorizado',
+          },
+          { db: mockDb as unknown as ExecuteTicketActionDependencies['db'] }
+        )
+      ).rejects.toBeInstanceOf(AuthorizationError);
+    }
+
+    // También bloquea acciones distintas a "take" sobre tickets sin asignar
+    mockDb.ticket.findUnique.mockResolvedValueOnce({ ...baseTicket, status: 'IN_PROGRESS', assignedToId: null });
+    await expect(
+      ExecuteTicketActionUseCase.execute(
+        {
+          ...baseParams,
+          userId: 'user-tech-2',
+          action: 'resolve',
+          note: 'Cierre sin haber tomado el ticket',
+        },
+        { db: mockDb as unknown as ExecuteTicketActionDependencies['db'] }
+      )
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(mockDb.$transaction).not.toHaveBeenCalled();
+    expect(mockTx.ticket.update).not.toHaveBeenCalled();
   });
 });

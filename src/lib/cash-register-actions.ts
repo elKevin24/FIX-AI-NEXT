@@ -6,12 +6,16 @@
  */
 
 import { revalidatePath } from 'next/cache';
-import { requireTenantSession, assertNotViewer } from '@/lib/auth-context';
+import { requireTenantSession, assertPermission } from '@/lib/auth-context';
+import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
 import { serializeDecimal } from '@/lib/utils';
 import {
   OpenCashRegisterSchema,
   CashTransactionSchema,
   CloseCashRegisterSchema,
+  GetCashRegisterStatsSchema,
+  RegisterInvoicePaymentInCashSchema,
+  GenerateCashCutSchema,
 } from '@/lib/schemas';
 import {
   GenerateCashCutUseCase,
@@ -57,7 +61,7 @@ export interface CloseCashRegisterData {
  */
 export async function openCashRegister(data: CashRegisterData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'abrir cajas');
+  await assertPermission(userRole, 'canManageCashRegister', 'No tienes permiso para abrir cajas');
 
   const validatedFields = OpenCashRegisterSchema.safeParse(data);
   if (!validatedFields.success) {
@@ -75,12 +79,24 @@ export async function openCashRegister(data: CashRegisterData) {
   return serializeDecimal(cashRegister);
 }
 
+function assertCashRegisterReadAccess(userRole: string): void {
+  if (
+    !hasPermission(userRole, 'canManageCashRegister') &&
+    !hasPermission(userRole, 'canCloseCashRegister') &&
+    !hasPermission(userRole, 'canGenerateCashCut')
+  ) {
+    throw new AuthorizationError('No tienes permiso para consultar cajas registradoras');
+  }
+}
+
 /**
  * Obtiene la caja abierta actualmente
  */
 export async function getOpenCashRegister() {
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertCashRegisterReadAccess(userRole);
+
   try {
-    const { tenantId, db } = await requireTenantSession();
     const register = await GetOpenCashRegisterUseCase.execute(tenantId, db);
     return serializeDecimal(register);
   } catch {
@@ -92,8 +108,10 @@ export async function getOpenCashRegister() {
  * Obtiene todas las cajas (historial)
  */
 export async function getCashRegisters(filters?: { from?: Date; to?: Date }) {
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertCashRegisterReadAccess(userRole);
+
   try {
-    const { tenantId, db } = await requireTenantSession();
     const registers = await GetCashRegistersUseCase.execute(filters, tenantId, db);
     return serializeDecimal(registers);
   } catch {
@@ -106,7 +124,7 @@ export async function getCashRegisters(filters?: { from?: Date; to?: Date }) {
  */
 export async function registerCashTransaction(data: CashTransactionData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'registrar transacciones');
+  await assertPermission(userRole, 'canManageCashRegister', 'No tienes permiso para registrar transacciones de caja');
 
   const validatedFields = CashTransactionSchema.safeParse(data);
   if (!validatedFields.success) {
@@ -129,7 +147,7 @@ export async function registerCashTransaction(data: CashTransactionData) {
  */
 export async function closeCashRegister(data: CloseCashRegisterData) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'cerrar cajas');
+  await assertPermission(userRole, 'canCloseCashRegister', 'No tienes permiso para cerrar cajas');
 
   const validatedFields = CloseCashRegisterSchema.safeParse(data);
   if (!validatedFields.success) {
@@ -151,9 +169,16 @@ export async function closeCashRegister(data: CloseCashRegisterData) {
  * Obtiene estadísticas de caja
  */
 export async function getCashRegisterStats(cashRegisterId: string) {
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertCashRegisterReadAccess(userRole);
+
+  const validatedFields = GetCashRegisterStatsSchema.safeParse({ cashRegisterId });
+  if (!validatedFields.success) {
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
+  }
+
   try {
-    const { tenantId, db } = await requireTenantSession();
-    const stats = await GetCashRegisterStatsUseCase.execute(cashRegisterId, tenantId, db);
+    const stats = await GetCashRegisterStatsUseCase.execute(validatedFields.data.cashRegisterId, tenantId, db);
     return serializeDecimal(stats);
   } catch {
     return null;
@@ -168,11 +193,16 @@ export async function registerInvoicePaymentInCash(
   amount: number
 ) {
   const { tenantId, userId, userRole, db } = await requireTenantSession();
-  await assertNotViewer(userRole, 'registrar pagos');
+  await assertPermission(userRole, 'canRegisterPayments', 'No tienes permiso para registrar pagos en caja');
+
+  const validatedFields = RegisterInvoicePaymentInCashSchema.safeParse({ invoiceId, amount });
+  if (!validatedFields.success) {
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
+  }
 
   const transaction = await RegisterInvoicePaymentInCashUseCase.execute(
-    invoiceId,
-    amount,
+    validatedFields.data.invoiceId,
+    validatedFields.data.amount,
     tenantId,
     userId,
     db
@@ -190,12 +220,31 @@ export async function generateCashCutAction(
   cutType: CutType,
   physicalCashReported?: number,
 ) {
-  const { tenantId, userId } = await requireTenantSession();
+  const { tenantId, userId, userRole } = await requireTenantSession();
 
-  const result = await GenerateCashCutUseCase.execute({
+  const validatedFields = GenerateCashCutSchema.safeParse({
     cashRegisterId,
     cutType,
     physicalCashReported,
+  });
+  if (!validatedFields.success) {
+    throw new Error(`Datos inválidos: ${validatedFields.error.issues[0]?.message ?? 'Datos inválidos'}`);
+  }
+
+  const requiredPermission =
+    validatedFields.data.cutType === 'CORTE_Z' ? 'canCloseCashRegister' : 'canGenerateCashCut';
+  await assertPermission(
+    userRole,
+    requiredPermission,
+    validatedFields.data.cutType === 'CORTE_Z'
+      ? 'No tienes permiso para generar Corte Z y cerrar cajas'
+      : 'No tienes permiso para generar cortes de caja'
+  );
+
+  const result = await GenerateCashCutUseCase.execute({
+    cashRegisterId: validatedFields.data.cashRegisterId,
+    cutType: validatedFields.data.cutType,
+    physicalCashReported: validatedFields.data.physicalCashReported,
     tenantId,
     userId,
   });

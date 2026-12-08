@@ -126,7 +126,8 @@ const Ticket80mm = forwardRef<HTMLDivElement, Ticket80mmProps>(
 
                     // Determinar URL base
                     const base = baseUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-                    const ticketUrl = `${base}/tickets/status/${ticket.id}`;
+                    const publicTicketId = ticket.publicAccessToken || ticket.id;
+                    const ticketUrl = `${base}/tickets/status/${publicTicketId}`;
 
                     // Generar QR code como data URL
                     const qrDataUrl = await QRCode.toDataURL(ticketUrl, {
@@ -152,7 +153,7 @@ const Ticket80mm = forwardRef<HTMLDivElement, Ticket80mmProps>(
             return () => {
                 cancelled = true;
             };
-        }, [ticket.id, showQR, baseUrl]);
+        }, [ticket.id, ticket.publicAccessToken, showQR, baseUrl]);
 
         return (
             <div ref={ref} className={styles['ticket80mm']}>

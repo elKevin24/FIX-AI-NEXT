@@ -1,4 +1,5 @@
 import { signOut, auth } from '@/auth';
+import { redirect } from 'next/navigation';
 import styles from './dashboard.module.css';
 import Sidebar from '@/components/dashboard/Sidebar';
 import TopNav from '@/components/dashboard/TopNav';
@@ -12,6 +13,9 @@ export default async function DashboardLayout({
     children: React.ReactNode;
 }) {
     const session = await auth();
+    if (!session?.user?.tenantId) {
+        redirect('/login');
+    }
     // Logout button passed as a server component/slot to client component
     const logoutButton = (
         <form

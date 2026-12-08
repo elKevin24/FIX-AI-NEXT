@@ -1,6 +1,8 @@
 import { auth } from "@/auth";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { isSuperAdmin } from "@/lib/authz";
+import { hasPermission } from "@/lib/auth-utils";
+import type { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import styles from './page.module.css';
 import TicketsByStatusChart from '@/components/dashboard/TicketsByStatusChart';
@@ -62,6 +64,26 @@ export default async function DashboardPage() {
     const isSuperAdminUser = isSuperAdmin(session.user);
     const tenantId = session.user.tenantId;
     const tenantPrisma = getTenantPrisma(tenantId, session.user.id);
+    const userRole = session.user.role as UserRole;
+    const canViewAllTickets =
+        isSuperAdminUser || hasPermission(userRole, 'canViewAllTickets');
+    const ticketAccessWhere = canViewAllTickets
+        ? {}
+        : {
+              OR: [
+                  { assignedToId: session.user.id },
+                  { status: TicketStatus.OPEN, assignedToId: null },
+              ],
+          };
+
+    const canViewFinancialStats =
+        hasPermission(userRole, 'canGenerateInvoices') ||
+        hasPermission(userRole, 'canRegisterPayments') ||
+        hasPermission(userRole, 'canCancelInvoices');
+    const canViewPOSStats =
+        hasPermission(userRole, 'canCreatePOSSale') ||
+        hasPermission(userRole, 'canVoidPOSSale') ||
+        hasPermission(userRole, 'canManageQuotations');
 
     // Fetch all statistics in parallel
     const [
@@ -80,6 +102,7 @@ export default async function DashboardPage() {
         tenantPrisma.ticket.count({
             where: {
                 tenantId, // Explicitly kept as count() is not intercepted by current wrapper
+                ...ticketAccessWhere,
                 status: { in: [TicketStatus.OPEN, TicketStatus.WAITING_APPROVAL, TicketStatus.IN_PROGRESS] },
             },
         }),
@@ -87,6 +110,7 @@ export default async function DashboardPage() {
         tenantPrisma.ticket.count({
             where: {
                 tenantId,
+                ...ticketAccessWhere,
                 status: TicketStatus.WAITING_FOR_PARTS,
             },
         }),
@@ -94,6 +118,7 @@ export default async function DashboardPage() {
         tenantPrisma.ticket.count({
             where: {
                 tenantId,
+                ...ticketAccessWhere,
                 status: TicketStatus.RESOLVED,
                 updatedAt: {
                     gte: new Date(new Date().setHours(0, 0, 0, 0)),
@@ -107,7 +132,10 @@ export default async function DashboardPage() {
         // Tickets grouped by status
         tenantPrisma.ticket.groupBy({
             by: ['status'],
-            where: { tenantId }, // Explicitly kept
+            where: {
+                tenantId, // Explicitly kept
+                ...ticketAccessWhere,
+            },
             _count: {
                 id: true,
             },
@@ -116,6 +144,7 @@ export default async function DashboardPage() {
         tenantPrisma.ticket.findMany({
             where: {
                 // tenantId auto-injected by findMany wrapper
+                ...ticketAccessWhere,
                 priority: { in: [TicketPriority.HIGH, TicketPriority.URGENT] },
                 status: { notIn: [TicketStatus.RESOLVED, TicketStatus.CLOSED, TicketStatus.CANCELLED, TicketStatus.REJECTED, TicketStatus.DELETED] },
             },
@@ -155,7 +184,7 @@ export default async function DashboardPage() {
         // Recent tickets (last 5)
         tenantPrisma.ticket.findMany({
             // tenantId auto-injected
-            where: {}, 
+            where: ticketAccessWhere, 
             include: {
                 customer: {
                     select: {
@@ -186,8 +215,8 @@ export default async function DashboardPage() {
             },
             take: 5,
         }),
-        getFinancialStats(),
-        getPOSSalesStats(),
+        canViewFinancialStats ? getFinancialStats() : Promise.resolve(null),
+        canViewPOSStats ? getPOSSalesStats() : Promise.resolve(null),
     ]);
 
     // Format currency
@@ -276,32 +305,40 @@ export default async function DashboardPage() {
             </div>
 
             {/* Financial Stats Grid */}
-            <div className={styles['statsGrid']}>
-                <StatCard 
-                    title="Ingresos Totales"
-                    value={formatCurrency(totalIncome)}
-                    label="Facturación + POS"
-                    icon={<CircleDollarSign size={20} />}
-                />
-                <StatCard 
-                    title="Cuentas por Cobrar"
-                    value={formatCurrency(pendingCollection)}
-                    label="Facturas pendientes"
-                    icon={<FileText size={20} />}
-                />
-                <StatCard 
-                    title="Ventas POS"
-                    value={posStats?.salesCount || 0}
-                    label="Ventas directas"
-                    icon={<ShoppingCart size={20} />}
-                />
-                <StatCard 
-                    title="Mano de Obra"
-                    value={formatCurrency(financialStats?.totalLaborIncome || 0)}
-                    label="Ingresos por servicio"
-                    icon={<Wrench size={20} />}
-                />
-            </div>
+            {(canViewFinancialStats || canViewPOSStats) && (
+                <div className={styles['statsGrid']}>
+                    <StatCard 
+                        title="Ingresos Totales"
+                        value={formatCurrency(totalIncome)}
+                        label={canViewFinancialStats && canViewPOSStats ? "Facturación + POS" : canViewFinancialStats ? "Facturación" : "POS"}
+                        icon={<CircleDollarSign size={20} />}
+                    />
+                    {canViewFinancialStats && (
+                        <StatCard 
+                            title="Cuentas por Cobrar"
+                            value={formatCurrency(pendingCollection)}
+                            label="Facturas pendientes"
+                            icon={<FileText size={20} />}
+                        />
+                    )}
+                    {canViewPOSStats && (
+                        <StatCard 
+                            title="Ventas POS"
+                            value={posStats?.salesCount || 0}
+                            label="Ventas directas"
+                            icon={<ShoppingCart size={20} />}
+                        />
+                    )}
+                    {canViewFinancialStats && (
+                        <StatCard 
+                            title="Mano de Obra"
+                            value={formatCurrency(financialStats?.totalLaborIncome || 0)}
+                            label="Ingresos por servicio"
+                            icon={<Wrench size={20} />}
+                        />
+                    )}
+                </div>
+            )}
 
             {/* Charts and Widgets Grid */}
             <div className={styles['chartsGrid']}>

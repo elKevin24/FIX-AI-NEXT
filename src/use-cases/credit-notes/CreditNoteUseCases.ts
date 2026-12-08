@@ -4,13 +4,14 @@ import { CreditNoteStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { reserveInventoryForTenant, restoreInventoryForTenant } from '@/lib/inventory-atomic';
 import {
-    CreditNoteItemSchema,
     CreateCreditNoteSchema,
     ProcessRefundSchema,
     CreditNoteListItem,
 } from './types';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
+
+const round2 = (value: number): number => Math.round((value + 1e-9) * 100) / 100;
 
 export async function generateCreditNoteNumber(db: TenantDb): Promise<string> {
     const year = new Date().getFullYear();
@@ -114,7 +115,7 @@ export class CreateCreditNoteUseCase {
         return await db.$transaction(
             async (tx: Prisma.TransactionClient) => {
                 const sale = await tx.pOSSale.findFirst({
-                    where: { id: validated.posSaleId },
+                    where: { id: validated.posSaleId, tenantId },
                     include: {
                         items: true,
                         creditNotes: {
@@ -140,7 +141,17 @@ export class CreateCreditNoteUseCase {
                     }
                 }
 
-                // Validate items
+                // Calculate totals using DB unit prices (ignoring client-supplied unitPrice)
+                const taxRate = Number(sale.taxRate);
+                let grossSubtotal = 0;
+
+                const itemsWithCalcs: Array<{
+                    partId: string;
+                    quantity: number;
+                    unitPrice: number;
+                    reason: string | null;
+                }> = [];
+
                 for (const item of validated.items) {
                     const saleItem = sale.items.find((si: typeof sale.items[number]) => si.partId === item.partId);
                     if (!saleItem) {
@@ -153,26 +164,55 @@ export class CreateCreditNoteUseCase {
                     if (item.quantity > availableForReturn) {
                         throw new Error(`Cantidad a devolver excede lo disponible. Disponible: ${availableForReturn}`);
                     }
-                }
 
-                // Calculate totals (using original sale's tax rate)
-                const taxRate = Number(sale.taxRate);
-                let subtotal = 0;
+                    returnedQuantities[item.partId] = alreadyReturned + item.quantity;
 
-                const itemsWithCalcs = validated.items.map((item: z.infer<typeof CreditNoteItemSchema>) => {
-                    const itemSubtotal = item.unitPrice * item.quantity;
-                    subtotal += itemSubtotal;
+                    const dbUnitPrice = Number(saleItem.unitPrice);
+                    const itemSubtotal = dbUnitPrice * item.quantity;
+                    grossSubtotal += itemSubtotal;
 
-                    return {
+                    itemsWithCalcs.push({
                         partId: item.partId,
                         quantity: item.quantity,
-                        unitPrice: item.unitPrice,
+                        unitPrice: dbUnitPrice,
                         reason: item.reason || null,
-                    };
-                });
+                    });
+                }
 
-                const taxAmount = subtotal * (taxRate / 100);
-                const total = subtotal + taxAmount;
+                // Prorate sale-level discount proportionally to match POS subtotal/discount/tax/total
+                const saleSubtotal = Number(sale.subtotal);
+                const saleDiscount = Math.max(0, Number(sale.discountAmount));
+                const discountRatio = saleSubtotal > 0 && saleDiscount > 0
+                    ? Math.min(1, saleDiscount / saleSubtotal)
+                    : 0;
+                const proratedDiscount = grossSubtotal * discountRatio;
+
+                let subtotal = round2(Math.max(0, grossSubtotal - proratedDiscount));
+                let taxAmount = round2(subtotal * (taxRate / 100));
+                let total = round2(subtotal + taxAmount);
+
+                // Validate/cap against remaining refundable amount so total refunded never exceeds sale.total
+                const alreadyRefundedTotal = sale.creditNotes.reduce(
+                    (sum: number, cn: { total: unknown }) => sum + Number(cn.total),
+                    0,
+                );
+                const saleTotal = Number(sale.total);
+                const remainingRefundable = round2(Math.max(0, saleTotal - alreadyRefundedTotal));
+                const allItemsReturned = sale.items.every(
+                    (si: typeof sale.items[number]) => (returnedQuantities[si.partId] || 0) >= si.quantity,
+                );
+
+                if (allItemsReturned && remainingRefundable > 0) {
+                    if (total !== remainingRefundable) {
+                        total = remainingRefundable;
+                        subtotal = taxRate > 0 ? round2(total / (1 + taxRate / 100)) : total;
+                        taxAmount = round2(total - subtotal);
+                    }
+                } else if (total > remainingRefundable) {
+                    throw new Error(
+                        `El monto de la nota de crédito (${total.toFixed(2)}) excede el saldo reembolsable de la venta (${remainingRefundable.toFixed(2)})`,
+                    );
+                }
 
                 const creditNoteNumber = await generateCreditNoteNumber(tx as unknown as TenantDb);
 
@@ -209,16 +249,19 @@ export class CreateCreditNoteUseCase {
                 const allCreditNotes = await tx.creditNote.findMany({
                     where: {
                         posSaleId: validated.posSaleId,
+                        tenantId,
                         status: { not: 'CANCELLED' },
                     },
                     select: { total: true },
                 });
 
-                const totalReturned = allCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0);
-                const saleTotal = Number(sale.total);
+                const totalReturned = round2(
+                    allCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0),
+                );
+                const roundedSaleTotal = round2(saleTotal);
 
                 let newSaleStatus = sale.status;
-                if (Math.abs(totalReturned - saleTotal) < 0.01) {
+                if (Math.abs(totalReturned - roundedSaleTotal) < 0.01) {
                     newSaleStatus = 'FULLY_REFUNDED';
                 } else if (totalReturned > 0) {
                     newSaleStatus = 'PARTIALLY_REFUNDED';
@@ -226,7 +269,7 @@ export class CreateCreditNoteUseCase {
 
                 if (newSaleStatus !== sale.status) {
                     await tx.pOSSale.updateMany({
-                        where: { id: validated.posSaleId },
+                        where: { id: validated.posSaleId, tenantId },
                         data: { status: newSaleStatus },
                     });
                 }
@@ -368,61 +411,71 @@ export class ProcessRefundUseCase {
 }
 
 export class CancelCreditNoteUseCase {
-    static async execute(id: string, reason: string, db: TenantDb) {
-        const creditNote = await db.creditNote.findUnique({
-            where: { id },
-            include: {
-                items: true,
-                posSale: { select: { id: true, status: true } },
+    static async execute(id: string, reason: string, tenantId: string, db: TenantDb) {
+        return await db.$transaction(
+            async (tx: Prisma.TransactionClient) => {
+                const creditNote = await tx.creditNote.findFirst({
+                    where: { id, tenantId },
+                    include: {
+                        items: true,
+                        posSale: { select: { id: true, status: true } },
+                    },
+                });
+
+                if (!creditNote) {
+                    throw new Error('Nota de crédito no encontrada');
+                }
+
+                if (creditNote.status !== 'PENDING') {
+                    throw new Error('Solo se pueden cancelar notas de crédito pendientes');
+                }
+
+                // Atomic claim to prevent concurrent double-cancellation
+                const claimed = await tx.creditNote.updateMany({
+                    where: { id, tenantId, status: 'PENDING' },
+                    data: {
+                        status: 'CANCELLED',
+                        notes: creditNote.notes
+                            ? `${creditNote.notes}\n\nCancelada: ${reason}`
+                            : `Cancelada: ${reason}`,
+                    },
+                });
+
+                if (claimed.count !== 1) {
+                    throw new Error('Solo se pueden cancelar notas de crédito pendientes');
+                }
+
+                // Reverse stock changes atomically
+                for (const item of creditNote.items) {
+                    await reserveInventoryForTenant(tx, creditNote.tenantId, item.partId, item.quantity);
+                }
+
+                // Recalculate sale status
+                const remainingCreditNotes = await tx.creditNote.findMany({
+                    where: {
+                        posSaleId: creditNote.posSaleId,
+                        tenantId,
+                        status: { not: 'CANCELLED' },
+                    },
+                    select: { total: true },
+                });
+
+                const totalReturned = remainingCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0);
+
+                let newSaleStatus: 'COMPLETED' | 'PARTIALLY_REFUNDED' = 'COMPLETED';
+                if (totalReturned > 0) {
+                    newSaleStatus = 'PARTIALLY_REFUNDED';
+                }
+
+                await tx.pOSSale.updateMany({
+                    where: { id: creditNote.posSaleId, tenantId },
+                    data: { status: newSaleStatus },
+                });
+
+                return { success: true };
             },
-        });
-
-        if (!creditNote) {
-            throw new Error('Nota de crédito no encontrada');
-        }
-
-        if (creditNote.status !== 'PENDING') {
-            throw new Error('Solo se pueden cancelar notas de crédito pendientes');
-        }
-
-        // Reverse stock changes atomically
-        for (const item of creditNote.items) {
-            await reserveInventoryForTenant(db, creditNote.tenantId, item.partId, item.quantity);
-        }
-
-        // Update credit note status
-        await db.creditNote.update({
-            where: { id },
-            data: {
-                status: 'CANCELLED',
-                notes: creditNote.notes
-                    ? `${creditNote.notes}\n\nCancelada: ${reason}`
-                    : `Cancelada: ${reason}`,
-            },
-        });
-
-        // Recalculate sale status
-        const remainingCreditNotes = await db.creditNote.findMany({
-            where: {
-                posSaleId: creditNote.posSaleId,
-                status: { not: 'CANCELLED' },
-            },
-            select: { total: true },
-        });
-
-        const totalReturned = remainingCreditNotes.reduce((sum: number, cn: { total: unknown }) => sum + Number(cn.total), 0);
-
-        let newSaleStatus: 'COMPLETED' | 'PARTIALLY_REFUNDED' = 'COMPLETED';
-        if (totalReturned > 0) {
-            newSaleStatus = 'PARTIALLY_REFUNDED';
-        }
-
-        await db.pOSSale.update({
-            where: { id: creditNote.posSaleId },
-            data: { status: newSaleStatus },
-        });
-
-        return { success: true };
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
     }
 }
 

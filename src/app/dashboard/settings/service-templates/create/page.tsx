@@ -1,4 +1,5 @@
 import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
 import { ServiceTemplateForm } from '../ServiceTemplateForm';
 import PageHeader from '@/components/PageHeader';
 import styles from './create.module.css';
@@ -13,7 +14,11 @@ export const metadata = {
 export default async function CreateServiceTemplatePage() {
   const session = await auth();
 
-  if (!session?.user || !hasPermission(session.user.role as UserRole, 'canManageTemplates')) {
+  if (!session?.user?.tenantId) {
+    redirect('/login');
+  }
+
+  if (!hasPermission(session.user.role as UserRole, 'canManageTemplates')) {
     return (
       <div className={styles['errorContainer']}>
         <h2 className={styles['errorTitle']}>Acceso Denegado</h2>

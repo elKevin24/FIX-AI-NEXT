@@ -41,7 +41,16 @@ export function Modal({
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
+
+  // Use refs for onClose to avoid recreating the effect on every render
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -55,7 +64,22 @@ export function Modal({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+
+      // Space key on a button triggers click; prevent accidental modal close
+      // when focus is inside the modal (except on actual interactive elements)
+      if (event.key === ' ') {
+        const target = event.target as HTMLElement;
+        const container = modalRef.current;
+        if (container && container.contains(target)) {
+          // Allow Space on buttons/inputs (they handle their own click)
+          const isInteractive = target.matches('button, input, select, textarea, a[href]');
+          if (!isInteractive) {
+            event.preventDefault();
+          }
+        }
         return;
       }
 
@@ -105,7 +129,7 @@ export function Modal({
       previouslyFocusedRef.current?.focus();
       previouslyFocusedRef.current = null;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Handle outside click
   const handleBackdropClick = (e: React.MouseEvent) => {

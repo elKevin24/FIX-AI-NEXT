@@ -2,6 +2,7 @@ import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { Prisma, TicketStatus, UserRole } from '@prisma/client';
 import {
+  AuthorizationError,
   requireTicketActionPermission,
   TicketAction,
 } from '@/lib/auth-utils';
@@ -340,6 +341,15 @@ export class ExecuteTicketActionUseCase {
       throw new NotFoundError('Ticket', ticketId);
     }
 
+    if (
+      userRole === 'TECHNICIAN' &&
+      action !== 'take' &&
+      action !== 'assign' &&
+      ticket.assignedToId !== userId
+    ) {
+      throw new AuthorizationError('Solo puedes ejecutar acciones en tickets asignados a ti');
+    }
+
     // 3. State Machine transition validation
     const currentStatus = (ticket.status as unknown as SMStatus) || SMStatus.OPEN;
     if (!isValidTransition(currentStatus, action)) {
@@ -362,9 +372,11 @@ export class ExecuteTicketActionUseCase {
     // 5. Unified notification dispatch
     if (updatedTicket) {
       try {
+        const isInternalNote = action !== 'deliver';
         const ticketNotificationData: TicketNotificationData = {
           id: updatedTicket.id,
           ticketNumber: updatedTicket.ticketNumber,
+          publicAccessToken: updatedTicket.publicAccessToken,
           title: updatedTicket.title,
           deviceType: updatedTicket.deviceType,
           deviceModel: updatedTicket.deviceModel,
@@ -383,7 +395,8 @@ export class ExecuteTicketActionUseCase {
         await notifyStatus(ticketNotificationData, {
           oldStatus: ticket.status,
           newStatus: updatedTicket.status,
-          note: params.note || params.cancellationReason,
+          note: isInternalNote ? undefined : params.note,
+          isInternal: isInternalNote,
         });
 
         if (

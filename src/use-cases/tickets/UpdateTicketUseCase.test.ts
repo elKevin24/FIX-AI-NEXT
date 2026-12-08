@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { notifyTicketStatusChange, notifyTechnicianAssigned } from '@/lib/ticket-notifications';
 import { ValidationError } from '@/lib/errors';
+import { AuthorizationError } from '@/lib/auth-utils';
 import { UpdateTicketUseCase } from './UpdateTicketUseCase';
 
 vi.mock('@/lib/tenant-prisma');
@@ -14,6 +15,7 @@ const notifyTechnicianAssignedMock = vi.mocked(notifyTechnicianAssigned);
 const EXISTING_TICKET = {
   id: 'ticket-1',
   ticketNumber: 'TK-0001',
+  publicAccessToken: 'pub-tok-1',
   title: 'Laptop no enciende',
   status: 'OPEN',
   tenantId: 'tenant-1',
@@ -61,6 +63,7 @@ describe('UpdateTicketUseCase (#95)', () => {
         },
         tenantId: 'tenant-1',
         userId: 'admin-1',
+        userRole: 'ADMIN',
         userName: 'Admin',
       })
     ).rejects.toBeInstanceOf(ValidationError);
@@ -90,6 +93,7 @@ describe('UpdateTicketUseCase (#95)', () => {
         },
         tenantId: 'tenant-1',
         userId: 'admin-1',
+        userRole: 'ADMIN',
         userName: 'Admin',
       })
     ).rejects.toBeInstanceOf(ValidationError);
@@ -123,6 +127,7 @@ describe('UpdateTicketUseCase (#95)', () => {
       },
       tenantId: 'tenant-1',
       userId: 'admin-1',
+      userRole: 'ADMIN',
       userName: 'Admin',
     });
 
@@ -147,5 +152,158 @@ describe('UpdateTicketUseCase (#95)', () => {
       }),
     });
     expect(notifyTechnicianAssignedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks TECHNICIAN from transitioning to CLOSED, CANCELLED, or DELETED (#98)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({ ...EXISTING_TICKET, status: 'RESOLVED', assignedToId: 'tech-1' });
+    await expect(
+      UpdateTicketUseCase.execute({
+        validatedData: { ticketId: 'ticket-1', status: 'CLOSED' },
+        tenantId: 'tenant-1',
+        userId: 'tech-1',
+        userRole: 'TECHNICIAN',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    mockDb.ticket.findUnique.mockResolvedValue({ ...EXISTING_TICKET, status: 'OPEN', assignedToId: 'tech-1' });
+    await expect(
+      UpdateTicketUseCase.execute({
+        validatedData: {
+          ticketId: 'ticket-1',
+          status: 'CANCELLED',
+          cancellationReason: 'Motivo suficientemente largo',
+        },
+        tenantId: 'tenant-1',
+        userId: 'tech-1',
+        userRole: 'TECHNICIAN',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    await expect(
+      UpdateTicketUseCase.execute({
+        validatedData: {
+          ticketId: 'ticket-1',
+          status: 'DELETED',
+          cancellationReason: 'Motivo suficientemente largo',
+        },
+        tenantId: 'tenant-1',
+        userId: 'tech-1',
+        userRole: 'TECHNICIAN',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(mockTx.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('blocks TECHNICIAN from reassigning assignedToId (#98)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({
+      ...EXISTING_TICKET,
+      status: 'IN_PROGRESS',
+      assignedToId: 'tech-1',
+    });
+
+    await expect(
+      UpdateTicketUseCase.execute({
+        validatedData: { ticketId: 'ticket-1', assignedToId: 'tech-2' },
+        tenantId: 'tenant-1',
+        userId: 'tech-1',
+        userRole: 'TECHNICIAN',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(mockTx.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('allows TECHNICIAN to edit title/description/priority when status and assignedToId are unchanged (#98)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({
+      ...EXISTING_TICKET,
+      status: 'IN_PROGRESS',
+      assignedToId: 'tech-1',
+    });
+
+    const result = await UpdateTicketUseCase.execute({
+      validatedData: {
+        ticketId: 'ticket-1',
+        title: 'Título actualizado',
+        description: 'Descripción actualizada',
+        priority: 'HIGH',
+        status: 'IN_PROGRESS',
+        assignedToId: 'tech-1',
+      },
+      tenantId: 'tenant-1',
+      userId: 'tech-1',
+      userRole: 'TECHNICIAN',
+    });
+
+    expect(result).toBe(true);
+    expect(mockTx.ticket.update).toHaveBeenCalledWith({
+      where: { id: 'ticket-1', tenantId: 'tenant-1' },
+      data: expect.objectContaining({
+        title: 'Título actualizado',
+        description: 'Descripción actualizada',
+        priority: 'HIGH',
+      }),
+    });
+  });
+
+  it('forwards publicAccessToken to notifyTicketStatusChange on status update (#100)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({ ...EXISTING_TICKET, status: 'IN_PROGRESS' });
+
+    await UpdateTicketUseCase.execute({
+      validatedData: { ticketId: 'ticket-1', status: 'RESOLVED' },
+      tenantId: 'tenant-1',
+      userId: 'admin-1',
+      userRole: 'ADMIN',
+    });
+
+    expect(notifyTicketStatusChangeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-1' }),
+      expect.objectContaining({ oldStatus: 'IN_PROGRESS', newStatus: 'RESOLVED' })
+    );
+  });
+
+  it('blocks TECHNICIAN B from updating a ticket assigned to TECHNICIAN A (#98 IDOR)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({
+      ...EXISTING_TICKET,
+      status: 'IN_PROGRESS',
+      assignedToId: 'tech-1',
+    });
+
+    await expect(
+      UpdateTicketUseCase.execute({
+        validatedData: { ticketId: 'ticket-1', title: 'Tampered title' },
+        tenantId: 'tenant-1',
+        userId: 'tech-2',
+        userRole: 'TECHNICIAN',
+      })
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    expect(mockDb.$transaction).not.toHaveBeenCalled();
+    expect(mockTx.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('redacts deletion reason and sets isInternal: true when status is DELETED (#100)', async () => {
+    mockDb.ticket.findUnique.mockResolvedValue({ ...EXISTING_TICKET, status: 'OPEN' });
+
+    await UpdateTicketUseCase.execute({
+      validatedData: {
+        ticketId: 'ticket-1',
+        status: 'DELETED',
+        cancellationReason: 'Motivo interno confidencial de eliminación',
+      },
+      tenantId: 'tenant-1',
+      userId: 'admin-1',
+      userRole: 'ADMIN',
+    });
+
+    expect(notifyTicketStatusChangeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ publicAccessToken: 'pub-tok-1' }),
+      expect.objectContaining({
+        oldStatus: 'OPEN',
+        newStatus: 'DELETED',
+        note: undefined,
+        isInternal: true,
+      })
+    );
   });
 });

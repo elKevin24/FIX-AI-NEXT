@@ -72,6 +72,22 @@ describe('PrismaTicketRepository.findPublicByIdOrNumber (BUG-05)', () => {
     );
   });
 
+  it('finds by publicAccessToken without exposing the token in the public select', async () => {
+    const publicToken = '99998888-7777-4666-8555-444433332222';
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValueOnce(null);
+    vi.mocked(prisma.ticket.findFirst).mockResolvedValueOnce(sampleTicket as any);
+
+    const res = await PrismaTicketRepository.findPublicByIdOrNumber(publicToken);
+
+    expect(res).toEqual(sampleTicket);
+    expect(prisma.ticket.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { publicAccessToken: publicToken },
+        select: expect.not.objectContaining({ publicAccessToken: true }),
+      })
+    );
+  });
+
   it('rejects malformed or arbitrary strings without querying Prisma', async () => {
     const res = await PrismaTicketRepository.findPublicByIdOrNumber("'; DROP TABLE tickets; --");
     expect(res).toBeNull();

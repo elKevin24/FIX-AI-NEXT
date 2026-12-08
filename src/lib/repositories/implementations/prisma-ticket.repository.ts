@@ -18,6 +18,12 @@ const PUBLIC_TICKET_SELECT = {
     checkInNotes: true,
     createdAt: true,
     updatedAt: true,
+    customer: {
+        select: {
+            name: true,
+            phone: true,
+        },
+    },
     tenant: {
         select: {
             id: true,
@@ -92,6 +98,23 @@ export class PrismaTicketRepository implements ITicketRepository {
                     },
                 },
                 select: PUBLIC_TICKET_SELECT,
+            });
+        }
+
+        // Buscar por número de teléfono del cliente (formato: +502 XXXX-XXXX o similar)
+        const phonePattern = /^[\d\s\-\+\(\)]+$/;
+        if (phonePattern.test(id) && id.replace(/[\s\-\+\(\)]/g, '').length >= 7) {
+            const normalizedPhone = id.replace(/[\s\-\+\(\)]/g, '');
+            return await prisma.ticket.findFirst({
+                where: {
+                    customer: {
+                        phone: {
+                            contains: normalizedPhone,
+                        },
+                    },
+                },
+                select: PUBLIC_TICKET_SELECT,
+                orderBy: { createdAt: 'desc' },
             });
         }
 
