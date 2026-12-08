@@ -30,7 +30,7 @@ export default async function TicketStatusPage({
     const ticket = await getTicketById(id);
     return (
         <main id="main-content" tabIndex={-1}>
-            <TicketStatusCard ticket={ticket} />
+            <TicketStatusCard ticket={ticket} approvalToken={id} />
         </main>
     );
 }

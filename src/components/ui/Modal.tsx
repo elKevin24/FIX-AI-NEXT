@@ -41,7 +41,12 @@ export function Modal({
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -55,7 +60,7 @@ export function Modal({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -105,7 +110,7 @@ export function Modal({
       previouslyFocusedRef.current?.focus();
       previouslyFocusedRef.current = null;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Handle outside click
   const handleBackdropClick = (e: React.MouseEvent) => {

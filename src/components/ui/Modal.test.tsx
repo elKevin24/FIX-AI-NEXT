@@ -1,9 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Modal } from './Modal';
 
+function ModalWithInlineOnClose({ onClose }: { onClose: () => void }) {
+  const [name, setName] = React.useState('');
+
+  return (
+    <Modal isOpen={true} onClose={() => onClose()} title="Inline Close Modal">
+      <input
+        aria-label="Nombre"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+    </Modal>
+  );
+}
+
 describe('Modal component', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it('does not render when isOpen is false', () => {
     render(
       <Modal isOpen={false} onClose={vi.fn()} title="Test Modal">
@@ -49,5 +66,79 @@ describe('Modal component', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps input focus when inline onClose changes and uses the latest callback', () => {
+    const initialClose = vi.fn();
+    const latestClose = vi.fn();
+    const { rerender } = render(<ModalWithInlineOnClose onClose={initialClose} />);
+    const input = screen.getByLabelText('Nombre');
+
+    input.focus();
+    fireEvent.change(input, { target: { value: 'Motor' } });
+
+    expect(document.activeElement).toBe(input);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<ModalWithInlineOnClose onClose={latestClose} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(initialClose).not.toHaveBeenCalled();
+    expect(latestClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('associates unique title ids and uses a non-submitting close button', () => {
+    render(
+      <>
+        <Modal isOpen={true} onClose={vi.fn()} title="Primer modal">
+          Primer contenido
+        </Modal>
+        <Modal isOpen={true} onClose={vi.fn()} title="Segundo modal">
+          Segundo contenido
+        </Modal>
+      </>
+    );
+
+    const dialogs = screen.getAllByRole('dialog');
+    const firstTitle = screen.getByRole('heading', { name: 'Primer modal' });
+    const secondTitle = screen.getByRole('heading', { name: 'Segundo modal' });
+
+    expect(firstTitle.id).not.toBe('');
+    expect(secondTitle.id).not.toBe('');
+    expect(firstTitle.id).not.toBe(secondTitle.id);
+    expect(dialogs[0]?.getAttribute('aria-labelledby')).toBe(firstTitle.id);
+    expect(dialogs[1]?.getAttribute('aria-labelledby')).toBe(secondTitle.id);
+
+    for (const closeButton of screen.getAllByRole('button', { name: 'Cerrar modal' })) {
+      expect(closeButton.getAttribute('type')).toBe('button');
+    }
+  });
+
+  it('keeps Tab and Shift+Tab navigation inside the dialog', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+
+    render(
+      <Modal
+        isOpen={true}
+        onClose={vi.fn()}
+        title="Focus Trap Modal"
+        footer={<button>Confirmar</button>}
+      >
+        <input aria-label="Descripción" />
+      </Modal>
+    );
+
+    const closeButton = screen.getByRole('button', { name: 'Cerrar modal' });
+    const confirmButton = screen.getByRole('button', { name: 'Confirmar' });
+
+    expect(document.activeElement).toBe(closeButton);
+
+    confirmButton.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeButton);
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(confirmButton);
   });
 });

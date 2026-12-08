@@ -69,7 +69,7 @@ describe('TicketSearchClient (Portal de Clientes)', () => {
         fireEvent.click(demoBtn);
 
         await waitFor(() => {
-            expect(actions.searchTicket).toHaveBeenCalledWith('11112222');
+            expect(actions.searchTicket).toHaveBeenCalledWith('11112222-3333-4444-5555-666677778888');
         });
 
         await waitFor(() => {

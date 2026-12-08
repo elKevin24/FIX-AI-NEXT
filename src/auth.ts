@@ -194,7 +194,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             const lastValidatedAt = typeof token['lastValidatedAt'] === 'number' ? token['lastValidatedAt'] : 0;
             const shouldRevalidate =
                 Boolean(token.sub) &&
-                (trigger === "update" || Date.now() - lastValidatedAt >= SESSION_REVALIDATION_INTERVAL_MS);
+                (token.passwordMustChange === true ||
+                    trigger === "update" ||
+                    Date.now() - lastValidatedAt >= SESSION_REVALIDATION_INTERVAL_MS);
 
             // Revalidar periódicamente estado/rol del usuario en BD para revocación activa
             if (shouldRevalidate && token.sub) {

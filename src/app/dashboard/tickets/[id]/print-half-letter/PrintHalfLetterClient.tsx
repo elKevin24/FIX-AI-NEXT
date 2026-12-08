@@ -49,6 +49,7 @@ interface ServiceData {
 
 export interface HalfLetterPrintTicketData {
   id: string;
+  publicAccessToken?: string | null;
   ticketNumber?: string | null;
   title: string;
   description: string;
@@ -127,7 +128,8 @@ export default function PrintHalfLetterClient({ ticket }: Props) {
       try {
         const QRCode = (await import('qrcode')).default;
         const base = typeof window !== 'undefined' ? window.location.origin : '';
-        const ticketUrl = `${base}/tickets/status/${ticket.id}`;
+        const publicTicketId = ticket.publicAccessToken || ticket.id;
+        const ticketUrl = `${base}/tickets/status/${publicTicketId}`;
         const qrDataUrl = await QRCode.toDataURL(ticketUrl, {
           width: 96,
           margin: 1,
@@ -149,7 +151,7 @@ export default function PrintHalfLetterClient({ ticket }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [ticket.id]);
+  }, [ticket.id, ticket.publicAccessToken]);
 
   const handlePrint = () => {
     window.print();

@@ -169,9 +169,9 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                 return (
                     <div className="flex gap-2 items-center">
                         {canEdit && canModify && (
-                            <Link href={`/dashboard/users/${user.id}`}>
-                                <Button variant="ghost" size="sm">Editar</Button>
-                            </Link>
+                            <Button as={Link} href={`/dashboard/users/${user.id}/edit`} variant="ghost" size="sm">
+                                Editar
+                            </Button>
                         )}
                         {canDelete && !isSelf && canModify && (
                             <DeleteUserButton

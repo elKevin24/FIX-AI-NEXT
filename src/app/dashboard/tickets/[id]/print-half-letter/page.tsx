@@ -69,6 +69,7 @@ export default async function PrintHalfLetterPage({ params }: Props) {
 
   const ticketData = {
     id: ticket.id,
+    publicAccessToken: ticket.publicAccessToken,
     ticketNumber: ticket.ticketNumber,
     title: ticket.title,
     description: ticket.description,

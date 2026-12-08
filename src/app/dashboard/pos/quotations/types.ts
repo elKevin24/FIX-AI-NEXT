@@ -4,7 +4,7 @@ import { QuotationStatus, PaymentMethod } from '@prisma/client';
 export type Part = {
     id: string;
     name: string;
-    sku: string;
+    sku: string | null;
     price: number;
     quantity: number;
 };
@@ -19,7 +19,7 @@ export type Customer = {
 export type CartItem = {
     partId: string;
     name: string;
-    sku: string;
+    sku: string | null;
     quantity: number;
     unitPrice: number;
     discount: number;

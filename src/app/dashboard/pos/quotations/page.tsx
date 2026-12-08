@@ -26,8 +26,8 @@ export default async function QuotationsPage() {
         <QuotationsClient
             initialQuotations={quotations}
             stats={stats}
-            parts={parts as any}
-            customers={customers as any}
+            parts={parts}
+            customers={customers}
             taxRate={settings?.taxRate ? Number(settings.taxRate) : 12}
         />
     );

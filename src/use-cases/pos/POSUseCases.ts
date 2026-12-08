@@ -340,7 +340,7 @@ export class GetCustomersForPOSUseCase {
 
     return db.customer.findMany({
       where,
-      select: { id: true, name: true, nit: true, phone: true },
+      select: { id: true, name: true, nit: true, phone: true, email: true },
       orderBy: { name: 'asc' },
       take: 20,
     });

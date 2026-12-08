@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
+import { SessionProvider } from 'next-auth/react';
 import ChangePasswordForm from './ChangePasswordForm';
 import PageHeader from '@/components/PageHeader';
 import { Card, CardBody, Alert } from '@/components/ui';
@@ -35,7 +36,9 @@ export default async function ChangePasswordPage() {
 
             <Card>
                 <CardBody>
-                    <ChangePasswordForm isForced={isForced} />
+                    <SessionProvider session={session}>
+                        <ChangePasswordForm isForced={isForced} />
+                    </SessionProvider>
                 </CardBody>
             </Card>
         </div>

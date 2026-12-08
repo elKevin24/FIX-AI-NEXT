@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { getCustomersForPOS } from '@/lib/pos-actions';
 import { Part, Customer, CartItem } from '../types';
 import styles from '../quotations.module.css';
 
@@ -76,6 +77,43 @@ export function QuotationCreateModal({
     onCreateQuotation,
     formatCurrency,
 }: QuotationCreateModalProps) {
+    const [customerSearch, setCustomerSearch] = useState('');
+    const [customerOptions, setCustomerOptions] = useState<Customer[]>(customers);
+
+    useEffect(() => {
+        const query = customerSearch.trim();
+        if (!query) return;
+
+        let cancelled = false;
+        const searchTimeout = setTimeout(async () => {
+            try {
+                const results = await getCustomersForPOS(query);
+                if (!cancelled) setCustomerOptions(results);
+            } catch (error) {
+                if (!cancelled) {
+                    console.error('Error searching customers:', error);
+                    setCustomerOptions([]);
+                }
+            }
+        }, 300);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(searchTimeout);
+        };
+    }, [customerSearch]);
+
+    const handleCustomerSearch = (value: string) => {
+        setCustomerSearch(value);
+        if (selectedCustomerId) {
+            setSelectedCustomerId('');
+            setCustomerName('');
+            setCustomerEmail('');
+            setCustomerPhone('');
+        }
+        if (!value.trim()) setCustomerOptions(customers);
+    };
+
     return (
         <Modal
             isOpen={isOpen}
@@ -103,6 +141,15 @@ export function QuotationCreateModal({
             {/* Customer Selection */}
             <div className={styles['formGrid']}>
                 <div className={styles['formGroup']}>
+                    <label htmlFor="customerSearch">Buscar Cliente Registrado</label>
+                    <input
+                        id="customerSearch"
+                        type="search"
+                        value={customerSearch}
+                        onChange={(e) => handleCustomerSearch(e.target.value)}
+                        placeholder="Nombre, NIT o teléfono..."
+                        autoComplete="off"
+                    />
                     <label htmlFor="customerSelect">Cliente Registrado</label>
                     <select
                         id="customerSelect"
@@ -110,7 +157,7 @@ export function QuotationCreateModal({
                         onChange={(e) => {
                             setSelectedCustomerId(e.target.value);
                             if (e.target.value) {
-                                const customer = customers.find(
+                                const customer = customerOptions.find(
                                     (c) => c.id === e.target.value
                                 );
                                 if (customer) {
@@ -122,7 +169,7 @@ export function QuotationCreateModal({
                         }}
                     >
                         <option value="">-- Consumidor Final --</option>
-                        {customers.map((c) => (
+                        {customerOptions.map((c) => (
                             <option key={c.id} value={c.id}>
                                 {c.name}
                             </option>
