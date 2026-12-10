@@ -65,7 +65,7 @@ export default defineConfig({
         ? 'npm run start'
         : 'npm run dev',
     url: 'http://localhost:3000',
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env['CI'],
     timeout: 120 * 1000,
     stdout: 'pipe',
     stderr: 'pipe',
