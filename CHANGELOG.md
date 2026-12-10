@@ -4,6 +4,21 @@ Registro de cambios y nuevas funcionalidades implementadas en el proyecto.
 
 ---
 
+## [Sprint 2026-12-10] - Estabilización y Trazabilidad CI/CD (GitHub Actions + Vercel)
+
+### 🔧 Correcciones de Infraestructura y Pruebas Remotas
+- **Instalación reproducible**: sincronizados `package.json` y `package-lock.json` en `c5063ee` y `18e14d3`; añadida la dependencia E2E `@axe-core/playwright` en `186cb40`.
+- **Validación y audit**: permitidos los tokens de `next/font` en `b38971f` y establecido `npm audit` como informativo en `42f44b5` mientras no exista corrección disponible para determinados advisories.
+- **PostgreSQL/integración**: ajustados timeout y clasificación de errores de concurrencia en `db15cc3` y `1917375`.
+- **Arranque y Playwright**: ampliado el smoke check a 90 segundos en `970e164` y habilitada la reutilización del servidor CI en `820734c`; el ajuste posterior `9a98fda` limita la reutilización a entornos no CI y queda sujeto a validación remota.
+
+### 📊 Estado Verificado
+- **Vercel**: commit `186cb40` desplegado en producción con estado `Ready` y endpoints de salud operativos.
+- **GitHub Actions**: TypeScript, ESLint, Vitest, build e integración avanzaron correctamente; queda pendiente el setup de autenticación E2E, que permanece en `/login` en vez de llegar a `/dashboard` en el run `48612418546`.
+- **Trazabilidad**: documentados los commits, runs remotos, diferencias de entorno y criterios de validación en [CI_GITHUB_VERCEL_ALIGNMENT.md](docs/guides/CI_GITHUB_VERCEL_ALIGNMENT.md).
+
+---
+
 ## [Sprint 2026-12-09] - Ola 6 (Módulos Nuevos `#108`, Onboarding Público `#86`, Multi-Idioma ES/EN `#87` y RLS Físico Neon `#88`)
 
 ### 🚀 Nuevos Módulos y Funcionalidades v2.1 (`52/52` Issues Completados)

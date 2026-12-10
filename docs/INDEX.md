@@ -76,6 +76,7 @@ Bienvenido a la documentación del sistema Multi-Tenant Workshop Management.
 ### Deployment
 - **[NEON_SETUP.md](guides/NEON_SETUP.md)** - Configuración de PostgreSQL en Neon
 - **[VERCEL_SETUP.md](guides/VERCEL_SETUP.md)** - Deploy en Vercel
+- **[CI_GITHUB_VERCEL_ALIGNMENT.md](guides/CI_GITHUB_VERCEL_ALIGNMENT.md)** - Trazabilidad de commits, CI local/remoto y despliegue
 
 ### Desarrollo
 - **[AUDIT_IMPLEMENTATION.md](guides/AUDIT_IMPLEMENTATION.md)** - Sistema de auditoría
@@ -105,6 +106,7 @@ Documentos obsoletos o de referencia histórica están en:
 1. [NEON_SETUP.md](guides/NEON_SETUP.md) - Base de datos
 2. [VERCEL_SETUP.md](guides/VERCEL_SETUP.md) - Hosting
 3. [DATABASE_GUIDE.md](architecture/DATABASE_GUIDE.md) - Migraciones
+4. [CI_GITHUB_VERCEL_ALIGNMENT.md](guides/CI_GITHUB_VERCEL_ALIGNMENT.md) - Validación local, GitHub Actions y Vercel
 
 ### Product Manager
 1. [README.md](../README.md) - Overview del proyecto
@@ -172,10 +174,10 @@ Para mantener la documentación actualizada:
 
 ## 📅 Última Actualización
 
-- **Fecha**: 2025-12-15
-- **Versión**: 2.0
+- **Fecha**: 2026-12-10
+- **Versión**: 2.1
 - **Reorganización**: Estructura por categorías implementada
-- **Documentos activos**: 12
+- **Documentos activos**: 13
 - **Documentos archivados**: 5
 
 ---
