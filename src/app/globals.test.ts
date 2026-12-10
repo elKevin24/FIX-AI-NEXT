@@ -27,6 +27,10 @@ const RUNTIME_INJECTED = new Set([
   // src/app/layout.tsx (`variable: '--font-inter'` + `className={inter.variable}`).
   // Redeclararlo en :root anula el woff2 auto-hospedado y su preload.
   '--font-inter',
+  // next/font/google define estas variables en runtime desde src/app/layout.tsx.
+  // No las declaramos en :root para no anular el woff2 auto-hospedado.
+  '--font-display',
+  '--font-sans',
 ])
 
 const SRC = join(__dirname, '..', '..', 'src')
