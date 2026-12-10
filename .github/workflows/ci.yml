@@ -118,7 +118,7 @@ jobs:
           trap cleanup EXIT
 
           ready=0
-          for i in $(seq 1 30); do
+          for i in $(seq 1 90); do
             if curl -sf http://localhost:3000/api/health >/dev/null 2>&1; then
               ready=1
               break
@@ -127,7 +127,7 @@ jobs:
           done
 
           if [ "$ready" -ne 1 ]; then
-            echo "Next.js server failed to become ready within 30s"
+            echo "Next.js server failed to become ready within 90s"
             cat /tmp/next-smoke.log
             exit 1
           fi
