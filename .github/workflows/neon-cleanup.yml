@@ -27,11 +27,19 @@ jobs:
             echo "Neon credentials not configured; skipping branch cleanup."
           fi
 
+      - name: Setup Node.js
+        if: steps.creds.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
       - name: Delete Neon Branch
         if: steps.creds.outputs.enabled == 'true'
-        uses: neondatabase/delete-branch-action@v3
-        with:
-          project_id: ${{ secrets.NEON_PROJECT_ID }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-          branch: preview-pr-${{ github.event.number }}
+        env:
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_BRANCH: preview-pr-${{ github.event.number }}
+        run: |
+          npm install --global --ignore-scripts neonctl@2
+          neonctl branches delete "${NEON_BRANCH}" --project-id "${NEON_PROJECT_ID}"
         continue-on-error: true
