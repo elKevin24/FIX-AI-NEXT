@@ -82,7 +82,10 @@ describe.skipIf(!HAS_REAL_DB)('Neon Postgres Integration - Real Concurrency Safe
     }
   });
 
-  it('should never allow more than one concurrent worker to consume the last unit under SERIALIZABLE isolation', async () => {
+  it(
+    'should never allow more than one concurrent worker to consume the last unit under SERIALIZABLE isolation',
+    { timeout: 30000 },
+    async () => {
     const tenantDb = getTenantPrisma(tenantId, userId);
 
     const workers = Array.from({ length: 10 }, (_, index) => index);
