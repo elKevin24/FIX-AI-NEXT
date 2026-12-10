@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { JWT } from 'next-auth/jwt';
 
 const mocks = vi.hoisted(() => ({
+  userFindFirst: vi.fn(),
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
   compare: vi.fn(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: {
+      findFirst: mocks.userFindFirst,
       findUnique: mocks.userFindUnique,
       update: mocks.userUpdate,
     },
@@ -64,13 +66,14 @@ const USER = {
 describe('auth authorize (credentials)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.userFindFirst.mockReset();
     mocks.userFindUnique.mockReset();
     mocks.userUpdate.mockReset();
     mocks.compare.mockReset();
   });
 
   it('autentica credenciales válidas y registra el login exitoso', async () => {
-    mocks.userFindUnique.mockResolvedValue({ ...USER });
+    mocks.userFindFirst.mockResolvedValue({ ...USER });
     mocks.compare.mockResolvedValue(true);
 
     const user = await authorize({ email: USER.email, password: 'Admin@2024!' });
@@ -84,7 +87,7 @@ describe('auth authorize (credentials)', () => {
         passwordMustChange: false,
       }),
     );
-    expect(mocks.userFindUnique).toHaveBeenCalledWith(
+    expect(mocks.userFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: USER.email } }),
     );
     expect(mocks.compare).toHaveBeenCalledWith('Admin@2024!', USER.password);
@@ -99,6 +102,7 @@ describe('auth authorize (credentials)', () => {
   });
 
   it('rechaza password incorrecto y registra el intento fallido', async () => {
+    mocks.userFindFirst.mockResolvedValue({ ...USER });
     mocks.userFindUnique.mockResolvedValue({ ...USER });
     mocks.compare.mockResolvedValue(false);
 
@@ -112,7 +116,7 @@ describe('auth authorize (credentials)', () => {
   });
 
   it('rechaza un email inexistente y no registra auditoría', async () => {
-    mocks.userFindUnique.mockResolvedValue(null);
+    mocks.userFindFirst.mockResolvedValue(null);
     mocks.compare.mockResolvedValue(false);
 
     const result = await authorize({ email: 'ghost@electrofix.com', password: 'Whatever1!' });
@@ -123,7 +127,7 @@ describe('auth authorize (credentials)', () => {
   });
 
   it('rechaza una cuenta desactivada ejecutando comparación constante con DUMMY_HASH', async () => {
-    mocks.userFindUnique.mockResolvedValue({ ...USER, isActive: false });
+    mocks.userFindFirst.mockResolvedValue({ ...USER, isActive: false });
     mocks.compare.mockResolvedValue(false);
 
     const result = await authorize({ email: USER.email, password: 'Admin@2024!' });
@@ -135,7 +139,7 @@ describe('auth authorize (credentials)', () => {
   });
 
   it('rechaza una cuenta bloqueada por intentos fallidos ejecutando comparación constante con DUMMY_HASH', async () => {
-    mocks.userFindUnique.mockResolvedValue({
+    mocks.userFindFirst.mockResolvedValue({
       ...USER,
       lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
     });
@@ -152,18 +156,19 @@ describe('auth authorize (credentials)', () => {
   it('retorna respuesta homogénea null entre cuenta inexistente, desactivada, bloqueada y password inválido', async () => {
     mocks.compare.mockResolvedValue(false);
 
-    mocks.userFindUnique.mockResolvedValueOnce(null);
+    mocks.userFindFirst.mockResolvedValueOnce(null);
     const missingRes = await authorize({ email: 'missing@electrofix.com', password: 'WrongPassword1!' });
 
-    mocks.userFindUnique.mockResolvedValueOnce({ ...USER, isActive: false });
+    mocks.userFindFirst.mockResolvedValueOnce({ ...USER, isActive: false });
     const inactiveRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
 
-    mocks.userFindUnique.mockResolvedValueOnce({
+    mocks.userFindFirst.mockResolvedValueOnce({
       ...USER,
       lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
     });
     const lockedRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
 
+    mocks.userFindFirst.mockResolvedValueOnce({ ...USER });
     mocks.userFindUnique.mockResolvedValueOnce({ ...USER });
     const wrongPassRes = await authorize({ email: USER.email, password: 'WrongPassword1!' });
 
@@ -178,11 +183,13 @@ describe('auth authorize (credentials)', () => {
     const result = await authorize({ email: USER.email, password: '123' });
 
     expect(result).toBeNull();
+    expect(mocks.userFindFirst).not.toHaveBeenCalled();
     expect(mocks.userFindUnique).not.toHaveBeenCalled();
     expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
 
   it('bloquea la cuenta al llegar a 5 intentos fallidos consecutivos', async () => {
+    mocks.userFindFirst.mockResolvedValue({ ...USER, failedLoginAttempts: 4 });
     mocks.userFindUnique.mockResolvedValue({ ...USER, failedLoginAttempts: 4 });
     mocks.compare.mockResolvedValue(false);
 

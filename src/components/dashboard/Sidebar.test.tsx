@@ -76,13 +76,43 @@ describe('Sidebar Component', () => {
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('hides restricted links for TECHNICIAN and shows templates for MANAGER/ADMIN', () => {
+  it('hides restricted links for TECHNICIAN and shows authorized links for MANAGER/ADMIN', () => {
     const { rerender } = render(<Sidebar logoutButton={logoutButton} userRole="TECHNICIAN" />);
     expect(screen.queryByText('Reportes')).toBeNull();
     expect(screen.queryByText('Plantillas')).toBeNull();
+    expect(screen.queryByText('Usuarios')).toBeNull();
+    expect(screen.queryByText('Auditoría')).toBeNull();
+    expect(screen.queryByText('Punto de Venta')).toBeNull();
 
     rerender(<Sidebar logoutButton={logoutButton} userRole="MANAGER" />);
     expect(screen.getByText('Reportes')).toBeDefined();
     expect(screen.getByText('Plantillas')).toBeDefined();
+    expect(screen.getByText('Auditoría')).toBeDefined();
+    expect(screen.queryByText('Carga de Trabajo')).toBeNull();
+    expect(screen.getByText('Punto de Venta')).toBeDefined();
+
+    rerender(<Sidebar logoutButton={logoutButton} userRole="ADMIN" />);
+    expect(screen.getByText('Carga de Trabajo')).toBeDefined();
+    expect(screen.getByText('Usuarios')).toBeDefined();
+
+    rerender(<Sidebar logoutButton={logoutButton} userRole="VIEWER" />);
+    expect(screen.getByText('Reportes')).toBeDefined();
+    expect(screen.queryByText('Punto de Venta')).toBeNull();
+    expect(screen.queryByText('Auditoría')).toBeNull();
+  });
+
+  it('translates sidebar navigation labels when locale is set to English', async () => {
+    const { LocaleProvider } = await import('@/contexts/LocaleContext');
+    window.localStorage.setItem('NEXT_LOCALE', 'en');
+    render(
+      <LocaleProvider>
+        <Sidebar logoutButton={logoutButton} userRole="ADMIN" />
+      </LocaleProvider>
+    );
+    expect(screen.getByText('Home')).toBeDefined();
+    expect(screen.getByText('Parts')).toBeDefined();
+    expect(screen.getByText('Point of Sale')).toBeDefined();
+    expect(screen.getByText('Settings')).toBeDefined();
+    window.localStorage.removeItem('NEXT_LOCALE');
   });
 });

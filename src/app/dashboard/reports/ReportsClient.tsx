@@ -2,8 +2,10 @@
 
 import { useId, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
+import { Download } from 'lucide-react';
 import { getReportData } from '@/lib/report-actions';
 import { formatCurrency } from '@/lib/utils';
+import { Button } from '@/components/ui';
 import PageHeader from '@/components/PageHeader';
 import styles from './reports.module.css';
 
@@ -17,14 +19,42 @@ const TicketsByStatusChart = dynamic(
   { ssr: false, loading: () => <div style={{ height: 300 }} aria-busy="true" /> }
 );
 
+export interface ReportData {
+  ticketsByStatus: Array<{ status: string; count: number }>;
+  technicianMetrics: Array<{ name: string; closed: number; active: number; total: number }>;
+  finances: {
+    totalRevenue: number;
+    invoiceRevenue: number;
+    posRevenue: number;
+    totalLaborRevenue: number;
+    totalPartsRevenue: number;
+    history: Array<{ date: string; invoice: number; pos: number }>;
+  };
+  inventory: {
+    totalItems: number;
+    totalQuantity: number;
+    lowStockParts: number;
+    totalStockValue: number;
+    topSelling: Array<{ name: string; quantity: number; total: number }>;
+  };
+}
+
 interface Props {
-  initialData: any;
+  initialData: ReportData;
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
 }
 
 export default function ReportsClient({ initialData }: Props) {
   const startDateId = useId();
   const endDateId = useId();
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<ReportData>(initialData);
   const [isPending, startTransition] = useTransition();
 
   // Date range state
@@ -32,21 +62,57 @@ export default function ReportsClient({ initialData }: Props) {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(today.getDate() - 30);
 
-  const [startDate, setStartDate] = useState(thirtyDaysAgo.toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(today.toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(thirtyDaysAgo.toISOString().split('T')[0] || '');
+  const [endDate, setEndDate] = useState(today.toISOString().split('T')[0] || '');
 
   const handleUpdate = () => {
     startTransition(async () => {
       const newData = await getReportData(new Date(startDate || ''), new Date(endDate || ''));
-      setData(newData);
+      setData(newData as ReportData);
     });
   };
 
-  const statusData = data.ticketsByStatus.map((s: any) => ({
+  const handleExportCsv = () => {
+    const rows: Array<Array<string | number>> = [
+      ['Reporte General FIX Workshop', `${startDate} a ${endDate}`],
+      [],
+      ['RESUMEN FINANCIERO'],
+      ['Concepto', 'Monto'],
+      ['Facturación', data.finances.invoiceRevenue.toFixed(2)],
+      ['Ventas POS', data.finances.posRevenue.toFixed(2)],
+      ['Ingresos Totales', data.finances.totalRevenue.toFixed(2)],
+      [],
+      ['INVENTARIO GLOBAL'],
+      ['Items Únicos', data.inventory.totalItems],
+      ['Unidades en Stock', data.inventory.totalQuantity],
+      ['Stock Bajo', data.inventory.lowStockParts],
+      ['Valor Total Stock', data.inventory.totalStockValue.toFixed(2)],
+      [],
+      ['ESTADO DE TICKETS'],
+      ['Estado', 'Cantidad'],
+      ...data.ticketsByStatus.map((s) => [s.status, s.count]),
+      [],
+      ['PRODUCTIVIDAD DE TÉCNICOS'],
+      ['Técnico', 'Resueltos', 'Activos', 'Total Asignados'],
+      ...data.technicianMetrics.map((t) => [t.name, t.closed, t.active, t.total]),
+    ];
+
+    const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `reporte-${startDate || 'inicio'}-${endDate || 'fin'}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const statusData = data.ticketsByStatus.map((s) => ({
     name: s.status,
     value: s.count
   }));
-
 
   return (
     <div className={styles['reportsPage']}>
@@ -56,41 +122,45 @@ export default function ReportsClient({ initialData }: Props) {
           <div className={styles['filters']}>
             <div className={styles['filterGroup']}>
               <label htmlFor={startDateId}>Desde</label>
-              <input 
+              <input
                 id={startDateId}
-                type="date" 
-                className={styles['input']} 
+                type="date"
+                className={styles['input']}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
               />
             </div>
             <div className={styles['filterGroup']}>
               <label htmlFor={endDateId}>Hasta</label>
-              <input 
+              <input
                 id={endDateId}
-                type="date" 
+                type="date"
                 className={styles['input']}
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
               />
             </div>
-            <button 
-              type="button"
-              className={styles['input']} 
-              style={{ 
-                  marginTop: 'auto', 
-                  cursor: 'pointer', 
-                  backgroundColor: 'var(--color-primary-600)', 
-                  color: 'white',
-                  border: 'none',
-                  fontWeight: 600,
-                  opacity: isPending ? 0.7 : 1
-              }}
-              onClick={handleUpdate}
-              disabled={isPending}
-            >
-              {isPending ? 'Cargando...' : 'Actualizar'}
-            </button>
+            <div className={styles['filterActions']}>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={handleUpdate}
+                isLoading={isPending}
+                disabled={isPending}
+              >
+                {isPending ? 'Cargando...' : 'Actualizar'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleExportCsv}
+                leftIcon={<Download size={15} aria-hidden="true" />}
+              >
+                Exportar CSV
+              </Button>
+            </div>
           </div>
         }
       />
@@ -147,9 +217,9 @@ export default function ReportsClient({ initialData }: Props) {
                     </thead>
                     <tbody>
                         {data.inventory.topSelling.length === 0 ? (
-                            <tr><td colSpan={3} style={{textAlign: 'center', color: 'var(--color-text-tertiary)'}}>Sin ventas en este periodo</td></tr>
+                            <tr><td colSpan={3} style={{ textAlign: 'center', color: 'var(--color-text-tertiary)' }}>Sin ventas en este periodo</td></tr>
                         ) : (
-                            data.inventory.topSelling.map((p: any) => (
+                            data.inventory.topSelling.map((p) => (
                                 <tr key={p.name}>
                                     <td><strong>{p.name}</strong></td>
                                     <td style={{ textAlign: 'center' }}>{p.quantity}</td>
@@ -174,6 +244,14 @@ export default function ReportsClient({ initialData }: Props) {
               <span className={styles['statLabel']}>Unidades en Stock</span>
               <span className={styles['statValue']}>{data.inventory.totalQuantity}</span>
             </div>
+            <div className={styles['statItem']}>
+              <span className={styles['statLabel']}>Stock Bajo</span>
+              <span className={styles['statValue']}>{data.inventory.lowStockParts}</span>
+            </div>
+            <div className={styles['statItem']}>
+              <span className={styles['statLabel']}>Valor de Inventario</span>
+              <span className={styles['statValue']}>{formatCurrency(data.inventory.totalStockValue)}</span>
+            </div>
           </div>
         </div>
 
@@ -195,7 +273,7 @@ export default function ReportsClient({ initialData }: Props) {
               </tr>
             </thead>
             <tbody>
-              {data.technicianMetrics.map((tech: any) => {
+              {data.technicianMetrics.map((tech) => {
                 const efficiency = tech.total ? ((tech.closed / tech.total) * 100) : 0;
                 return (
                     <tr key={tech.name}>
@@ -206,9 +284,9 @@ export default function ReportsClient({ initialData }: Props) {
                     <td style={{ width: '30%' }}>
                         <div className={styles['progressContainer']}>
                             <div className={styles['progressBar']}>
-                                <div className={styles['progressFill']} style={{ 
-                                    width: `${efficiency}%`, 
-                                    backgroundColor: efficiency > 75 ? 'var(--color-success-500)' : efficiency > 40 ? 'var(--color-warning-500)' : 'var(--color-error-500)' 
+                                <div className={styles['progressFill']} style={{
+                                    width: `${efficiency}%`,
+                                    backgroundColor: efficiency > 75 ? 'var(--color-success-500)' : efficiency > 40 ? 'var(--color-warning-500)' : 'var(--color-error-500)'
                                 }} />
                             </div>
                             <span style={{ fontSize: '0.8rem', fontWeight: 700, width: '40px' }}>{efficiency.toFixed(0)}%</span>

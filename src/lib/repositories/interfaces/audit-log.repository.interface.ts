@@ -1,4 +1,4 @@
-import { AuditLog, AuditAction, AuditModule } from '@prisma/client';
+import { AuditLog, AuditAction, AuditModule, Prisma } from '@prisma/client';
 
 export interface AuditLogData {
   action: AuditAction;
@@ -10,7 +10,7 @@ export interface AuditLogData {
   entityId?: string;
   ipAddress?: string;
   userAgent?: string;
-  metadata?: Record<string, any>;
+  metadata?: Prisma.InputJsonValue;
   success?: boolean;
 }
 

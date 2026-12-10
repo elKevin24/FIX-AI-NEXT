@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createUnavailability, deleteUnavailability } from '@/lib/technician-actions';
+import {
+  createUnavailability,
+  deleteUnavailability,
+  toggleTechnicianSpecialization,
+} from '@/lib/technician-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 
@@ -15,7 +19,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
 
-describe('Technician Availability Actions (#94)', () => {
+describe('Technician Availability Actions (#94 & #108)', () => {
   const ADMIN_ID = '123e4567-e89b-12d3-a456-426614174000';
   const TENANT_ID = '123e4567-e89b-12d3-a456-426614174001';
   const TECH_ID = '123e4567-e89b-12d3-a456-426614174002';
@@ -23,6 +27,11 @@ describe('Technician Availability Actions (#94)', () => {
 
   const mockTenantDb = {
     technicianUnavailability: {
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    technicianSpecialization: {
       findFirst: vi.fn(),
       create: vi.fn(),
       deleteMany: vi.fn(),
@@ -51,6 +60,7 @@ describe('Technician Availability Actions (#94)', () => {
     mockTenantDb.user.findFirst.mockResolvedValue({ id: TECH_ID });
     mockTenantDb.user.updateMany.mockResolvedValue({ count: 1 });
     mockTenantDb.technicianUnavailability.deleteMany.mockResolvedValue({ count: 1 });
+    mockTenantDb.technicianSpecialization.deleteMany.mockResolvedValue({ count: 1 });
   });
 
   it('should create unavailability successfully', async () => {
@@ -160,7 +170,7 @@ describe('Technician Availability Actions (#94)', () => {
     });
   });
 
-  describe('Security: RBAC & Cross-Tenant Isolation (#94)', () => {
+  describe('Security: RBAC & Cross-Tenant Isolation (#94 & #108)', () => {
     it('blocks VIEWER from creating unavailability for self or another user', async () => {
       vi.mocked(auth).mockResolvedValue({
         user: { id: VIEWER_ID, tenantId: TENANT_ID, role: 'VIEWER', email: 'viewer@test.com' },
@@ -242,6 +252,24 @@ describe('Technician Availability Actions (#94)', () => {
       });
       expect(mockTenantDb.technicianUnavailability.deleteMany).not.toHaveBeenCalled();
       expect(mockTenantDb.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('toggles technician specialization on and off with tenant verification (#108)', async () => {
+      mockTenantDb.technicianSpecialization.findFirst.mockResolvedValueOnce(null);
+      mockTenantDb.technicianSpecialization.create.mockResolvedValueOnce({ id: 'spec-1' });
+
+      const addRes = await toggleTechnicianSpecialization(TECH_ID, 'LAPTOPS');
+      expect(addRes.success).toBe(true);
+      expect(mockTenantDb.technicianSpecialization.create).toHaveBeenCalledWith({
+        data: { userId: TECH_ID, specialization: 'LAPTOPS' },
+      });
+
+      mockTenantDb.technicianSpecialization.findFirst.mockResolvedValueOnce({ id: 'spec-1' });
+      const removeRes = await toggleTechnicianSpecialization(TECH_ID, 'LAPTOPS');
+      expect(removeRes.success).toBe(true);
+      expect(mockTenantDb.technicianSpecialization.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'spec-1', user: { tenantId: TENANT_ID } },
+      });
     });
   });
 });

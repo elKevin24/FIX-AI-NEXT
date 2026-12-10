@@ -1,17 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { LocaleProvider } from "@/contexts/LocaleContext";
 import { THEME_SCRIPT } from "@/components/ThemeInit";
 import { PWAProvider } from "@/components/PWAProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
     subsets: ["latin"],
-    weight: ["300", "400", "500", "600", "700", "800"],
+    weight: ["500", "600", "700", "800"],
     display: "swap",
-    variable: "--font-inter",
+    variable: "--font-display",
+});
+
+const dmSans = DM_Sans({
+    subsets: ["latin"],
+    weight: ["400", "500", "600", "700"],
+    display: "swap",
+    variable: "--font-sans",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+    subsets: ["latin"],
+    weight: ["400", "500", "600"],
+    display: "swap",
+    variable: "--font-mono",
 });
 
 const siteUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app';
@@ -102,7 +117,7 @@ export default function RootLayout({
     return (
         <html
             lang="es"
-            className={inter.variable}
+            className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
             suppressHydrationWarning
         >
             <head>
@@ -145,9 +160,11 @@ export default function RootLayout({
                     }}
                 />
                 <ThemeProvider>
-                    <PWAProvider>
-                        {children}
-                    </PWAProvider>
+                    <LocaleProvider>
+                        <PWAProvider>
+                            {children}
+                        </PWAProvider>
+                    </LocaleProvider>
                 </ThemeProvider>
                 <SpeedInsights />
                 <Analytics />

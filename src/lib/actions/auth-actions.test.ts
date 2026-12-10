@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   after: vi.fn((cb: () => void | Promise<void>) => cb()),
   headers: vi.fn(),
   checkActionRateLimit: vi.fn(),
-  userFindUnique: vi.fn(),
+  userFindFirst: vi.fn(),
   tokenCreate: vi.fn(),
   tokenFindMany: vi.fn(),
   transaction: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock('@/lib/rate-limit', () => ({
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: mocks.userFindUnique },
+    user: { findFirst: mocks.userFindFirst },
     passwordResetToken: {
       create: mocks.tokenCreate,
       findMany: mocks.tokenFindMany,
@@ -65,7 +65,12 @@ vi.mock('bcryptjs', () => ({
 }));
 
 import { AuthError } from 'next-auth';
-import { authenticate, requestPasswordReset, resetPassword } from './auth-actions';
+import {
+  authenticate,
+  requestPasswordReset,
+  resetPassword,
+  registerWorkshop,
+} from './auth-actions';
 
 describe('auth-actions rate limits & anti-enumeration', () => {
   beforeEach(() => {
@@ -146,7 +151,7 @@ describe('auth-actions rate limits & anti-enumeration', () => {
         900
       );
       expect(result.error).toContain('600 segundos');
-      expect(mocks.userFindUnique).not.toHaveBeenCalled();
+      expect(mocks.userFindFirst).not.toHaveBeenCalled();
     });
 
     it('enforces IP+email rate limit (forgot-password, 3, 900)', async () => {
@@ -173,12 +178,12 @@ describe('auth-actions rate limits & anti-enumeration', () => {
       const expectedMessage =
         'Si el correo corresponde a un Administrador, recibirás un enlace. Si eres empleado, contacta al dueño del taller.';
 
-      mocks.userFindUnique.mockResolvedValueOnce(null);
+      mocks.userFindFirst.mockResolvedValueOnce(null);
       const fdMissing = new FormData();
       fdMissing.append('email', 'missing@example.com');
       const resMissing = await requestPasswordReset(fdMissing);
 
-      mocks.userFindUnique.mockResolvedValueOnce({
+      mocks.userFindFirst.mockResolvedValueOnce({
         id: 'u-tech',
         email: 'tech@example.com',
         isActive: true,
@@ -188,7 +193,7 @@ describe('auth-actions rate limits & anti-enumeration', () => {
       fdTech.append('email', 'tech@example.com');
       const resTech = await requestPasswordReset(fdTech);
 
-      mocks.userFindUnique.mockResolvedValueOnce({
+      mocks.userFindFirst.mockResolvedValueOnce({
         id: 'u-admin',
         email: 'admin@example.com',
         isActive: true,
@@ -248,6 +253,73 @@ describe('auth-actions rate limits & anti-enumeration', () => {
         900
       );
       expect(result.error).toContain('450 segundos');
+    });
+  });
+
+  describe('registerWorkshop (#86)', () => {
+    it('atomically creates Tenant, TenantSettings, and initial ADMIN User', async () => {
+      const mockTx = {
+        tenant: {
+          findUnique: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'tenant-new-1' }),
+        },
+        user: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'admin-new-1' }),
+        },
+      };
+      mocks.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) =>
+        cb(mockTx)
+      );
+
+      const formData = new FormData();
+      formData.append('workshopName', 'TechFix Pro');
+      formData.append('slug', 'techfix-pro');
+      formData.append('adminName', 'Carlos Admin');
+      formData.append('email', 'carlos@techfix.com');
+      formData.append('password', 'StrongPass123!');
+
+      const res = await registerWorkshop(formData);
+
+      expect(res.success).toContain('registrado exitosamente');
+      expect(res.tenantId).toBe('tenant-new-1');
+      expect(mockTx.tenant.create).toHaveBeenCalled();
+      expect(mockTx.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: 'carlos@techfix.com',
+            role: 'ADMIN',
+            tenantId: 'tenant-new-1',
+          }),
+        })
+      );
+    });
+
+    it('rejects duplicate workshop slug', async () => {
+      const mockTx = {
+        tenant: {
+          findUnique: vi.fn().mockResolvedValue({ id: 'existing-tenant' }),
+          create: vi.fn(),
+        },
+        user: {
+          findFirst: vi.fn(),
+          create: vi.fn(),
+        },
+      };
+      mocks.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) =>
+        cb(mockTx)
+      );
+
+      const formData = new FormData();
+      formData.append('workshopName', 'TechFix Pro');
+      formData.append('slug', 'techfix-pro');
+      formData.append('adminName', 'Carlos Admin');
+      formData.append('email', 'carlos@techfix.com');
+      formData.append('password', 'StrongPass123!');
+
+      const res = await registerWorkshop(formData);
+      expect(res.error).toContain('ya está en uso');
+      expect(mockTx.tenant.create).not.toHaveBeenCalled();
     });
   });
 });

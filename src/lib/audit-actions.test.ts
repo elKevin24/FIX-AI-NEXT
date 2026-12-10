@@ -4,22 +4,39 @@ import { AuditAction, AuditModule } from '@prisma/client';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { prisma } from '@/lib/prisma';
-import { getAuditLogs, runLogsMaintenance } from './audit-actions';
+import {
+  getAuditLogs,
+  runLogsMaintenance,
+  getActiveSessionsAndPresence,
+  revokeUserSession,
+} from './audit-actions';
 import { GetAuditLogsUseCase } from '@/use-cases/audit/AuditUseCases';
 
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/lib/tenant-prisma', () => ({ getTenantPrisma: vi.fn() }));
+vi.mock('@/lib/audit-service', () => ({ logAction: vi.fn() }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     $executeRaw: vi.fn(),
   },
 }));
 
-describe('audit-actions (#92)', () => {
+describe('audit-actions (#92 & #108)', () => {
+  const SESSION_UUID = '123e4567-e89b-12d3-a456-426614174099';
   const mockDb = {
     auditLog: {
       findMany: vi.fn(),
       count: vi.fn(),
+    },
+    sessionLog: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+    },
+    userPresence: {
+      findMany: vi.fn(),
+      upsert: vi.fn(),
     },
   };
 
@@ -28,6 +45,8 @@ describe('audit-actions (#92)', () => {
     vi.mocked(getTenantPrisma).mockReturnValue(mockDb as unknown as ReturnType<typeof getTenantPrisma>);
     mockDb.auditLog.findMany.mockResolvedValue([]);
     mockDb.auditLog.count.mockResolvedValue(0);
+    mockDb.sessionLog.findMany.mockResolvedValue([]);
+    mockDb.userPresence.findMany.mockResolvedValue([]);
     vi.mocked(prisma.$executeRaw).mockResolvedValue(1 as never);
   });
 
@@ -161,6 +180,61 @@ describe('audit-actions (#92)', () => {
 
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
       expect(res).toEqual({ success: true, message: 'Maintenance executed successfully' });
+    });
+  });
+
+  describe('getActiveSessionsAndPresence & revokeUserSession (#108)', () => {
+    it('returns serialized active sessions and presence scoped to session tenant', async () => {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: 'admin-A', tenantId: 'tenant-A', role: 'ADMIN' },
+      } as never);
+      mockDb.sessionLog.findMany.mockResolvedValueOnce([
+        {
+          id: SESSION_UUID,
+          userId: 'u-1',
+          ipAddress: '10.0.0.1',
+          lastActivityAt: new Date('2026-12-08T12:00:00Z'),
+          status: 'ACTIVE',
+          user: { id: 'u-1', name: 'Ana', email: 'ana@a.com', role: 'TECHNICIAN' },
+        },
+      ]);
+      mockDb.userPresence.findMany.mockResolvedValueOnce([
+        {
+          id: 'p-1',
+          userId: 'u-1',
+          status: 'ONLINE',
+          currentRoute: '/dashboard/tickets',
+          lastSeenAt: new Date('2026-12-08T12:00:00Z'),
+          user: { id: 'u-1', name: 'Ana', email: 'ana@a.com', role: 'TECHNICIAN' },
+        },
+      ]);
+
+      const data = await getActiveSessionsAndPresence();
+      expect(data.sessions).toHaveLength(1);
+      expect(data.sessions[0]?.userName).toBe('Ana');
+      expect(data.presence).toHaveLength(1);
+      expect(data.presence[0]?.currentRoute).toBe('/dashboard/tickets');
+    });
+
+    it('revokes an active session within the caller tenant as ADMIN', async () => {
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: 'admin-A', tenantId: 'tenant-A', role: 'ADMIN' },
+      } as never);
+      mockDb.sessionLog.findFirst.mockResolvedValueOnce({
+        id: SESSION_UUID,
+        userId: 'u-1',
+        tenantId: 'tenant-A',
+      });
+      mockDb.sessionLog.update.mockResolvedValueOnce({ id: SESSION_UUID });
+
+      const res = await revokeUserSession(SESSION_UUID);
+      expect(res.success).toBe(true);
+      expect(mockDb.sessionLog.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: SESSION_UUID },
+          data: expect.objectContaining({ status: 'LOGGED_OUT' }),
+        })
+      );
     });
   });
 });

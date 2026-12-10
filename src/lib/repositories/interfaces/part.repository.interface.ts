@@ -1,8 +1,19 @@
 import { Part } from '@prisma/client';
 
+export type PartWithDependencies = Part & {
+    usages: { id: string }[];
+    _count?: {
+        posSaleItems?: number;
+        posQuotationItems?: number;
+        creditNoteItems?: number;
+        purchaseItems?: number;
+        templateDefaultParts?: number;
+    };
+};
+
 export interface IPartRepository {
     findById(id: string): Promise<Part | null>;
-    findByIdWithUsages(id: string): Promise<(Part & { usages: { id: string }[] }) | null>;
+    findByIdWithUsages(id: string): Promise<PartWithDependencies | null>;
     findMany(filters: PartFilters): Promise<Part[]>;
     findLowStock(tenantId: string): Promise<Part[]>;
     create(data: PartCreateInput): Promise<Part>;

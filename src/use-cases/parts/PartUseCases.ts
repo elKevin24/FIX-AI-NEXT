@@ -14,7 +14,10 @@ export class CreatePartUseCase {
         return await partRepo.create({
             name: data.name,
             sku: data.sku || null,
+            category: data.category ?? null,
+            location: data.location ?? null,
             quantity: data.quantity,
+            ...(data.minStock !== undefined ? { minStock: data.minStock } : {}),
             cost: data.cost,
             price: data.price,
             tenantId: tenantId,
@@ -46,7 +49,10 @@ export class UpdatePartUseCase {
         const updatedPart = await partRepo.update(data.partId, {
             name: data.name,
             sku: data.sku || null,
+            ...(data.category !== undefined ? { category: data.category || null } : {}),
+            ...(data.location !== undefined ? { location: data.location || null } : {}),
             quantity: data.quantity,
+            ...(data.minStock !== undefined ? { minStock: data.minStock } : {}),
             cost: data.cost,
             price: data.price,
             updatedById: userId,
@@ -81,6 +87,20 @@ export class DeletePartUseCase {
 
         if (existingPart.usages && existingPart.usages.length > 0) {
             throw new Error(`No se puede eliminar: el repuesto tiene ${existingPart.usages.length} registro(s) de uso asociados`);
+        }
+
+        const counts = existingPart._count;
+        if (counts) {
+            const deps: string[] = [];
+            if ((counts.posSaleItems ?? 0) > 0) deps.push(`${counts.posSaleItems} venta(s) POS`);
+            if ((counts.posQuotationItems ?? 0) > 0) deps.push(`${counts.posQuotationItems} cotización(es)`);
+            if ((counts.creditNoteItems ?? 0) > 0) deps.push(`${counts.creditNoteItems} nota(s) de crédito`);
+            if ((counts.purchaseItems ?? 0) > 0) deps.push(`${counts.purchaseItems} orden(es) de compra`);
+            if ((counts.templateDefaultParts ?? 0) > 0) deps.push(`${counts.templateDefaultParts} plantilla(s) de servicio`);
+
+            if (deps.length > 0) {
+                throw new Error(`No se puede eliminar: el repuesto está referenciado en ${deps.join(', ')}`);
+            }
         }
 
         return await partRepo.delete(partId);

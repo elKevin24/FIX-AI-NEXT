@@ -1,15 +1,17 @@
 'use client';
 
-import { useActionState, Suspense } from 'react';
+import { useActionState, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { resetPassword } from '@/lib/actions/auth-actions';
+import { PASSWORD_POLICY } from '@/lib/password-policy';
 import styles from '@/app/login/login.module.css';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const email = searchParams.get('email');
+  const [passwordValue, setPasswordValue] = useState('');
 
   const [state, formAction, isPending] = useActionState(
     async (_prevState: unknown, formData: FormData) => {
@@ -31,6 +33,14 @@ function ResetPasswordForm() {
     );
   }
 
+  const rules = [
+    { label: `Al menos ${PASSWORD_POLICY.minLength} caracteres`, met: passwordValue.length >= PASSWORD_POLICY.minLength },
+    { label: 'Al menos una letra mayúscula', met: /[A-Z]/.test(passwordValue) },
+    { label: 'Al menos una letra minúscula', met: /[a-z]/.test(passwordValue) },
+    { label: 'Al menos un número', met: /\d/.test(passwordValue) },
+    { label: 'Al menos un carácter especial (!@#$%^&*...)', met: /[!@#$%^&*(),.?":{}|<>]/.test(passwordValue) },
+  ];
+
   return (
     <form action={formAction} className={`${styles['form']} ${styles['animatedItem']}`}>
       <input type="hidden" name="token" value={token} />
@@ -46,12 +56,43 @@ function ResetPasswordForm() {
             type="password"
             name="password"
             autoComplete="new-password"
-            placeholder="Min. 6 caracteres"
+            placeholder={`Mín. ${PASSWORD_POLICY.minLength} caracteres`}
             required
-            minLength={6}
+            minLength={PASSWORD_POLICY.minLength}
+            value={passwordValue}
+            onChange={(e) => setPasswordValue(e.target.value)}
+            aria-describedby="password-policy-hint"
             className={styles['input']}
           />
         </div>
+        <ul
+          id="password-policy-hint"
+          aria-label="Requisitos de contraseña"
+          style={{
+            margin: '0.5rem 0 0',
+            paddingLeft: '1.125rem',
+            fontSize: '0.8125rem',
+            color: 'var(--color-text-secondary)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.2rem',
+          }}
+        >
+          {rules.map((rule) => (
+            <li
+              key={rule.label}
+              style={{
+                color: passwordValue
+                  ? rule.met
+                    ? 'var(--color-success-600)'
+                    : 'var(--color-text-secondary)'
+                  : 'var(--color-text-secondary)',
+              }}
+            >
+              {rule.label}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {state?.error && (

@@ -7,7 +7,9 @@ const TENANTED_MODELS = new Set([
   'Payment', 'Notification', 'CashTransaction', 'PurchaseOrder',
   'AuditLog', 'ServiceTemplate', 'CashRegister', 'TenantSettings',
   'POSQuotation', 'CreditNote', 'User', 'SessionLog', 'UserPresence',
+  'TechnicianUnavailability',
   'TicketSequence', 'POSSaleSequence',
+  'InvoiceSequence', 'PaymentSequence', 'QuotationSequence', 'CreditNoteSequence',
 ]);
 
 function toDelegateKey(model: string): string {

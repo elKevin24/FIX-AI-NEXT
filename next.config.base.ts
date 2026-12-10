@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 import { withSerwist } from "@serwist/turbopack";
+import withBundleAnalyzer from "@next/bundle-analyzer";
+
+const analyzeBundle = withBundleAnalyzer({
+  enabled: process.env['ANALYZE'] === 'true',
+});
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -56,8 +61,31 @@ function parseAllowedEmbedOrigins(rawOrigins: string | undefined): string[] {
   return Array.from(new Set(entries.filter(isValidEmbedOrigin)));
 }
 
+const AI_STUDIO_PREVIEW_ORIGINS = [
+  'https://aistudio.google.com',
+  'https://*.google.com',
+  'https://*.googleusercontent.com',
+  'https://*.run.app',
+  'https://*.web.app',
+];
+
+function isAiStudioPreviewRuntime(): boolean {
+  const kService = process.env['K_SERVICE'] ?? '';
+  const appUrl = process.env['APP_URL'] ?? '';
+  return (
+    /^ais-(dev|pre)-/.test(kService) ||
+    /^https:\/\/ais-(dev|pre)-[^/]+\.run\.app$/.test(appUrl)
+  );
+}
+
 function buildSecurityHeaders() {
-  const allowedEmbedOrigins = parseAllowedEmbedOrigins(process.env['ALLOW_EMBED_ORIGINS']);
+  const configuredEmbedOrigins = parseAllowedEmbedOrigins(process.env['ALLOW_EMBED_ORIGINS']);
+  const allowedEmbedOrigins = Array.from(
+    new Set([
+      ...configuredEmbedOrigins,
+      ...(isAiStudioPreviewRuntime() ? AI_STUDIO_PREVIEW_ORIGINS : []),
+    ])
+  );
   const externalEmbedOrigins = allowedEmbedOrigins.filter((origin) => origin !== "'self'");
   const hasEmbedOrigins = allowedEmbedOrigins.length > 0;
 
@@ -100,6 +128,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
   compress: true,
+  devIndicators: false,
   allowedDevOrigins: ['localhost', '127.0.0.1', '*.run.app'],
   deploymentId: process.env['NEXT_DEPLOYMENT_ID'] || process.env['VERCEL_DEPLOYMENT_ID'] || undefined,
 
@@ -117,6 +146,8 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
+    cpus: 2,
+    memoryBasedWorkersCount: true,
     agentUpgrade: 'security',
     optimizePackageImports: [
       '@tanstack/react-table',
@@ -218,5 +249,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export const serwistNextConfig = withSerwist(nextConfig);
+export const serwistNextConfig = analyzeBundle(withSerwist(nextConfig));
 export default serwistNextConfig;

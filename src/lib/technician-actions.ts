@@ -2,10 +2,13 @@
 
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { CreateUnavailabilitySchema } from '@/lib/schemas';
+import {
+  CreateUnavailabilitySchema,
+  ToggleTechnicianSpecializationSchema,
+} from '@/lib/schemas';
 import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import type { ActionResponse, ActionState } from '@/lib/types';
-import { Prisma, TechnicianStatus } from '@prisma/client';
+import { Prisma, Specialization, TechnicianStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -114,6 +117,7 @@ export async function createUnavailability(
       await tx.technicianUnavailability.create({
         data: {
           userId: targetUserId,
+          tenantId,
           startDate,
           endDate,
           reason: statusValue,
@@ -233,5 +237,109 @@ export async function deleteUnavailability(
   } catch (error) {
     console.error('Error deleting unavailability:', error);
     return { success: false, message: 'Error al eliminar registro' };
+  }
+}
+
+export async function toggleTechnicianSpecialization(
+  userId: string,
+  specialization: Specialization
+): Promise<ActionResponse> {
+  const session = await auth();
+  if (!session?.user?.tenantId || !session.user.id) {
+    return { success: false, message: 'No autorizado' };
+  }
+
+  if (isViewer(session.user.role)) {
+    return {
+      success: false,
+      message: 'Los observadores no pueden gestionar especializaciones.',
+    };
+  }
+
+  const parsed = ToggleTechnicianSpecializationSchema.safeParse({
+    userId,
+    specialization,
+  });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message || 'Datos inválidos',
+    };
+  }
+
+  if (
+    parsed.data.userId !== session.user.id &&
+    !isAdmin(session.user.role) &&
+    !isManager(session.user.role)
+  ) {
+    return {
+      success: false,
+      message: 'No tienes permiso para editar las especializaciones de otro técnico.',
+    };
+  }
+
+  const tenantId = session.user.tenantId;
+  const tenantDb = getTenantPrisma(tenantId, session.user.id);
+
+  try {
+    const result = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
+      const targetUser = await tx.user.findFirst({
+        where: { id: parsed.data.userId, tenantId },
+        select: { id: true },
+      });
+
+      if (!targetUser) {
+        return {
+          success: false as const,
+          message: 'Técnico no encontrado en tu organización.',
+        };
+      }
+
+      const existing = await tx.technicianSpecialization.findFirst({
+        where: {
+          userId: parsed.data.userId,
+          specialization: parsed.data.specialization,
+          user: { tenantId },
+        },
+      });
+
+      if (existing) {
+        await tx.technicianSpecialization.deleteMany({
+          where: {
+            id: existing.id,
+            user: { tenantId },
+          },
+        });
+        return {
+          success: true as const,
+          message: 'Especialización removida.',
+        };
+      }
+
+      await tx.technicianSpecialization.create({
+        data: {
+          userId: parsed.data.userId,
+          specialization: parsed.data.specialization,
+        },
+      });
+
+      return {
+        success: true as const,
+        message: 'Especialización agregada.',
+      };
+    });
+
+    if (result.success) {
+      revalidatePath(`/dashboard/technicians/${parsed.data.userId}/availability`);
+      revalidatePath('/dashboard/technicians');
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Error toggling technician specialization:', error);
+    return {
+      success: false,
+      message: 'Error al actualizar especialización.',
+    };
   }
 }

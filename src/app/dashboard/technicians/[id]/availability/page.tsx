@@ -4,6 +4,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { redirect, notFound } from 'next/navigation';
 import AvailabilityList from '@/components/technicians/AvailabilityList';
 import AvailabilityPageClient from './AvailabilityPageClient';
+import TechnicianSpecializationsPanel from './TechnicianSpecializationsPanel';
 import PageHeader from '@/components/PageHeader';
 import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import styles from './availability.module.css';
@@ -37,14 +38,32 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
         return <div className={styles['forbidden']} role="alert">No tienes permiso para ver esta página.</div>;
     }
 
-    // Fetch Unavailabilities
-    const absences = await tenantDb.technicianUnavailability.findMany({
-        where: {
-            userId: targetUserId,
-            user: { tenantId: session.user.tenantId },
-        },
-        orderBy: { startDate: 'desc' }
-    });
+    const USER_STATUS_LABELS: Record<string, string> = {
+        AVAILABLE: 'Disponible',
+        BUSY: 'Ocupado',
+        ON_BREAK: 'En descanso',
+        OFFLINE: 'Desconectado',
+        ON_LEAVE: 'De permiso',
+        UNAVAILABLE: 'No disponible',
+    };
+
+    const [absences, specializations] = await Promise.all([
+        tenantDb.technicianUnavailability.findMany({
+            where: {
+                userId: targetUserId,
+                user: { tenantId: session.user.tenantId },
+            },
+            orderBy: { startDate: 'desc' },
+            take: 100,
+        }),
+        tenantDb.technicianSpecialization.findMany({
+            where: {
+                userId: targetUserId,
+                user: { tenantId: session.user.tenantId },
+            },
+            select: { specialization: true },
+        }),
+    ]);
 
     return (
         <div className={styles['container']}>
@@ -60,11 +79,17 @@ export default async function AvailabilityPage(props: { params: Promise<{ id: st
                                     : styles['statusUnavailable']
                             }
                         >
-                            {targetUser.status}
+                            {USER_STATUS_LABELS[targetUser.status] || targetUser.status}
                         </span>
                     </span>
                 }
                 actions={<AvailabilityPageClient userId={targetUserId} />}
+            />
+
+            <TechnicianSpecializationsPanel
+                userId={targetUserId}
+                activeSpecializations={specializations.map((s) => s.specialization)}
+                canEdit={canEdit}
             />
 
             <section className={styles['card']} aria-labelledby="absences-history-heading">

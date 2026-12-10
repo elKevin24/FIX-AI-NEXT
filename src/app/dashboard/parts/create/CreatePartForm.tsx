@@ -47,7 +47,7 @@ export default function CreatePartForm() {
                     </div>
                 </CardHeader>
                 <CardBody>
-                    <form action={formAction} className="flex flex-col gap-4">
+                    <form action={formAction} className={formStyles['form']}>
                         <Input
                             id="name"
                             name="name"
@@ -68,6 +68,38 @@ export default function CreatePartForm() {
                             />
 
                             <Input
+                                id="category"
+                                name="category"
+                                label="Categoría (Opcional)"
+                                type="text"
+                                placeholder="Ej: Pantallas, Baterías"
+                                helper="Agrupa repuestos por tipo"
+                            />
+                        </div>
+
+                        <div className={formStyles['formRow']}>
+                            <Input
+                                id="location"
+                                name="location"
+                                label="Ubicación (Opcional)"
+                                type="text"
+                                placeholder="Ej: Estante A-3"
+                                helper="Ubicación física en almacén"
+                            />
+
+                            <Input
+                                id="minStock"
+                                name="minStock"
+                                label="Stock Mínimo"
+                                type="number"
+                                min="0"
+                                defaultValue="5"
+                                helper="Umbral para alerta de stock bajo"
+                            />
+                        </div>
+
+                        <div className={formStyles['formRow']}>
+                            <Input
                                 id="quantity"
                                 name="quantity"
                                 label="Cantidad Inicial *"
@@ -77,9 +109,7 @@ export default function CreatePartForm() {
                                 defaultValue="0"
                                 helper="Cantidad actual en stock"
                             />
-                        </div>
 
-                        <div className={formStyles['formRow']}>
                             <Input
                                 id="cost"
                                 name="cost"
@@ -91,19 +121,19 @@ export default function CreatePartForm() {
                                 placeholder="0.00"
                                 helper="Precio de compra"
                             />
-
-                            <Input
-                                id="price"
-                                name="price"
-                                label="Precio Venta (USD) *"
-                                type="number"
-                                required
-                                min="0"
-                                step="0.01"
-                                placeholder="0.00"
-                                helper="Precio para el cliente"
-                            />
                         </div>
+
+                        <Input
+                            id="price"
+                            name="price"
+                            label="Precio Venta (USD) *"
+                            type="number"
+                            required
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            helper="Precio para el cliente"
+                        />
 
                         {state?.message && (
                             <Alert variant={state.message.includes('éxito') || state.message.includes('correctamente') ? 'info' : 'error'}>

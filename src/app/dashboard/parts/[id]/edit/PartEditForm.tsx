@@ -12,9 +12,12 @@ interface Part {
     id: string;
     name: string;
     sku: string | null;
+    category?: string | null;
+    location?: string | null;
     quantity: number;
-    cost: any;
-    price: any;
+    minStock?: number;
+    cost: number | string | { toString(): string };
+    price: number | string | { toString(): string };
     tenant: {
         id: string;
         name: string;
@@ -70,7 +73,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                         </div>
                     </CardHeader>
                     <CardBody>
-                        <form action={updateAction} className="flex flex-col gap-4">
+                        <form action={updateAction} className={formStyles['form']}>
                             <input type="hidden" name="partId" value={part.id} />
 
                             <Input
@@ -92,6 +95,37 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                                 />
 
                                 <Input
+                                    id="category"
+                                    name="category"
+                                    label="Categoría"
+                                    type="text"
+                                    placeholder="Ej: Pantallas, Baterías, Conectores"
+                                    defaultValue={part.category || ''}
+                                />
+                            </div>
+
+                            <div className={formStyles['formRow']}>
+                                <Input
+                                    id="location"
+                                    name="location"
+                                    label="Ubicación en Almacén"
+                                    type="text"
+                                    placeholder="Ej: Estante A-3"
+                                    defaultValue={part.location || ''}
+                                />
+
+                                <Input
+                                    id="minStock"
+                                    name="minStock"
+                                    label="Stock Mínimo (Alerta)"
+                                    type="number"
+                                    min="0"
+                                    defaultValue={part.minStock ?? 5}
+                                />
+                            </div>
+
+                            <div className={formStyles['formRow']}>
+                                <Input
                                     id="quantity"
                                     name="quantity"
                                     label="Cantidad en Stock *"
@@ -100,9 +134,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                                     min="0"
                                     defaultValue={part.quantity}
                                 />
-                            </div>
 
-                            <div className={formStyles['formRow']}>
                                 <Input
                                     id="cost"
                                     name="cost"
@@ -113,18 +145,18 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                                     step="0.01"
                                     defaultValue={Number(part.cost)}
                                 />
-
-                                <Input
-                                    id="price"
-                                    name="price"
-                                    label="Precio Venta (USD) *"
-                                    type="number"
-                                    required
-                                    min="0"
-                                    step="0.01"
-                                    defaultValue={Number(part.price)}
-                                />
                             </div>
+
+                            <Input
+                                id="price"
+                                name="price"
+                                label="Precio Venta (USD) *"
+                                type="number"
+                                required
+                                min="0"
+                                step="0.01"
+                                defaultValue={Number(part.price)}
+                            />
 
                             {updateState?.message && (
                                 <Alert variant={updateState.message.includes('éxito') || updateState.message.includes('correctamente') ? 'info' : 'error'}>
@@ -189,7 +221,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                                     <span style={{ color: 'var(--color-text-secondary)' }}>Estado Stock:</span>
                                     {part.quantity === 0 ? (
                                         <span style={{ color: 'var(--color-error-600)', fontWeight: 700 }}>Agotado</span>
-                                    ) : part.quantity < 5 ? (
+                                    ) : part.quantity <= (part.minStock ?? 5) ? (
                                         <span style={{ color: 'var(--color-warning-600)', fontWeight: 700 }}>Stock Bajo ({part.quantity})</span>
                                     ) : (
                                         <span style={{ color: 'var(--color-success-600)', fontWeight: 700 }}>En Stock ({part.quantity})</span>

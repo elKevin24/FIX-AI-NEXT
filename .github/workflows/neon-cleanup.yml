@@ -4,14 +4,34 @@ on:
   pull_request:
     types: [closed]
 
+permissions:
+  contents: read
+
 jobs:
   delete-branch:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Skip safely on fork PRs or repos without Neon credentials configured
+    if: ${{ github.event.pull_request.head.repo.fork == false }}
     steps:
+      - name: Check Neon credentials
+        id: creds
+        env:
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -n "${NEON_PROJECT_ID}" ] && [ -n "${NEON_API_KEY}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Neon credentials not configured; skipping branch cleanup."
+          fi
+
       - name: Delete Neon Branch
+        if: steps.creds.outputs.enabled == 'true'
         uses: neondatabase/delete-branch-action@v3
         with:
           project_id: ${{ secrets.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           branch: preview-pr-${{ github.event.number }}
-        continue-on-error: true # No queremos que falle el workflow si la rama no existe
+        continue-on-error: true

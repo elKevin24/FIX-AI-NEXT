@@ -4,6 +4,7 @@ import { QuotationStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireOpenCashRegister } from '@/use-cases/pos/POSUseCases';
 import { NotFoundError } from '@/lib/errors';
+import { getNextAtomicSequence } from '@/lib/document-sequences';
 import {
     QuotationItemSchema,
     CreateQuotationSchema,
@@ -17,25 +18,32 @@ import {
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
-export async function generateQuotationNumber(db: TenantDb): Promise<string> {
+export async function generateQuotationNumber(db: TenantDb, tenantId?: string): Promise<string> {
     const year = new Date().getFullYear();
     const prefix = `COT-${year}-`;
 
-    const lastQuotation = await db.pOSQuotation.findFirst({
-        where: {
-            quotationNumber: { startsWith: prefix }
-        },
-        orderBy: { quotationNumber: 'desc' },
-        select: { quotationNumber: true }
-    });
+    const fallback = async () => {
+        const lastQuotation = await db.pOSQuotation.findFirst({
+            where: {
+                quotationNumber: { startsWith: prefix }
+            },
+            orderBy: { quotationNumber: 'desc' },
+            select: { quotationNumber: true }
+        });
 
-    let nextNumber = 1;
-    if (lastQuotation?.quotationNumber) {
-        const lastNum = parseInt(lastQuotation.quotationNumber.replace(prefix, ''), 10);
-        if (!isNaN(lastNum)) {
-            nextNumber = lastNum + 1;
+        let nextNumber = 1;
+        if (lastQuotation?.quotationNumber) {
+            const lastNum = parseInt(lastQuotation.quotationNumber.replace(prefix, ''), 10);
+            if (!isNaN(lastNum)) {
+                nextNumber = lastNum + 1;
+            }
         }
-    }
+        return nextNumber;
+    };
+
+    const nextNumber = tenantId
+        ? await getNextAtomicSequence(db, 'quotation', tenantId, year, fallback)
+        : await fallback();
 
     return `${prefix}${nextNumber.toString().padStart(5, '0')}`;
 }
@@ -92,7 +100,7 @@ export class CreateQuotationUseCase {
         const validUntil = new Date();
         validUntil.setDate(validUntil.getDate() + validated.validDays);
 
-        const quotationNumber = await generateQuotationNumber(db);
+        const quotationNumber = await generateQuotationNumber(db, tenantId);
 
         const quotation = await db.pOSQuotation.create({
             data: {
@@ -495,7 +503,7 @@ export class DuplicateQuotationUseCase {
         const validUntil = new Date();
         validUntil.setDate(validUntil.getDate() + 15);
 
-        const quotationNumber = await generateQuotationNumber(db);
+        const quotationNumber = await generateQuotationNumber(db, tenantId);
 
         return await db.pOSQuotation.create({
             data: {

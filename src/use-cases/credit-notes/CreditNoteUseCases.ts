@@ -3,6 +3,7 @@ import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { CreditNoteStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { reserveInventoryForTenant, restoreInventoryForTenant } from '@/lib/inventory-atomic';
+import { getNextAtomicSequence } from '@/lib/document-sequences';
 import {
     CreateCreditNoteSchema,
     ProcessRefundSchema,
@@ -13,25 +14,32 @@ type TenantDb = ReturnType<typeof getTenantPrisma>;
 
 const round2 = (value: number): number => Math.round((value + 1e-9) * 100) / 100;
 
-export async function generateCreditNoteNumber(db: TenantDb): Promise<string> {
+export async function generateCreditNoteNumber(db: TenantDb, tenantId?: string): Promise<string> {
     const year = new Date().getFullYear();
     const prefix = `NC-${year}-`;
 
-    const lastNote = await db.creditNote.findFirst({
-        where: {
-            creditNoteNumber: { startsWith: prefix }
-        },
-        orderBy: { creditNoteNumber: 'desc' },
-        select: { creditNoteNumber: true }
-    });
+    const fallback = async () => {
+        const lastNote = await db.creditNote.findFirst({
+            where: {
+                creditNoteNumber: { startsWith: prefix }
+            },
+            orderBy: { creditNoteNumber: 'desc' },
+            select: { creditNoteNumber: true }
+        });
 
-    let nextNumber = 1;
-    if (lastNote?.creditNoteNumber) {
-        const lastNum = parseInt(lastNote.creditNoteNumber.replace(prefix, ''), 10);
-        if (!isNaN(lastNum)) {
-            nextNumber = lastNum + 1;
+        let nextNumber = 1;
+        if (lastNote?.creditNoteNumber) {
+            const lastNum = parseInt(lastNote.creditNoteNumber.replace(prefix, ''), 10);
+            if (!isNaN(lastNum)) {
+                nextNumber = lastNum + 1;
+            }
         }
-    }
+        return nextNumber;
+    };
+
+    const nextNumber = tenantId
+        ? await getNextAtomicSequence(db, 'credit_note', tenantId, year, fallback)
+        : await fallback();
 
     return `${prefix}${nextNumber.toString().padStart(5, '0')}`;
 }
@@ -214,7 +222,7 @@ export class CreateCreditNoteUseCase {
                     );
                 }
 
-                const creditNoteNumber = await generateCreditNoteNumber(tx as unknown as TenantDb);
+                const creditNoteNumber = await generateCreditNoteNumber(tx as unknown as TenantDb, tenantId);
 
                 const creditNote = await tx.creditNote.create({
                     data: {
@@ -316,6 +324,7 @@ export class GetCreditNotesUseCase {
                 createdBy: { select: { id: true, name: true } },
             },
             orderBy: { createdAt: 'desc' },
+            take: 200,
         });
 
         return creditNotes.map((cn: typeof creditNotes[number]) => ({

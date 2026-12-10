@@ -238,6 +238,7 @@ export async function POST(
     const unavailability = await db.technicianUnavailability.create({
       data: {
         userId: id,
+        tenantId: session.user.tenantId,
         startDate: start,
         endDate: end,
         reason: reason as TechnicianStatus,

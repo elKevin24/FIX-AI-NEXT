@@ -5,11 +5,12 @@ import { IInvoiceRepository } from '../interfaces/invoice.repository.interface';
 export class PrismaInvoiceRepository implements IInvoiceRepository {
     constructor(
         private readonly tenantId: string,
-        private readonly userId: string = ''
+        private readonly userId: string = '',
+        private readonly customDb?: ReturnType<typeof getTenantPrisma>
     ) {}
 
     private get db() {
-        return getTenantPrisma(this.tenantId, this.userId);
+        return this.customDb ?? getTenantPrisma(this.tenantId, this.userId);
     }
 
     async findById(id: string) {

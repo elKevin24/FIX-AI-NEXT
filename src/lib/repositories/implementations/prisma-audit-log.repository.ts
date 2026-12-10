@@ -7,10 +7,14 @@ import {
 import { AuditLog } from '@prisma/client';
 
 export class PrismaAuditLogRepository implements IAuditLogRepository {
-  constructor(private readonly tenantId: string) {}
+  constructor(
+    private readonly tenantId: string,
+    private readonly userId: string = '',
+    private readonly customDb?: ReturnType<typeof getTenantPrisma>
+  ) {}
 
   private get db() {
-    return getTenantPrisma(this.tenantId);
+    return this.customDb ?? getTenantPrisma(this.tenantId, this.userId || undefined);
   }
 
   async logAction(data: AuditLogData): Promise<AuditLog> {

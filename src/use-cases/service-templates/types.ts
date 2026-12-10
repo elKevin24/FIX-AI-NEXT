@@ -1,4 +1,4 @@
-import { ServiceCategory } from '@prisma/client';
+import { ServiceCategory, TicketPriority } from '@prisma/client';
 import type { getTenantPrisma } from '@/lib/tenant-prisma';
 
 export type TenantPrismaClient = ReturnType<typeof getTenantPrisma>;
@@ -8,7 +8,7 @@ export interface ServiceTemplateFormData {
   category: ServiceCategory;
   defaultTitle: string;
   defaultDescription: string;
-  defaultPriority: string;
+  defaultPriority: TicketPriority;
   estimatedDuration?: number;
   laborCost?: number;
   isActive?: boolean;

@@ -10,6 +10,7 @@ import { hash, compare } from 'bcryptjs';
 import crypto from 'crypto';
 import { isAdmin } from '@/lib/auth-utils';
 import { validatePassword } from '@/lib/password-utils';
+import { RegisterWorkshopSchema } from '@/lib/schemas';
 import { checkActionRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { z } from 'zod';
@@ -91,7 +92,10 @@ export async function requestPasswordReset(formData: FormData) {
     // Se usa next/server after() para garantizar ejecución en Vercel Serverless tras enviar la respuesta.
     const processReset = async () => {
       try {
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findFirst({
+          where: { email },
+          orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
+        });
 
         if (user && user.isActive && isAdmin(user.role)) {
           const rawToken = crypto.randomBytes(32).toString('hex');
@@ -198,7 +202,7 @@ export async function resetPassword(formData: FormData) {
 
     // Actualizar usuario, limpiar bloqueo y eliminar tokens atómicamente
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({
+      await tx.user.updateMany({
         where: { email },
         data: {
           password: hashedPassword,
@@ -217,5 +221,128 @@ export async function resetPassword(formData: FormData) {
   } catch (error) {
     console.error('Reset password error:', error);
     return { error: 'Ocurrió un error al restablecer la contraseña.' };
+  }
+}
+
+export async function registerWorkshop(formData: FormData) {
+  try {
+    const ip = await getClientIp();
+    const ipRateLimit = await checkActionRateLimit(ip, 'register-workshop-ip', 5, 900);
+    if (!ipRateLimit.success) {
+      return {
+        error: `Demasiadas solicitudes de registro. Espera ${ipRateLimit.retryAfter || 900} segundos.`,
+      };
+    }
+
+    const rawWorkshopName = formData.get('workshopName')?.toString() || '';
+    const rawSlug =
+      formData.get('slug')?.toString()?.trim()?.toLowerCase() ||
+      rawWorkshopName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 50);
+
+    const parsed = RegisterWorkshopSchema.safeParse({
+      workshopName: rawWorkshopName,
+      slug: rawSlug,
+      adminName: formData.get('adminName')?.toString() || '',
+      email: formData.get('email')?.toString() || '',
+      password: formData.get('password')?.toString() || '',
+      phone: formData.get('phone')?.toString(),
+    });
+
+    if (!parsed.success) {
+      return {
+        error: parsed.error.issues[0]?.message || 'Datos de registro inválidos.',
+      };
+    }
+
+    const { workshopName, slug, adminName, email, password, phone } = parsed.data;
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.valid) {
+      return {
+        error: passwordCheck.errors[0] || 'La contraseña no cumple con la política de seguridad.',
+      };
+    }
+
+    const hashedPassword = await hash(password, 12);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const existingTenant = await tx.tenant.findUnique({
+        where: { slug },
+        select: { id: true },
+      });
+
+      if (existingTenant) {
+        return {
+          ok: false as const,
+          error: 'El identificador (slug) del taller ya está en uso. Prueba con otro.',
+        };
+      }
+
+      const existingUser = await tx.user.findFirst({
+        where: { email },
+        select: { id: true },
+      });
+
+      if (existingUser) {
+        return {
+          ok: false as const,
+          error: 'Ya existe una cuenta registrada con este correo electrónico.',
+        };
+      }
+
+      const tenant = await tx.tenant.create({
+        data: {
+          name: workshopName,
+          slug,
+          settings: {
+            create: {
+              businessName: workshopName,
+              businessPhone: phone ?? null,
+              businessEmail: email,
+              currency: 'GTQ',
+              taxName: 'IVA',
+              taxRate: 12,
+            },
+          },
+        },
+      });
+
+      const adminUser = await tx.user.create({
+        data: {
+          name: adminName,
+          email,
+          password: hashedPassword,
+          role: 'ADMIN',
+          status: 'AVAILABLE',
+          isActive: true,
+          tenantId: tenant.id,
+        },
+      });
+
+      return {
+        ok: true as const,
+        tenantId: tenant.id,
+        userId: adminUser.id,
+      };
+    });
+
+    if (!result.ok) {
+      return { error: result.error };
+    }
+
+    return {
+      success: 'Taller registrado exitosamente. Ya puedes iniciar sesión con tu cuenta de administrador.',
+      tenantId: result.tenantId,
+    };
+  } catch (error) {
+    console.error('Workshop registration error:', error);
+    return {
+      error: 'Ocurrió un error al registrar tu taller. Inténtalo nuevamente.',
+    };
   }
 }

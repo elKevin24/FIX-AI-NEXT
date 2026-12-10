@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import PaginationControls from '@/components/ui/PaginationControls';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -48,6 +49,7 @@ export function QuotationsClient({
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [showConvertModal, setShowConvertModal] = useState(false);
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [selectedQuotation, setSelectedQuotation] = useState<QuotationDetail | null>(null);
 
     // Create form state
@@ -284,12 +286,17 @@ export function QuotationsClient({
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar esta cotización?')) return;
+        setDeleteTargetId(id);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTargetId) return;
 
         setLoading(true);
         try {
-            await deleteQuotation(id);
+            await deleteQuotation(deleteTargetId);
             addToast('Cotización eliminada', 'SUCCESS');
+            setDeleteTargetId(null);
             setShowDetailModal(false);
             router.refresh();
             announce('Cotización eliminada');
@@ -696,6 +703,17 @@ export function QuotationsClient({
                 onConvertToSale={handleConvertToSale}
                 formatCurrency={formatCurrency}
                 getPaymentLabel={getPaymentLabel}
+            />
+
+            <ConfirmDialog
+                isOpen={Boolean(deleteTargetId)}
+                onClose={() => setDeleteTargetId(null)}
+                onConfirm={handleConfirmDelete}
+                title="Eliminar Cotización"
+                description="¿Está seguro de eliminar esta cotización? Esta acción no se puede deshacer."
+                confirmLabel="Eliminar"
+                variant="danger"
+                isLoading={loading}
             />
         </div>
     );

@@ -113,7 +113,7 @@ export function WorkloadDashboard() {
       <div className={styles['container']}>
         <div className={styles['loading']} role="status" aria-live="polite">
           <div className={styles['spinner']} aria-hidden="true"></div>
-          <p>Loading workload data...</p>
+          <p>Cargando carga de trabajo...</p>
         </div>
       </div>
     );
@@ -125,7 +125,7 @@ export function WorkloadDashboard() {
         <div className={styles['error']} role="alert">
           <p>Error: {error}</p>
           <Button type="button" variant="danger" onClick={fetchWorkload}>
-            Retry
+            Reintentar
           </Button>
         </div>
       </div>
@@ -165,11 +165,11 @@ export function WorkloadDashboard() {
   return (
     <div className={styles['container']}>
       <PageHeader
-        title="Technician Workload"
-        subtitle="Monitor and manage technician capacity and assignments"
+        title="Carga de Trabajo de Técnicos"
+        subtitle="Monitorea y gestiona la capacidad, disponibilidad y asignaciones del equipo técnico"
         actions={
           <Button type="button" variant="secondary" onClick={fetchWorkload}>
-            🔄 Refresh
+            Actualizar
           </Button>
         }
       />
@@ -178,33 +178,33 @@ export function WorkloadDashboard() {
 
       <div className={styles['controls']}>
         <div className={styles['filterGroup']}>
-          <label htmlFor="workload-status-filter">Filter:</label>
+          <label htmlFor="workload-status-filter">Filtrar:</label>
           <select
             id="workload-status-filter"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className={styles['select']}
-            aria-label="Filter technicians by availability"
+            aria-label="Filtrar técnicos por disponibilidad"
           >
-            <option value="all">All Technicians</option>
-            <option value="available">Available Only</option>
-            <option value="full">Fully Booked</option>
-            <option value="unavailable">Unavailable</option>
+            <option value="all">Todos los técnicos</option>
+            <option value="available">Solo disponibles</option>
+            <option value="full">Capacidad completa</option>
+            <option value="unavailable">No disponibles</option>
           </select>
         </div>
 
         <div className={styles['filterGroup']}>
-          <label htmlFor="workload-sort">Sort by:</label>
+          <label htmlFor="workload-sort">Ordenar por:</label>
           <select
             id="workload-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             className={styles['select']}
-            aria-label="Sort technicians"
+            aria-label="Ordenar técnicos"
           >
-            <option value="utilization">Utilization</option>
-            <option value="workload">Workload</option>
-            <option value="name">Name</option>
+            <option value="utilization">Utilización</option>
+            <option value="workload">Carga actual</option>
+            <option value="name">Nombre</option>
           </select>
         </div>
       </div>
@@ -212,7 +212,7 @@ export function WorkloadDashboard() {
       <div className={styles['techniciansGrid']}>
         {filteredTechnicians.length === 0 ? (
           <div className={styles['emptyState']}>
-            <p>No technicians found with the selected filters.</p>
+            <p>No se encontraron técnicos con los filtros seleccionados.</p>
           </div>
         ) : (
           filteredTechnicians.map((technician) => (

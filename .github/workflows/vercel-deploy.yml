@@ -7,10 +7,15 @@ on:
     types: [completed]
     branches: [master, main]
 
+concurrency:
+  group: vercel-deploy-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to Vercel
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Only deploy if CI passed
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
 
@@ -31,17 +36,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Cache node_modules
-        id: cache-deps
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
       - name: Install dependencies
-        if: steps.cache-deps.outputs.cache-hit != 'true'
         run: npm ci
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb

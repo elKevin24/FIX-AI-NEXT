@@ -362,4 +362,76 @@ describe('UserManagementUseCases (Unit Testing)', () => {
 
         expect(mockDb.user.update).not.toHaveBeenCalled();
     });
+
+    it('should prevent hard deleting user with historical records (#116)', async () => {
+        mockDb.user.findUnique.mockReset();
+        mockDb.user.delete.mockClear();
+        mockDb.user.findUnique.mockResolvedValueOnce({
+            id: 'tech-with-history',
+            name: 'Tech With History',
+            email: 'history@example.com',
+            role: 'TECHNICIAN',
+            tenantId: 'tenant-1',
+            _count: {
+                createdInvoices: 2,
+                receivedPayments: 0,
+                posSales: 1,
+                posQuotations: 0,
+                cashTransactions: 0,
+                creditNotesCreated: 0,
+                uploadedAttachments: 0,
+                assignedTickets: 3,
+            },
+        });
+
+        await expect(
+            DeleteUserUseCase.execute('tech-with-history', 'tenant-1', 'admin-actor', 'ADMIN', mockDb)
+        ).rejects.toThrow('tiene registros históricos asociados (2 factura(s), 1 venta(s) POS, 3 ticket(s) asignados)');
+
+        expect(mockDb.user.delete).not.toHaveBeenCalled();
+    });
+
+    it('should delete user via injected IUserRepository when user has no historical dependencies (#114, #116)', async () => {
+        const mockUserRepo = {
+            findById: vi.fn(),
+            findByEmail: vi.fn(),
+            findMany: vi.fn(),
+            create: vi.fn(),
+            update: vi.fn(),
+            updateStatus: vi.fn(),
+            delete: vi.fn().mockResolvedValueOnce({ id: 'clean-tech' }),
+            count: vi.fn(),
+        };
+
+        mockDb.user.findUnique.mockResolvedValueOnce({
+            id: 'clean-tech',
+            name: 'Clean Tech',
+            email: 'clean@example.com',
+            role: 'TECHNICIAN',
+            tenantId: 'tenant-1',
+            _count: {
+                createdInvoices: 0,
+                receivedPayments: 0,
+                posSales: 0,
+                posQuotations: 0,
+                cashTransactions: 0,
+                creditNotesCreated: 0,
+                uploadedAttachments: 0,
+                assignedTickets: 0,
+            },
+        });
+        mockDb.auditLog.create.mockResolvedValueOnce({});
+
+        const deleted = await DeleteUserUseCase.execute(
+            'clean-tech',
+            'tenant-1',
+            'admin-actor',
+            'ADMIN',
+            mockDb,
+            mockUserRepo
+        );
+
+        expect(deleted).toEqual({ id: 'clean-tech' });
+        expect(mockUserRepo.delete).toHaveBeenCalledWith('clean-tech');
+    });
 });

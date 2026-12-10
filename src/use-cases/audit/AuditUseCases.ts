@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from "@/lib/prisma";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
+import { IAuditLogRepository, PrismaAuditLogRepository } from "@/lib/repositories";
 import { AuditAction, AuditModule, Prisma } from "@prisma/client";
 
 export class LogActionUseCase {
@@ -16,22 +17,21 @@ export class LogActionUseCase {
       userId?: string;
       ipAddress?: string;
       userAgent?: string;
-    }
+    },
+    repo?: IAuditLogRepository
   ) {
-    const db = getTenantPrisma(details.tenantId, details.userId || undefined);
-    return await db.auditLog.create({
-      data: {
-        action,
-        module: auditModule,
-        entityType: details.entityType,
-        entityId: details.entityId,
-        metadata: details.metadata ?? {},
-        ipAddress: details.ipAddress || "127.0.0.1",
-        userAgent: details.userAgent || "Unknown",
-        success: details.success ?? true,
-        tenantId: details.tenantId,
-        userId: details.userId,
-      },
+    const auditRepo = repo || new PrismaAuditLogRepository(details.tenantId, details.userId || '');
+    return await auditRepo.logAction({
+      action,
+      module: auditModule,
+      tenantId: details.tenantId,
+      entityType: details.entityType,
+      entityId: details.entityId,
+      metadata: details.metadata ?? {},
+      ipAddress: details.ipAddress || "127.0.0.1",
+      userAgent: details.userAgent || "Unknown",
+      success: details.success ?? true,
+      userId: details.userId,
     });
   }
 }

@@ -83,7 +83,7 @@ export class PrismaServiceTemplateRepository implements IServiceTemplateReposito
                 category: data.category,
                 defaultTitle: data.defaultTitle,
                 defaultDescription: data.defaultDescription,
-                defaultPriority: data.defaultPriority ?? 'Medium',
+                defaultPriority: data.defaultPriority ?? 'MEDIUM',
                 estimatedDuration: data.estimatedDuration,
                 laborCost: data.laborCost !== undefined && data.laborCost !== null ? new Prisma.Decimal(data.laborCost) : null,
                 isActive: data.isActive ?? true,

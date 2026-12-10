@@ -248,8 +248,11 @@ export const UpdateCustomerSchema = CreateCustomerSchema.extend({
 
 export const CreatePartSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido'),
-  sku: z.string().optional().nullable(),
+  sku: z.preprocess(emptyToUndefined, z.string().max(100, 'El SKU es demasiado largo').optional().nullable()),
+  category: z.preprocess(emptyToUndefined, z.string().max(100, 'La categoría es demasiado larga').optional().nullable()),
+  location: z.preprocess(emptyToUndefined, z.string().max(100, 'La ubicación es demasiado larga').optional().nullable()),
   quantity: z.number({ error: 'Cantidad inválida' }).int('La cantidad debe ser un entero').nonnegative('La cantidad no puede ser negativa'),
+  minStock: z.number({ error: 'Stock mínimo inválido' }).int('El stock mínimo debe ser un entero').nonnegative('El stock mínimo no puede ser negativo').optional(),
   cost: z.number({ error: 'Costo inválido' }).nonnegative('El costo no puede ser negativo'),
   price: z.number({ error: 'Precio inválido' }).nonnegative('El precio no puede ser negativo'),
 });
@@ -269,9 +272,12 @@ export const ServiceTemplateSchema = z.object({
   }),
   defaultTitle: z.string().min(1, 'El título default es requerido').max(255, 'El título es demasiado largo'),
   defaultDescription: z.string().min(1, 'La descripción es requerida'),
-  defaultPriority: z.enum(['Low', 'Medium', 'High', 'URGENT'], {
-    error: 'Prioridad inválida',
-  }),
+  defaultPriority: z.preprocess(
+    (val) => (typeof val === 'string' ? val.trim().toUpperCase() : val),
+    z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT'], {
+      error: 'Prioridad inválida',
+    })
+  ),
   estimatedDuration: z.number().int().positive('La duración debe ser positiva').optional(),
   laborCost: z.number().nonnegative('El costo debe ser positivo o cero').optional(),
   isActive: z.boolean().optional().default(true),
@@ -532,3 +538,72 @@ export const GetAuditLogsSchema = z.object({
     endDate: z.coerce.date().optional(),
   }).optional(),
 });
+
+// ============================================================================
+// PURCHASE ORDERS, SPECIALIZATIONS & SESSION LOG SCHEMAS (#108)
+// ============================================================================
+
+export const PurchaseOrderItemSchema = z.object({
+  partId: uuidField('ID de repuesto inválido'),
+  quantity: z.number().int().positive('La cantidad debe ser mayor a 0'),
+  unitCost: z.number().nonnegative('El costo unitario no puede ser negativo'),
+});
+
+export const CreatePurchaseOrderSchema = z.object({
+  supplier: z.string().trim().min(2, 'El proveedor debe tener al menos 2 caracteres').max(120, 'El proveedor es demasiado largo'),
+  items: z.array(PurchaseOrderItemSchema).min(1, 'Agrega al menos un repuesto a la orden'),
+});
+
+export const UpdatePurchaseOrderStatusSchema = z.object({
+  orderId: uuidField('ID de orden de compra inválido'),
+  status: z.enum(['RECEIVED', 'CANCELLED'], {
+    error: 'Estado de orden inválido',
+  }),
+});
+
+export const SPECIALIZATION_VALUES = [
+  'LAPTOPS',
+  'DESKTOPS',
+  'PRINTERS',
+  'NETWORKING',
+  'MOBILE_DEVICES',
+  'SERVERS',
+  'PERIPHERALS',
+  'SOFTWARE',
+  'GENERAL',
+] as const;
+
+export const ToggleTechnicianSpecializationSchema = z.object({
+  userId: uuidField('ID de técnico inválido'),
+  specialization: z.enum(SPECIALIZATION_VALUES, {
+    error: 'Especialización inválida',
+  }),
+});
+
+export const RevokeSessionLogSchema = z.object({
+  sessionId: uuidField('ID de sesión inválido'),
+});
+
+// ============================================================================
+// PUBLIC MULTI-TENANT WORKSHOP ONBOARDING SCHEMA (#86)
+// ============================================================================
+
+export const RegisterWorkshopSchema = z.object({
+  workshopName: z.string().trim().min(2, 'El nombre del taller es requerido').max(100, 'Nombre demasiado largo'),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, 'Mínimo 3 caracteres')
+    .max(50, 'Máximo 50 caracteres')
+    .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/, 'El identificador solo permite letras minúsculas, números y guiones')
+    .refine((val) => !val.includes('--'), 'El identificador no permite guiones consecutivos'),
+  adminName: z.string().trim().min(2, 'El nombre del administrador es requerido').max(100, 'Nombre demasiado largo'),
+  email: z.string().trim().toLowerCase().email('Formato de correo electrónico inválido'),
+  password: passwordSchema,
+  phone: z.preprocess(
+    emptyToUndefined,
+    z.string().max(30, 'Teléfono demasiado largo').optional()
+  ),
+});
+

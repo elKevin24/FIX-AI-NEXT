@@ -127,7 +127,7 @@ async function main() {
 
 Tiempo estimado: 2 horas
 Garantía: 30 días`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM',
         estimatedDuration: 120, // 2 horas
         laborCost: 150.00,
         isActive: true,
@@ -202,7 +202,7 @@ Garantía: 30 días`,
 
 Tiempo estimado: 30 minutos
 Ideal para: Mantenimiento básico rutinario`,
-        defaultPriority: 'Low',
+        defaultPriority: 'LOW',
         estimatedDuration: 30,
         laborCost: 50.00,
         isActive: true,

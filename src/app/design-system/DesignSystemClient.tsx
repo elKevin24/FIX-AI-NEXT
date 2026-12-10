@@ -1,389 +1,448 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { 
-  Button, 
-  Card, 
-  CardBody, 
-  Badge, 
-  Input, 
-  Textarea, 
-  Select, 
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { Package, Plus, CheckCircle2 } from 'lucide-react';
+import {
   Alert,
-  Modal,
-  DataTable,
-  PaginationControls,
-  SearchInputGroup,
-  BrandLogo,
-  ExportButton,
-  ThemeSwitcher
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  LocaleSwitcher,
+  PageHeader,
+  Select,
+  Textarea,
+  ThemeSwitcher,
 } from '@/components/ui';
-import type { SelectOption } from '@/components/ui';
-import PageHeader from '@/components/PageHeader';
-import { StatCard } from '@/components/dashboard/StatCard';
-import { TicketStatusBadge } from '@/components/tickets/TicketStatusBadge';
-import { ColumnDef } from '@tanstack/react-table';
+import { useLocale } from '@/contexts/LocaleContext';
+import styles from './design-system.module.css';
 
-interface SampleTicket {
-  id: string;
-  ticketNumber: string;
-  title: string;
-  customer: string;
-  status: 'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_PARTS' | 'RESOLVED' | 'CLOSED';
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  total: number;
+type TicketFilter = 'ALL' | 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+
+interface SampleOrderRow {
+  ticket: string;
+  device: string;
+  technician: string;
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+  statusLabel: { es: string; en: string };
+  total: string;
 }
+
+const SAMPLE_ROWS: SampleOrderRow[] = [
+  {
+    ticket: 'TK-2026-0412',
+    device: 'ThinkPad X1 Carbon Gen 11',
+    technician: 'Carlos Méndez',
+    status: 'IN_PROGRESS',
+    statusLabel: { es: 'En reparación', en: 'In Progress' },
+    total: '$185.00',
+  },
+  {
+    ticket: 'TK-2026-0413',
+    device: 'MacBook Pro 14 M3',
+    technician: 'Ana Morales',
+    status: 'OPEN',
+    statusLabel: { es: 'Diagnóstico', en: 'Diagnostics' },
+    total: '$95.00',
+  },
+  {
+    ticket: 'TK-2026-0414',
+    device: 'Epson EcoTank L3250',
+    technician: 'Luis Herrera',
+    status: 'RESOLVED',
+    statusLabel: { es: 'Resuelto', en: 'Resolved' },
+    total: '$62.50',
+  },
+];
+
+const COLOR_TOKENS = [
+  { name: 'Canvas (60%)', token: '--color-bg-primary', className: 'swatchBgPrimary' },
+  { name: 'Subtle Surface', token: '--color-bg-secondary', className: 'swatchBgSecondary' },
+  { name: 'Card Surface (30%)', token: '--color-surface', className: 'swatchSurface' },
+  { name: 'Primary Accent (10%)', token: '--color-primary-600', className: 'swatchPrimary' },
+  { name: 'Success', token: '--color-success-600', className: 'swatchSuccess' },
+  { name: 'Warning', token: '--color-warning-500', className: 'swatchWarning' },
+  { name: 'Error', token: '--color-error-600', className: 'swatchError' },
+  { name: 'Info', token: '--color-info-600', className: 'swatchInfo' },
+] as const;
 
 export default function DesignSystemClient() {
-  return (
-    <Suspense fallback={<div className="container" style={{ padding: '2rem' }}>Cargando Design System...</div>}>
-      <DesignSystemContent />
-    </Suspense>
-  );
-}
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
+  const [filter, setFilter] = useState<TicketFilter>('ALL');
+  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const [sampleName, setSampleName] = useState('Distribuidora Electrónica S.A.');
+  const [samplePriority, setSamplePriority] = useState('HIGH');
 
-function DesignSystemContent() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [currentPage] = useState(1);
+  const visibleRows =
+    filter === 'ALL'
+      ? SAMPLE_ROWS
+      : SAMPLE_ROWS.filter((row) => row.status === filter);
 
-  const statusOptions: SelectOption[] = [
-    { value: 'open', label: 'Abierto' },
-    { value: 'in_progress', label: 'En Progreso' },
-    { value: 'waiting_for_parts', label: 'Esperando Repuestos' },
-    { value: 'resolved', label: 'Resuelto' },
-  ];
-
-  const sampleData: SampleTicket[] = [
-    { id: '1', ticketNumber: 'TK-1001', title: 'Cambio de pantalla OLED', customer: 'Carlos Mendoza', status: 'IN_PROGRESS', priority: 'HIGH', total: 450 },
-    { id: '2', ticketNumber: 'TK-1002', title: 'Mantenimiento preventivo laptop', customer: 'Sofía Morales', status: 'OPEN', priority: 'MEDIUM', total: 180 },
-    { id: '3', ticketNumber: 'TK-1003', title: 'Reemplazo de batería y puerto de carga', customer: 'Alejandro Ruiz', status: 'WAITING_FOR_PARTS', priority: 'CRITICAL', total: 320 },
-    { id: '4', ticketNumber: 'TK-1004', title: 'Diagnóstico placa base no enciende', customer: 'María Torres', status: 'RESOLVED', priority: 'LOW', total: 95 },
-  ];
-
-  const sampleColumns: ColumnDef<SampleTicket>[] = [
-    { accessorKey: 'ticketNumber', header: 'Código' },
-    { accessorKey: 'title', header: 'Título / Tarea' },
-    { accessorKey: 'customer', header: 'Cliente' },
-    { 
-      accessorKey: 'status', 
-      header: 'Estado',
-      cell: ({ row }) => <TicketStatusBadge status={row.original.status} />
-    },
-    { 
-      accessorKey: 'priority', 
-      header: 'Prioridad',
-      cell: ({ row }) => {
-        const p = row.original.priority;
-        const variant = p === 'CRITICAL' || p === 'HIGH' ? 'error' : p === 'MEDIUM' ? 'warning' : 'info';
-        return <Badge variant={variant}>{p}</Badge>;
-      }
-    },
-    { 
-      accessorKey: 'total', 
-      header: 'Total',
-      cell: ({ row }) => <strong>Q{row.original.total.toFixed(2)}</strong>
-    },
-  ];
+  const handleLoadingPreview = () => {
+    setIsLoadingDemo(true);
+    window.setTimeout(() => setIsLoadingDemo(false), 900);
+  };
 
   return (
-    <div className="container" style={{ paddingTop: 'var(--spacing-8)', paddingBottom: 'var(--spacing-12)', maxWidth: '1200px', margin: '0 auto' }}>
-      
-      {/* Header */}
-      <PageHeader
-        title="Sistema de Diseño"
-        subtitle="Tokens, componentes estándar y patrones visuales para FIX Workshop."
-        actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <ThemeSwitcher />
-            <ExportButton type="tickets" />
+    <div className={styles['page']}>
+      <header className={styles['topBar']}>
+        <div className={styles['topBarInner']}>
+          <Link href="/" className={styles['brand']}>
+            FIX Workshop
+          </Link>
+          <nav className={styles['topNavLinks']} aria-label="Design system sections">
+            <a href="#tokens" className={styles['topNavLink']}>
+              {isEn ? 'Tokens' : 'Tokens'}
+            </a>
+            <a href="#typography" className={styles['topNavLink']}>
+              {isEn ? 'Typography' : 'Tipografía'}
+            </a>
+            <a href="#components" className={styles['topNavLink']}>
+              {isEn ? 'Components' : 'Componentes'}
+            </a>
+            <a href="#data-grid" className={styles['topNavLink']}>
+              {isEn ? 'Data Grid' : 'Tablas'}
+            </a>
+          </nav>
+          <Button as={Link} href="/login" variant="primary" size="sm">
+            {isEn ? 'Sign in' : 'Iniciar sesión'}
+          </Button>
+        </div>
+      </header>
+
+      <main id="main-content" className={styles['main']}>
+        <PageHeader
+          breadcrumbs={[
+            { label: 'FIX Workshop', href: '/' },
+            { label: 'Design System' },
+          ]}
+          title={isEn ? 'FIX Workshop Design System' : 'Sistema de Diseño FIX Workshop'}
+          meta="WCAG AA · 3 Themes · ES/EN"
+          description={
+            isEn
+              ? 'Living catalog of color tokens, typographic scale, accessible primitives, and tabular data patterns powering the workshop platform.'
+              : 'Catálogo vivo de tokens de color, escala tipográfica, primitivos accesibles y tablas de datos numéricos de la plataforma.'
+          }
+          actions={
+            <Button as={Link} href="/register" variant="secondary" size="sm">
+              {isEn ? 'Create workshop' : 'Crear taller'}
+            </Button>
+          }
+        />
+
+        <div className={styles['toolbar']}>
+          <div className={styles['toolbarMeta']}>
+            <span>Plus Jakarta Sans</span>
+            <span aria-hidden="true">·</span>
+            <span>DM Sans</span>
+            <span aria-hidden="true">·</span>
+            <span>JetBrains Mono</span>
+            <span aria-hidden="true">·</span>
+            <span>60-30-10 Token Discipline</span>
           </div>
-        }
-      />
-
-      {/* Brand Identity & Logo */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>1. Identidad de Marca (BrandLogo)</h2>
-        <Card>
-          <CardBody>
-            <div style={{ display: 'flex', gap: '2rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
-                <BrandLogo size="sm" showText />
-                <small className="text-secondary">Tamaño Pequeño (sm)</small>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
-                <BrandLogo size="md" showText />
-                <small className="text-secondary">Tamaño Mediano (md)</small>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
-                <BrandLogo size="lg" showText />
-                <small className="text-secondary">Tamaño Grande (lg)</small>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      </section>
-
-      {/* Color Palette & Tokens */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>2. Paleta de Colores y Tokens Semánticos</h2>
-
-        <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-lg)' }}>Colores Primarios (Blue Scale)</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '0.75rem', marginBottom: 'var(--spacing-6)' }}>
-          {[50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((shade) => (
-            <div key={shade} style={{ textAlign: 'center' }}>
-              <div
-                style={{
-                  height: '60px',
-                  backgroundColor: `var(--color-primary-${shade})`,
-                  borderRadius: 'var(--radius-md)',
-                  marginBottom: 'var(--spacing-1)',
-                  border: '1px solid var(--color-border-light)',
-                }}
-              />
-              <div style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600 }}>{shade}</div>
-            </div>
-          ))}
+          <div className={styles['toolbarControls']}>
+            <LocaleSwitcher />
+            <ThemeSwitcher />
+          </div>
         </div>
 
-        <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-lg)' }}>Colores Semánticos de Estado (WCAG AA/AAA)</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem', marginBottom: 'var(--spacing-6)' }}>
-          {[
-            { name: 'Success', bg: 'var(--color-success-500)', lightBg: 'var(--color-success-50)', text: 'var(--color-success-700)' },
-            { name: 'Warning', bg: 'var(--color-warning-500)', lightBg: 'var(--color-warning-50)', text: 'var(--color-warning-800)' },
-            { name: 'Error / Danger', bg: 'var(--color-error-500)', lightBg: 'var(--color-error-50)', text: 'var(--color-error-700)' },
-            { name: 'Info', bg: 'var(--color-info-500)', lightBg: 'var(--color-info-50)', text: 'var(--color-info-700)' },
-          ].map((col) => (
-            <div key={col.name} style={{ padding: '1rem', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-medium)' }}>
-              <div style={{ height: '32px', backgroundColor: col.bg, borderRadius: 'var(--radius-sm)', marginBottom: '0.5rem' }} />
-              <div style={{ padding: '0.35rem 0.5rem', backgroundColor: col.lightBg, color: col.text, borderRadius: 'var(--radius-sm)', fontSize: '0.75rem', fontWeight: 700, textAlign: 'center' }}>
-                {col.name}
+        <section id="tokens" className={styles['section']}>
+          <div className={styles['sectionHeader']}>
+            <h2 className={styles['sectionTitle']}>
+              {isEn ? '01. Semantic Color Tokens' : '01. Tokens Semánticos de Color'}
+            </h2>
+            <p className={styles['sectionDesc']}>
+              {isEn
+                ? 'Switch between Light, Dark, and Dark Colorblind above to inspect live contrast adaptation.'
+                : 'Cambia entre Claro, Oscuro y Oscuro Daltonismo arriba para verificar la adaptación de contraste en vivo.'}
+            </p>
+          </div>
+          <div className={styles['swatchGrid']}>
+            {COLOR_TOKENS.map((item) => (
+              <div key={item.token} className={styles['swatchCard']}>
+                <div className={`${styles['swatchPreview']} ${styles[item.className]}`} />
+                <div className={styles['swatchMeta']}>
+                  <span className={styles['swatchName']}>{item.name}</span>
+                  <span className={styles['swatchToken']}>{item.token}</span>
+                </div>
               </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="typography" className={styles['section']}>
+          <div className={styles['sectionHeader']}>
+            <h2 className={styles['sectionTitle']}>
+              {isEn ? '02. Typographic Hierarchy (2+1 Rule)' : '02. Jerarquía Tipográfica (Regla 2+1)'}
+            </h2>
+            <p className={styles['sectionDesc']}>
+              {isEn
+                ? 'Balanced display titles, high-scannability body prose, and tabular monospace figures for ticket codes, SKUs, and invoices.'
+                : 'Títulos display balanceados, cuerpo legible para formularios densos y cifras monoespaciadas tabulares para folios, SKUs y facturas.'}
+            </p>
+          </div>
+          <div className={styles['typeList']}>
+            <div className={styles['typeRow']}>
+              <span className={styles['typeLabel']}>Display · Plus Jakarta Sans</span>
+              <span className={styles['typeSampleDisplay']}>
+                {isEn ? 'Multi-Tenant Workshop Control' : 'Control Multi-Taller de Precisión'}
+              </span>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Buttons System */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>3. Botones y Variantes Polimórficas (Button)</h2>
-        <Card>
-          <CardBody>
-            <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-md)' }}>Variantes Semánticas</h3>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: 'var(--spacing-6)' }}>
-              <Button variant="primary">Primary</Button>
-              <Button variant="secondary">Secondary</Button>
-              <Button variant="success">Success</Button>
-              <Button variant="warning">Warning</Button>
-              <Button variant="danger">Danger</Button>
-              <Button variant="outline">Outline</Button>
-              <Button variant="ghost">Ghost</Button>
-              <Button variant="glass">Glass</Button>
+            <div className={styles['typeRow']}>
+              <span className={styles['typeLabel']}>Section · Plus Jakarta Sans</span>
+              <span className={styles['typeSampleHeading']}>
+                {isEn ? 'Active Repair Queue & Inventory Sync' : 'Cola Activa de Reparaciones e Inventario'}
+              </span>
             </div>
-
-            <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-md)' }}>Tamaños y Estados</h3>
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: 'var(--spacing-6)' }}>
-              <Button size="sm">Small (sm)</Button>
-              <Button size="base">Base</Button>
-              <Button size="lg">Large (lg)</Button>
-              <Button size="sm" isLoading>Cargando</Button>
-              <Button size="sm" disabled>Deshabilitado</Button>
-              <Button size="sm" variant="secondary" leftIcon={<span>←</span>}>Con Icono Izq.</Button>
-              <Button size="sm" variant="primary" rightIcon={<span>→</span>}>Con Icono Der.</Button>
+            <div className={styles['typeRow']}>
+              <span className={styles['typeLabel']}>Body · DM Sans (16px / 1.5)</span>
+              <span className={styles['typeSampleBody']}>
+                {isEn
+                  ? 'Every ticket update, part allocation, and POS receipt executes atomically inside tenant-isolated transactions.'
+                  : 'Cada actualización de ticket, asignación de repuesto y venta POS se ejecuta de forma atómica con aislamiento por taller.'}
+              </span>
             </div>
-          </CardBody>
-        </Card>
-      </section>
-
-      {/* Badges and Domain Status */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>4. Badges e Insignias de Dominio (TicketStatusBadge)</h2>
-        <Card>
-          <CardBody>
-            <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-md)' }}>Badges Genéricos</h3>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: 'var(--spacing-6)' }}>
-              <Badge variant="primary">Primary</Badge>
-              <Badge variant="success">Success</Badge>
-              <Badge variant="warning">Warning</Badge>
-              <Badge variant="error">Error</Badge>
-              <Badge variant="info">Info</Badge>
-              <Badge variant="gray">Gray</Badge>
+            <div className={styles['typeRow']}>
+              <span className={styles['typeLabel']}>Tabular · JetBrains Mono</span>
+              <span className={styles['typeSampleMono']}>
+                TK-2026-0412 · INV-000184 · SKU-SSD-512G · $1,240.50
+              </span>
             </div>
+          </div>
+        </section>
 
-            <h3 style={{ marginBottom: 'var(--spacing-3)', fontSize: 'var(--font-size-md)' }}>Estados de Tickets de Reparación</h3>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <TicketStatusBadge status="OPEN" />
-              <TicketStatusBadge status="IN_PROGRESS" />
-              <TicketStatusBadge status="WAITING_FOR_PARTS" />
-              <TicketStatusBadge status="RESOLVED" />
-              <TicketStatusBadge status="CLOSED" />
-              <TicketStatusBadge status="CANCELLED" />
-            </div>
-          </CardBody>
-        </Card>
-      </section>
+        <section id="components" className={styles['section']}>
+          <div className={styles['sectionHeader']}>
+            <h2 className={styles['sectionTitle']}>
+              {isEn ? '03. Interactive Primitives' : '03. Primitivos Interactivos'}
+            </h2>
+            <p className={styles['sectionDesc']}>
+              {isEn
+                ? 'Crisp <=160ms compositor feedback, 44px minimum touch targets, single-elevation cards, and precision status tags.'
+                : 'Feedback táctil <=160ms, objetivos táctiles mínimos de 44px, tarjetas de elevación única y etiquetas de estado precisas.'}
+            </p>
+          </div>
 
-      {/* KPI & Stat Cards */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>5. Tarjetas de Métricas (StatCard)</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
-          <StatCard
-            title="Tickets Activos"
-            value="38"
-            label="12 pendientes hoy"
-            icon={<span>📋</span>}
-          />
-          <StatCard
-            title="Ingresos del Mes"
-            value="Q 24,580.00"
-            label="+8.2% vs mes anterior"
-            icon={<span>💰</span>}
-          />
-          <StatCard
-            title="Repuestos en Stock Crítico"
-            value="6"
-            label="Requieren reorden urgente"
-            icon={<span>⚠️</span>}
-          />
-          <StatCard
-            title="Eficiencia Técnica"
-            value="94.2%"
-            label="SLA cumplido a tiempo"
-            icon={<span>⚡</span>}
-          />
-        </div>
-      </section>
+          <div className={styles['specimenGrid']}>
+            <Card>
+              <CardHeader>
+                <CardTitle>{isEn ? 'Buttons & States' : 'Botones y Estados'}</CardTitle>
+                <CardDescription>
+                  {isEn ? 'Click Loading to test busy feedback.' : 'Haz clic en Cargando para probar el estado ocupado.'}
+                </CardDescription>
+              </CardHeader>
+              <CardBody>
+                <div className={styles['stackSm']}>
+                  <div className={styles['rowWrap']}>
+                    <Button variant="primary" leftIcon={<Plus size={16} aria-hidden="true" />}>
+                      {isEn ? 'New Ticket' : 'Nuevo Ticket'}
+                    </Button>
+                    <Button variant="secondary">
+                      {isEn ? 'Export CSV' : 'Exportar CSV'}
+                    </Button>
+                    <Button variant="outline">
+                      {isEn ? 'Filter' : 'Filtrar'}
+                    </Button>
+                    <Button variant="ghost">
+                      {isEn ? 'Cancel' : 'Cancelar'}
+                    </Button>
+                  </div>
+                  <div className={styles['rowWrap']}>
+                    <Button variant="success" size="sm" leftIcon={<CheckCircle2 size={15} aria-hidden="true" />}>
+                      {isEn ? 'Approve' : 'Aprobar'}
+                    </Button>
+                    <Button variant="danger" size="sm">
+                      {isEn ? 'Revoke' : 'Revocar'}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      isLoading={isLoadingDemo}
+                      onClick={handleLoadingPreview}
+                    >
+                      {isEn ? 'Test Loading' : 'Probar Carga'}
+                    </Button>
+                  </div>
+                </div>
+              </CardBody>
+            </Card>
 
-      {/* Form Controls & Search */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>6. Formularios y Búsqueda (SearchInputGroup, Input, Select, Textarea)</h2>
-        <Card>
-          <CardBody>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.25rem', maxWidth: '650px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.375rem' }}>
-                  Buscador Rápido con Atajo de Teclado (SearchInputGroup)
-                </label>
-                <SearchInputGroup
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  onSearch={() => alert(`Buscando: ${searchQuery}`)}
-                  placeholder="Presiona / para buscar..."
-                  buttonText="Buscar"
-                  ariaLabel="Buscar componentes"
-                />
-              </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>{isEn ? 'Status Tags & Alerts' : 'Etiquetas de Estado y Alertas'}</CardTitle>
+                <CardDescription>
+                  {isEn ? 'Hairline borders paired with explicit text labels.' : 'Bordes finos acompañados siempre de etiquetas explícitas.'}
+                </CardDescription>
+              </CardHeader>
+              <CardBody>
+                <div className={styles['stackSm']}>
+                  <div className={styles['rowWrap']}>
+                    <Badge variant="primary">{isEn ? 'In Progress' : 'En Progreso'}</Badge>
+                    <Badge variant="success">{isEn ? 'Resolved' : 'Resuelto'}</Badge>
+                    <Badge variant="warning">{isEn ? 'Low Stock' : 'Stock Bajo'}</Badge>
+                    <Badge variant="error">{isEn ? 'SLA Overdue' : 'SLA Vencido'}</Badge>
+                    <Badge variant="info">{isEn ? 'Waiting Parts' : 'Esperando Repuesto'}</Badge>
+                    <Badge variant="gray">{isEn ? 'Draft' : 'Borrador'}</Badge>
+                  </div>
+                  <Alert variant="success">
+                    {isEn
+                      ? 'Purchase order received and stock updated atomically.'
+                      : 'Orden de compra recibida y stock incrementado atómicamente.'}
+                  </Alert>
+                  <Alert variant="warning">
+                    {isEn
+                      ? '3 replacement parts are below their minimum threshold.'
+                      : '3 repuestos están por debajo del umbral mínimo de stock.'}
+                  </Alert>
+                </div>
+              </CardBody>
+            </Card>
 
-              <Input
-                label="Nombre del Cliente"
-                placeholder="Ej. Juan Pérez"
-                helper="Nombre completo según documento de identificación"
-              />
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <Card>
+              <CardHeader>
+                <CardTitle>{isEn ? 'Form Controls' : 'Controles de Formulario'}</CardTitle>
+                <CardDescription>
+                  {isEn ? 'Stable focus rings without layout shift.' : 'Anillos de foco estables sin saltos verticales.'}
+                </CardDescription>
+              </CardHeader>
+              <CardBody>
                 <Input
-                  label="Correo Electrónico"
-                  type="email"
-                  placeholder="cliente@ejemplo.com"
+                  id="ds-supplier"
+                  label={isEn ? 'Supplier Name' : 'Nombre del Proveedor'}
+                  value={sampleName}
+                  onChange={(e) => setSampleName(e.target.value)}
+                  helper={isEn ? 'Validated with Zod before transaction commit.' : 'Validado con Zod antes de confirmar la transacción.'}
                 />
                 <Select
-                  label="Estado Inicial"
-                  options={statusOptions}
-                  placeholder="Selecciona estado..."
+                  id="ds-priority"
+                  label={isEn ? 'Ticket Priority' : 'Prioridad del Ticket'}
+                  value={samplePriority}
+                  onChange={(e) => setSamplePriority(e.target.value)}
+                  options={[
+                    { value: 'LOW', label: isEn ? 'Low' : 'Baja' },
+                    { value: 'MEDIUM', label: isEn ? 'Medium' : 'Media' },
+                    { value: 'HIGH', label: isEn ? 'High' : 'Alta' },
+                    { value: 'URGENT', label: isEn ? 'Urgent' : 'Urgente' },
+                  ]}
                 />
-              </div>
+                <Textarea
+                  id="ds-notes"
+                  label={isEn ? 'Diagnostic Notes' : 'Notas de Diagnóstico'}
+                  placeholder={isEn ? 'Describe findings and replacement steps...' : 'Describe el diagnóstico y los pasos de reparación...'}
+                />
+              </CardBody>
+              <CardFooter>
+                <Button variant="primary" size="sm">
+                  {isEn ? 'Save Draft' : 'Guardar Borrador'}
+                </Button>
+                <Button variant="ghost" size="sm">
+                  {isEn ? 'Reset' : 'Restablecer'}
+                </Button>
+              </CardFooter>
+            </Card>
 
-              <Textarea
-                label="Diagnóstico / Notas de Recepción"
-                placeholder="Describe los síntomas y estado físico del equipo..."
-                rows={3}
-              />
-            </div>
-          </CardBody>
-        </Card>
-      </section>
-
-      {/* Data Table & Pagination */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>7. Tablas de Datos y Paginación (DataTable & PaginationControls)</h2>
-        <Card>
-          <CardBody>
-            <DataTable columns={sampleColumns} data={sampleData} />
-            <div style={{ marginTop: '1rem' }}>
-              <PaginationControls
-                currentPage={currentPage}
-                totalPages={4}
-                totalItems={sampleData.length * 4}
-                hasNextPage={currentPage < 4}
-                hasPrevPage={currentPage > 1}
-              />
-            </div>
-          </CardBody>
-        </Card>
-      </section>
-
-      {/* Modal / Dialog */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>8. Modales y Diálogos (Modal)</h2>
-        <Card>
-          <CardBody>
-            <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
-              Modal accesible con soporte para cierre con tecla Escape, foco accesible y backdrop blur Liquid Glass.
-            </p>
-            <Button variant="primary" size="base" onClick={() => setIsModalOpen(true)}>
-              Abrir Modal de Ejemplo
-            </Button>
-
-            <Modal
-              isOpen={isModalOpen}
-              onClose={() => setIsModalOpen(false)}
-              title="Registrar Nuevo Repuesto"
-              footer={
-                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', width: '100%' }}>
-                  <Button variant="ghost" size="sm" onClick={() => setIsModalOpen(false)}>
-                    Cancelar
-                  </Button>
-                  <Button variant="primary" size="sm" onClick={() => setIsModalOpen(false)}>
-                    Guardar Repuesto
-                  </Button>
-                </div>
+            <EmptyState
+              icon={<Package size={24} />}
+              title={isEn ? 'No pending purchase orders' : 'Sin órdenes de compra pendientes'}
+              description={
+                isEn
+                  ? 'Create a purchase order to replenish parts directly into your workshop inventory.'
+                  : 'Registra una orden de compra para reabastecer repuestos directamente en el inventario del taller.'
               }
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <p className="text-secondary" style={{ fontSize: '0.875rem', margin: 0 }}>
-                  Ingresa los datos del componente para el inventario
-                </p>
-                <Input label="Nombre del Repuesto" placeholder="Ej. Pantalla OLED iPhone 14" />
-                <Input label="Código / SKU" placeholder="Ej. SCR-IP14-01" />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <Input label="Precio Costo (Q)" type="number" placeholder="150.00" />
-                  <Input label="Precio Venta (Q)" type="number" placeholder="320.00" />
-                </div>
-              </div>
-            </Modal>
-          </CardBody>
-        </Card>
-      </section>
+              action={
+                <Button as={Link} href="/dashboard/parts/purchase-orders" variant="primary" size="sm">
+                  {isEn ? 'Open Purchase Orders' : 'Ir a Órdenes de Compra'}
+                </Button>
+              }
+            />
+          </div>
+        </section>
 
-      {/* Alerts and Feedback */}
-      <section style={{ marginBottom: 'var(--spacing-12)' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-4)', fontSize: 'var(--font-size-2xl)' }}>9. Alertas y Mensajes de Estado (Alert)</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <Alert variant="success">
-            <strong>Operación Exitosa:</strong> La orden de servicio ha sido creada y asignada al técnico.
-          </Alert>
-          <Alert variant="warning">
-            <strong>Advertencia:</strong> El stock de pantallas para iPhone 13 se encuentra por debajo del nivel mínimo.
-          </Alert>
-          <Alert variant="error">
-            <strong>Error:</strong> No se pudo procesar el pago debido a un error en la pasarela.
-          </Alert>
-          <Alert variant="info">
-            <strong>Información:</strong> El cliente ha autorizado el presupuesto de repuestos adicionales.
-          </Alert>
-        </div>
-      </section>
+        <section id="data-grid" className={styles['section']}>
+          <div className={styles['sectionHeader']}>
+            <h2 className={styles['sectionTitle']}>
+              {isEn ? '04. Tabular Data & Segmented Filters' : '04. Datos Tabulares y Filtros Segmentados'}
+            </h2>
+            <p className={styles['sectionDesc']}>
+              {isEn
+                ? 'Right-aligned numeric columns with tabular numerals and interactive filter tabs.'
+                : 'Columnas numéricas alineadas a la derecha con cifras tabulares y filtros segmentados interactivos.'}
+            </p>
+          </div>
 
+          <div className={styles['filterBar']} role="tablist" aria-label="Ticket status filter">
+            {(
+              [
+                { id: 'ALL', es: 'Todos', en: 'All' },
+                { id: 'OPEN', es: 'Diagnóstico', en: 'Diagnostics' },
+                { id: 'IN_PROGRESS', es: 'En reparación', en: 'In Progress' },
+                { id: 'RESOLVED', es: 'Resueltos', en: 'Resolved' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.id}
+                onClick={() => setFilter(tab.id)}
+                className={`${styles['filterBtn']} ${filter === tab.id ? styles['filterBtnActive'] : ''}`}
+              >
+                {isEn ? tab.en : tab.es}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles['tableWrapper']}>
+            <table className={styles['table']}>
+              <thead>
+                <tr>
+                  <th className={styles['th']}>{isEn ? 'Ticket' : 'Folio'}</th>
+                  <th className={styles['th']}>{isEn ? 'Device' : 'Equipo'}</th>
+                  <th className={styles['th']}>{isEn ? 'Technician' : 'Técnico'}</th>
+                  <th className={styles['th']}>{isEn ? 'Status' : 'Estado'}</th>
+                  <th className={`${styles['th']} ${styles['thRight']}`}>
+                    {isEn ? 'Estimate' : 'Total'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row, idx) => (
+                  <tr
+                    key={row.ticket}
+                    className={idx === visibleRows.length - 1 ? styles['trLast'] : ''}
+                  >
+                    <td className={`${styles['td']} ${styles['tdMono']}`}>{row.ticket}</td>
+                    <td className={styles['td']}>{row.device}</td>
+                    <td className={styles['td']}>{row.technician}</td>
+                    <td className={styles['td']}>
+                      <Badge
+                        variant={
+                          row.status === 'RESOLVED'
+                            ? 'success'
+                            : row.status === 'IN_PROGRESS'
+                            ? 'primary'
+                            : 'info'
+                        }
+                      >
+                        {isEn ? row.statusLabel.en : row.statusLabel.es}
+                      </Badge>
+                    </td>
+                    <td className={`${styles['td']} ${styles['tdRight']}`}>{row.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

@@ -1,0 +1,32 @@
+name: Database Maintenance Cron
+
+on:
+  schedule:
+    # Weekly on Sundays at 03:00 UTC
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-maintenance:
+    name: Trigger /api/cron/maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Call maintenance endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          RAW_APP_URL: ${{ vars.APP_URL || secrets.APP_URL || 'https://fix-ai-next.vercel.app' }}
+        run: |
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::CRON_SECRET secret is not set"
+            exit 1
+          fi
+          APP_URL="${RAW_APP_URL%/}"
+          curl --silent --show-error --fail-with-body \
+            --retry 3 --retry-delay 10 --max-time 45 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/maintenance"

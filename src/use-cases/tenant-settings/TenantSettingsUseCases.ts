@@ -1,6 +1,7 @@
 import 'server-only';
 import { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { ITenantSettingsRepository, PrismaTenantSettingsRepository } from '@/lib/repositories';
 import { z } from 'zod';
 import { UpdateTenantSettingsSchema } from '@/lib/schemas';
 
@@ -94,8 +95,25 @@ export class UpdateTenantSettingsUseCase {
   static async execute(
     validData: z.infer<typeof UpdateTenantSettingsSchema>,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: ITenantSettingsRepository
   ): Promise<TenantSettings> {
+    if (repo) {
+      const updated = await repo.updateSettings({
+        businessName: validData.businessName ?? undefined,
+        businessNIT: validData.businessNIT ?? undefined,
+        businessAddress: validData.businessAddress ?? undefined,
+        businessPhone: validData.businessPhone ?? undefined,
+        businessEmail: validData.businessEmail ?? undefined,
+        taxRate: validData.taxRate,
+        taxName: validData.taxName,
+        currency: validData.currency,
+        defaultPaymentTerms: validData.defaultPaymentTerms ?? undefined,
+        invoiceFooter: validData.invoiceFooter ?? undefined,
+      });
+      return transformSettings(updated);
+    }
+
     const existingSettings = await db.tenantSettings.findUnique({
       where: { tenantId },
     });
@@ -140,7 +158,15 @@ export class UpdateTenantSettingsUseCase {
 }
 
 export class GetTaxRateUseCase {
-  static async execute(tenantId: string, db: TenantDb): Promise<number> {
+  static async execute(
+    tenantId: string,
+    db: TenantDb,
+    repo?: ITenantSettingsRepository
+  ): Promise<number> {
+    const settingsRepo = repo || new PrismaTenantSettingsRepository(tenantId, '', db);
+    if (repo) {
+      return await settingsRepo.getTaxRate();
+    }
     const settings = await db.tenantSettings.findUnique({
       where: { tenantId },
       select: { taxRate: true },

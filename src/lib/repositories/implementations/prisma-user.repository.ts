@@ -7,11 +7,12 @@ import { UserRole } from '@prisma/client';
 export class PrismaUserRepository implements IUserRepository {
     constructor(
         private readonly tenantId: string,
-        private readonly userId: string
+        private readonly userId: string = '',
+        private readonly customDb?: ReturnType<typeof getTenantPrisma>
     ) {}
 
     private get db() {
-        return getTenantPrisma(this.tenantId, this.userId);
+        return this.customDb ?? getTenantPrisma(this.tenantId, this.userId);
     }
 
     async findById(id: string) {

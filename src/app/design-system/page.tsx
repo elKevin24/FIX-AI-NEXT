@@ -1,14 +1,12 @@
-import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import DesignSystemClient from './DesignSystemClient';
 
-export default function DesignSystemPage() {
-  if (process.env.NODE_ENV === 'production') {
-    notFound();
-  }
+export const metadata: Metadata = {
+  title: 'Design System',
+  description:
+    'Catálogo interactivo del sistema de diseño de FIX Workshop: tokens semánticos, tipografía, primitivos accesibles y tablas de datos.',
+};
 
-  return (
-    <main id="main-content" tabIndex={-1}>
-      <DesignSystemClient />
-    </main>
-  );
+export default function DesignSystemPage() {
+  return <DesignSystemClient />;
 }

@@ -37,6 +37,12 @@ export default defineConfig({
         'vitest.config.ts',
         'src/**/*.d.ts',
       ],
+      thresholds: {
+        statements: 35,
+        branches: 25,
+        functions: 35,
+        lines: 35,
+      },
     },
   },
 })

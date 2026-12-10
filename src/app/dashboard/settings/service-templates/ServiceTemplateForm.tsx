@@ -32,7 +32,12 @@ const CATEGORIES = [
   { value: 'CONSULTATION', label: 'Asesoría', color: '#6366F1', icon: '💡' },
 ];
 
-const PRIORITIES = ['Low', 'Medium', 'High', 'URGENT'];
+const PRIORITIES = [
+  { value: 'LOW', label: 'Baja' },
+  { value: 'MEDIUM', label: 'Media' },
+  { value: 'HIGH', label: 'Alta' },
+  { value: 'URGENT', label: 'Urgente' },
+] as const;
 
 export function ServiceTemplateForm({ initialData }: ServiceTemplateFormProps) {
   const router = useRouter();
@@ -44,7 +49,7 @@ export function ServiceTemplateForm({ initialData }: ServiceTemplateFormProps) {
     category: initialData?.category || ('MAINTENANCE' as ServiceCategory),
     defaultTitle: initialData?.defaultTitle || '',
     defaultDescription: initialData?.defaultDescription || '',
-    defaultPriority: initialData?.defaultPriority || 'Medium',
+    defaultPriority: initialData?.defaultPriority?.trim().toUpperCase() || 'MEDIUM',
     estimatedDuration: initialData?.estimatedDuration || 60,
     laborCost: initialData?.laborCost ? Number(initialData.laborCost) : 0,
     isActive: initialData?.isActive ?? true,
@@ -196,8 +201,8 @@ export function ServiceTemplateForm({ initialData }: ServiceTemplateFormProps) {
           className={styles['select']}
         >
           {PRIORITIES.map((priority) => (
-            <option key={priority} value={priority}>
-              {priority}
+            <option key={priority.value} value={priority.value}>
+              {priority.label}
             </option>
           ))}
         </select>

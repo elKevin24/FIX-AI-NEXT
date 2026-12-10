@@ -21,9 +21,6 @@ vi.mock('@/lib/tenant-prisma');
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
-vi.mock('./cash-register-actions', () => ({
-  registerInvoicePaymentInCash: vi.fn(),
-}));
 vi.mock('./tenant-settings-actions', () => ({
   getTaxRate: vi.fn().mockResolvedValue(12),
 }));
@@ -54,6 +51,12 @@ describe('invoice-actions.ts', () => {
     ticket: {
       findUnique: vi.fn(),
     },
+    cashRegister: {
+      findFirst: vi.fn(),
+    },
+    cashTransaction: {
+      create: vi.fn(),
+    },
     $transaction: vi.fn((cb) => cb(mockDb)),
   };
 
@@ -74,27 +77,42 @@ describe('invoice-actions.ts', () => {
 
       const mockInvoice = {
         id: invoiceId,
+        invoiceNumber: 'INV-2026-0001',
         total: 100,
         status: InvoiceStatus.PENDING,
         tenantId: 'tenant-1',
+        customer: { name: 'Cliente Test' },
+        ticket: { ticketNumber: 'TK-0001' },
         payments: [],
       };
 
       mockDb.invoice.findUnique.mockResolvedValue(mockInvoice);
       mockDb.payment.findFirst.mockResolvedValue(null); // For payment number generation
-      mockDb.payment.create.mockResolvedValue({ id: 'pay-1', amount: 100 });
+      mockDb.payment.create.mockResolvedValue({ id: 'pay-1', paymentNumber: 'PAY-2026-0001', amount: 100 });
       mockDb.invoice.update.mockResolvedValue({ ...mockInvoice, status: InvoiceStatus.PAID });
+      mockDb.cashRegister.findFirst.mockResolvedValue({ id: 'reg-1', isOpen: true, tenantId: 'tenant-1' });
+      mockDb.cashTransaction.create.mockResolvedValue({ id: 'tx-1' });
 
       await registerPayment(paymentData);
 
       expect(mockDb.payment.create).toHaveBeenCalled();
+      expect(mockDb.cashTransaction.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            cashRegisterId: 'reg-1',
+            type: 'INCOME',
+            tenantId: 'tenant-1',
+            description: expect.stringContaining('INV-2026-0001'),
+          }),
+        })
+      );
       expect(mockDb.invoice.update).toHaveBeenCalledWith(expect.objectContaining({
         where: { id: invoiceId },
         data: expect.objectContaining({
             status: InvoiceStatus.PAID
         })
       }));
-      expect(revalidatePath).toHaveBeenCalled();
+      expect(revalidatePath).toHaveBeenCalledWith('/dashboard/cash-register');
     });
 
     it('should throw error if amount exceeds remaining balance', async () => {

@@ -72,6 +72,7 @@ export default async function UsersPage() {
             { isActive: 'desc' }, // Active users first
             { createdAt: 'desc' },
         ],
+        take: 200,
     });
 
     const canCreate = hasPermission(session.user.role as UserRole, 'canCreateUsers');

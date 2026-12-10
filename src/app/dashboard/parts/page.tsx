@@ -152,6 +152,9 @@ export default async function PartsPage({ searchParams }: PartsPageProps) {
                 actions={
                     <>
                         <ExportButton type="parts" />
+                        <Button as={Link} href="/dashboard/parts/purchase-orders" variant="outline">
+                            Órdenes de Compra
+                        </Button>
                         <Button as={Link} href="/dashboard/parts/create" variant="primary">
                             + Nuevo Repuesto
                         </Button>

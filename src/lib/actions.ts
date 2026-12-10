@@ -3,7 +3,7 @@
  * Refactored according to Single Responsibility Principle (SRP).
  */
 
-export { authenticate, requestPasswordReset } from './actions/auth-actions';
+export { authenticate, requestPasswordReset, registerWorkshop } from './actions/auth-actions';
 export * from './user-actions';
 export * from './actions/customer-actions';
 export * from './actions/part-actions';

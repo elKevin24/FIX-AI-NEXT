@@ -32,10 +32,15 @@ model Tenant {
   purchaseOrders   PurchaseOrder[]
   serviceTemplates ServiceTemplate[]
   settings         TenantSettings?
-  ticketSequences  TicketSequence[]
-  posSaleSequences POSSaleSequence[]
-  tickets          Ticket[]
-  users            User[]
+  ticketSequences            TicketSequence[]
+  posSaleSequences           POSSaleSequence[]
+  invoiceSequences           InvoiceSequence[]
+  paymentSequences           PaymentSequence[]
+  quotationSequences         QuotationSequence[]
+  creditNoteSequences        CreditNoteSequence[]
+  technicianUnavailabilities TechnicianUnavailability[]
+  tickets                    Ticket[]
+  users                      User[]
 
   @@index([adminUserId])
   @@map("tenants")
@@ -66,8 +71,8 @@ model User {
   availableUntil       DateTime?
 
   // Self-referential relations for audit trail
-  createdBy    User?  @relation("UserCreatedBy", fields: [createdById], references: [id])
-  updatedBy    User?  @relation("UserUpdatedBy", fields: [updatedById], references: [id])
+  createdBy    User?  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy    User?  @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   usersCreated User[] @relation("UserCreatedBy")
   usersUpdated User[] @relation("UserUpdatedBy")
 
@@ -103,8 +108,10 @@ model User {
   uploadedAttachments  TicketAttachment[]         @relation("UploadedAttachments")
   tenant               Tenant                     @relation(fields: [tenantId], references: [id])
 
-  @@unique([email])
+  @@unique([email, tenantId], name: "unique_email_per_tenant")
   @@index([tenantId])
+  @@index([tenantId, role])
+  @@index([tenantId, isActive])
   @@index([role])
   @@index([createdById])
   @@index([updatedById])
@@ -125,20 +132,21 @@ model Customer {
   updatedById   String?        @db.Uuid
   dpi           String?
   nit           String?
-  createdBy     User?          @relation("CustomerCreatedBy", fields: [createdById], references: [id])
+  createdBy     User?          @relation("CustomerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   creditNotes   CreditNote[]
   invoices      Invoice[]
   posSales      POSSale[]
   posQuotations POSQuotation[]
   tenant        Tenant         @relation(fields: [tenantId], references: [id])
   tickets       Ticket[]
-  updatedBy     User?          @relation("CustomerUpdatedBy", fields: [updatedById], references: [id])
+  updatedBy     User?          @relation("CustomerUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@unique([dpi, tenantId], name: "unique_dpi_per_tenant")
   @@unique([nit, tenantId], name: "unique_nit_per_tenant")
   @@index([createdById])
   @@index([updatedById])
   @@index([tenantId])
+  @@index([tenantId, createdAt])
   @@map("customers")
 }
 
@@ -171,12 +179,12 @@ model Ticket {
   partsUsed               PartUsage[]
   notes                   TicketNote[]
   services                TicketService[]
-  assignedTo              User?              @relation(fields: [assignedToId], references: [id])
-  createdBy               User?              @relation("TicketCreatedBy", fields: [createdById], references: [id])
+  assignedTo              User?              @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy               User?              @relation("TicketCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   customer                Customer           @relation(fields: [customerId], references: [id])
-  serviceTemplate         ServiceTemplate?   @relation(fields: [serviceTemplateId], references: [id])
+  serviceTemplate         ServiceTemplate?   @relation(fields: [serviceTemplateId], references: [id], onDelete: SetNull)
   tenant                  Tenant             @relation(fields: [tenantId], references: [id])
-  updatedBy               User?              @relation("TicketUpdatedBy", fields: [updatedById], references: [id])
+  updatedBy               User?              @relation("TicketUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   viewedByUsers           UserPresence[]
 
   @@unique([ticketNumber, tenantId])
@@ -210,6 +218,46 @@ model POSSaleSequence {
 
   @@id([tenantId, year])
   @@map("pos_sale_sequences")
+}
+
+model InvoiceSequence {
+  tenantId  String @map("tenant_id") @db.Uuid
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, year])
+  @@map("invoice_sequences")
+}
+
+model PaymentSequence {
+  tenantId  String @map("tenant_id") @db.Uuid
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, year])
+  @@map("payment_sequences")
+}
+
+model QuotationSequence {
+  tenantId  String @map("tenant_id") @db.Uuid
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, year])
+  @@map("quotation_sequences")
+}
+
+model CreditNoteSequence {
+  tenantId  String @map("tenant_id") @db.Uuid
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, year])
+  @@map("credit_note_sequences")
 }
 
 model TicketAttachment {
@@ -246,19 +294,21 @@ model Part {
   location             String?
   minStock             Int                   @default(1)
   creditNoteItems      CreditNoteItem[]
-  createdBy            User?                 @relation("PartCreatedBy", fields: [createdById], references: [id])
+  createdBy            User?                 @relation("PartCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   posQuotationItems    POSQuotationItem[]
   posSaleItems         POSSaleItem[]
   purchaseItems        PurchaseItem[]
   templateDefaultParts TemplateDefaultPart[]
   tenant               Tenant                @relation(fields: [tenantId], references: [id])
-  updatedBy            User?                 @relation("PartUpdatedBy", fields: [updatedById], references: [id])
+  updatedBy            User?                 @relation("PartUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   usages               PartUsage[]
 
   @@unique([sku, tenantId], name: "unique_sku_per_tenant")
   @@index([createdById])
   @@index([updatedById])
   @@index([tenantId])
+  @@index([tenantId, category])
+  @@index([tenantId, quantity])
   @@map("parts")
 }
 
@@ -288,7 +338,7 @@ model PurchaseItem {
   partId          String        @db.Uuid
   purchaseOrderId String        @db.Uuid
   part            Part          @relation(fields: [partId], references: [id])
-  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 
   @@index([purchaseOrderId])
   @@index([partId])
@@ -305,9 +355,9 @@ model PartUsage {
   ticketId        String    @db.Uuid
   partId          String    @db.Uuid
   createdAt       DateTime  @default(now())
-  approvedBy      User?     @relation("PartUsageApprovedBy", fields: [approvedById], references: [id])
+  approvedBy      User?     @relation("PartUsageApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   part            Part      @relation(fields: [partId], references: [id])
-  ticket          Ticket    @relation(fields: [ticketId], references: [id])
+  ticket          Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([approved])
   @@index([ticketId])
@@ -322,7 +372,7 @@ model AuditLog {
   tenantId   String      @db.Uuid
   createdAt  DateTime    @default(now())
   tenant     Tenant      @relation(fields: [tenantId], references: [id])
-  user       User?       @relation(fields: [userId], references: [id])
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   action     AuditAction
   module     AuditModule
   entityType String?
@@ -349,7 +399,7 @@ model TicketNote {
   authorId   String?  @db.Uuid
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  author     User?    @relation(fields: [authorId], references: [id])
+  author     User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([ticketId])
@@ -363,7 +413,7 @@ model ServiceTemplate {
   category           ServiceCategory
   defaultTitle       String
   defaultDescription String
-  defaultPriority    String                @default("Medium")
+  defaultPriority    TicketPriority        @default(MEDIUM)
   estimatedDuration  Int?
   laborCost          Decimal?              @db.Decimal(10, 2)
   isActive           Boolean               @default(true)
@@ -374,9 +424,9 @@ model ServiceTemplate {
   updatedById        String?               @db.Uuid
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
-  createdBy          User?                 @relation("TemplateCreatedBy", fields: [createdById], references: [id])
+  createdBy          User?                 @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   tenant             Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  updatedBy          User?                 @relation("TemplateUpdatedBy", fields: [updatedById], references: [id])
+  updatedBy          User?                 @relation("TemplateUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   defaultParts       TemplateDefaultPart[]
   usages             TicketService[]
   tickets            Ticket[]
@@ -436,13 +486,17 @@ model TechnicianUnavailability {
   reason    TechnicianStatus @default(UNAVAILABLE)
   notes     String?
   userId    String           @db.Uuid
+  tenantId  String           @db.Uuid
   startDate DateTime
   endDate   DateTime
   isActive  Boolean          @default(true)
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  @@index([tenantId])
+  @@index([tenantId, userId, isActive])
   @@index([userId])
   @@index([userId, isActive])
   @@index([startDate, endDate])
@@ -460,10 +514,11 @@ model Notification {
   tenantId  String   @db.Uuid
   createdAt DateTime @default(now())
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([tenantId])
+  @@index([tenantId, userId, isRead])
   @@map("notifications")
 }
 
@@ -505,6 +560,8 @@ model Invoice {
 
   @@unique([invoiceNumber, tenantId], name: "unique_invoice_number_per_tenant")
   @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, issuedAt])
   @@index([customerId])
   @@index([ticketId])
   @@index([status])
@@ -531,6 +588,7 @@ model Payment {
 
   @@unique([paymentNumber, tenantId], name: "unique_payment_number_per_tenant")
   @@index([tenantId])
+  @@index([tenantId, paidAt])
   @@index([invoiceId])
   @@index([paidAt])
   @@map("payments")
@@ -552,13 +610,15 @@ model CashRegister {
   closedById      String?           @db.Uuid
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
-  closedBy        User?             @relation("CashRegisterClosedBy", fields: [closedById], references: [id])
-  openedBy        User?             @relation("CashRegisterOpenedBy", fields: [openedById], references: [id])
+  closedBy        User?             @relation("CashRegisterClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  openedBy        User?             @relation("CashRegisterOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
   posSales        POSSale[]
   tenant          Tenant            @relation(fields: [tenantId], references: [id])
   transactions    CashTransaction[]
 
   @@index([tenantId])
+  @@index([tenantId, isOpen])
+  @@index([tenantId, openedAt])
   @@index([isOpen])
   @@index([openedAt])
   @@map("cash_registers")
@@ -579,6 +639,7 @@ model CashTransaction {
   tenant         Tenant       @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
+  @@index([tenantId, createdAt])
   @@index([cashRegisterId])
   @@index([createdAt])
   @@map("cash_transactions")
@@ -699,7 +760,7 @@ model InvoiceHistory {
   notes     String?
   userId    String   @db.Uuid
   createdAt DateTime @default(now())
-  invoice   Invoice  @relation(fields: [invoiceId], references: [id])
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id])
 
   @@index([invoiceId])
@@ -728,17 +789,18 @@ model POSSale {
   quotationId    String?          @unique @db.Uuid
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
-  cashRegister   CashRegister?    @relation(fields: [cashRegisterId], references: [id])
+  cashRegister   CashRegister?    @relation(fields: [cashRegisterId], references: [id], onDelete: SetNull)
   createdBy      User             @relation(fields: [createdById], references: [id])
   creditNotes    CreditNote[]
-  customer       Customer?        @relation(fields: [customerId], references: [id])
+  customer       Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items          POSSaleItem[]
   payments       POSSalePayment[]
-  quotation      POSQuotation?    @relation("QuotationToSale", fields: [quotationId], references: [id])
+  quotation      POSQuotation?    @relation("QuotationToSale", fields: [quotationId], references: [id], onDelete: SetNull)
   tenant         Tenant           @relation(fields: [tenantId], references: [id])
 
   @@unique([saleNumber, tenantId])
   @@index([tenantId, createdAt])
+  @@index([tenantId, status])
   @@index([status])
   @@index([customerId])
   @@index([cashRegisterId])
@@ -793,13 +855,14 @@ model POSQuotation {
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   createdBy       User               @relation(fields: [createdById], references: [id])
-  customer        Customer?          @relation(fields: [customerId], references: [id])
+  customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items           POSQuotationItem[]
   convertedToSale POSSale?           @relation("QuotationToSale")
   tenant          Tenant             @relation(fields: [tenantId], references: [id])
 
   @@unique([quotationNumber, tenantId])
   @@index([tenantId, createdAt])
+  @@index([tenantId, status])
   @@index([status])
   @@map("pos_quotations")
 }
@@ -840,14 +903,15 @@ model CreditNote {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   createdBy        User             @relation("CreditNoteCreatedBy", fields: [createdById], references: [id])
-  processedBy      User?            @relation("CreditNoteProcessedBy", fields: [processedById], references: [id])
-  customer         Customer?        @relation(fields: [customerId], references: [id])
+  processedBy      User?            @relation("CreditNoteProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
+  customer         Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items            CreditNoteItem[]
   posSale          POSSale          @relation(fields: [posSaleId], references: [id])
   tenant           Tenant           @relation(fields: [tenantId], references: [id])
 
   @@unique([creditNoteNumber, tenantId])
   @@index([tenantId, createdAt])
+  @@index([tenantId, status])
   @@index([status])
   @@index([posSaleId])
   @@index([customerId])
@@ -961,7 +1025,7 @@ model SessionLog {
   status         SessionStatus @default(ACTIVE)
   metadata       Json?
   tenant         Tenant        @relation(fields: [tenantId], references: [id])
-  user           User          @relation(fields: [userId], references: [id])
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, status])
   @@index([userId, loginAt])
@@ -998,6 +1062,5 @@ model PasswordResetToken {
 
   @@unique([email, token])
   @@index([expires])
+  @@map("password_reset_tokens")
 }
-
-// Trigger database-check workflow after fixing missing DATABASE_URL env var

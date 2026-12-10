@@ -1,16 +1,45 @@
 import 'server-only';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from './prisma';
 
 /**
  * Executes an explicit system-level operation (auth, crons, health/ready, SUPER_ADMIN,
  * or verified public lookup) using the base PrismaClient.
  *
- * Prepared for Phase 5 RLS enforcement with a dedicated non-owner `app_user` role:
- * enabling `SET LOCAL app.bypass_rls = 'on'` only inside this audited boundary.
+ * When `options.enforceRlsBypass` is enabled (or `ENABLE_PHYSICAL_RLS=true`),
+ * sets `SET LOCAL app.bypass_rls = 'on'` inside a transaction for non-owner `app_user` roles.
  */
 export async function runWithSystemContext<T>(
-  operation: (db: PrismaClient) => Promise<T>
+  operation: (db: PrismaClient) => Promise<T>,
+  options?: { enforceRlsBypass?: boolean }
 ): Promise<T> {
-  return operation(prisma);
+  const shouldSetBypass =
+    options?.enforceRlsBypass || process.env['ENABLE_PHYSICAL_RLS'] === 'true';
+
+  if (!shouldSetBypass) {
+    return operation(prisma);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.bypass_rls', 'on', true)`;
+    return operation(tx as unknown as PrismaClient);
+  });
+}
+
+/**
+ * Executes a tenant-scoped transaction with physical PostgreSQL/Neon RLS GUC
+ * (`app.current_tenant_id`) bound to the local transaction scope (#88).
+ */
+export async function runWithTenantRlsContext<T>(
+  tenantId: string,
+  operation: (tx: Prisma.TransactionClient) => Promise<T>
+): Promise<T> {
+  if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
+    throw new Error('Invalid tenantId for physical RLS context');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true), set_config('app.bypass_rls', 'off', true)`;
+    return operation(tx);
+  });
 }

@@ -13,6 +13,7 @@ import {
 } from '@/lib/auth-utils';
 import { validatePassword, generateTemporaryPassword } from '@/lib/password-utils';
 import { buildUserWhereClause } from '@/lib/user-filters';
+import { IUserRepository, PrismaUserRepository } from '@/lib/repositories';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
@@ -255,7 +256,8 @@ export class DeleteUserUseCase {
     tenantId: string,
     actorId: string,
     actorRole: UserRole,
-    db?: TenantDb
+    db?: TenantDb,
+    repo?: IUserRepository
   ) {
     requirePermission(actorRole, 'canDeleteUsers');
 
@@ -264,8 +266,23 @@ export class DeleteUserUseCase {
     }
 
     const tenantDb = db || getTenantPrisma(tenantId, actorId);
+    const userRepo = repo || new PrismaUserRepository(tenantId, actorId, tenantDb);
     const targetUser = await tenantDb.user.findUnique({
       where: { id: targetUserId },
+      include: {
+        _count: {
+          select: {
+            createdInvoices: true,
+            receivedPayments: true,
+            posSales: true,
+            posQuotations: true,
+            cashTransactions: true,
+            creditNotesCreated: true,
+            uploadedAttachments: true,
+            assignedTickets: true,
+          },
+        },
+      },
     });
 
     if (!targetUser) {
@@ -282,9 +299,26 @@ export class DeleteUserUseCase {
       throw new AuthorizationError('No puedes eliminar usuarios de igual o mayor jerarquía');
     }
 
-    const deleted = await tenantDb.user.delete({
-      where: { id: targetUserId },
-    });
+    const counts = (targetUser as { _count?: Record<string, number> })._count;
+    if (counts) {
+      const blockingEntries: string[] = [];
+      if ((counts['createdInvoices'] ?? 0) > 0) blockingEntries.push(`${counts['createdInvoices']} factura(s)`);
+      if ((counts['receivedPayments'] ?? 0) > 0) blockingEntries.push(`${counts['receivedPayments']} pago(s)`);
+      if ((counts['posSales'] ?? 0) > 0) blockingEntries.push(`${counts['posSales']} venta(s) POS`);
+      if ((counts['posQuotations'] ?? 0) > 0) blockingEntries.push(`${counts['posQuotations']} cotización(es)`);
+      if ((counts['cashTransactions'] ?? 0) > 0) blockingEntries.push(`${counts['cashTransactions']} movimiento(s) de caja`);
+      if ((counts['creditNotesCreated'] ?? 0) > 0) blockingEntries.push(`${counts['creditNotesCreated']} nota(s) de crédito`);
+      if ((counts['uploadedAttachments'] ?? 0) > 0) blockingEntries.push(`${counts['uploadedAttachments']} adjunto(s)`);
+      if ((counts['assignedTickets'] ?? 0) > 0) blockingEntries.push(`${counts['assignedTickets']} ticket(s) asignados`);
+
+      if (blockingEntries.length > 0) {
+        throw new Error(
+          `No se puede eliminar este usuario porque tiene registros históricos asociados (${blockingEntries.join(', ')}). Desactiva la cuenta en su lugar.`
+        );
+      }
+    }
+
+    const deleted = await userRepo.delete(targetUserId);
 
     await tenantDb.auditLog.create({
       data: {

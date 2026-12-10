@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+
+import { useEffect, useId, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui';
 import styles from './ExportButton.module.css';
@@ -11,8 +12,35 @@ interface Props {
 
 export default function ExportButton({ type, className = '' }: Props) {
     const [loading, setLoading] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const menuId = useId();
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const handleClickOutside = (event: MouseEvent) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen]);
 
     const handleExport = async (format: string) => {
+        setIsOpen(false);
         setLoading(true);
         try {
             const url = `/api/export/${type}?format=${format}`;
@@ -30,19 +58,29 @@ export default function ExportButton({ type, className = '' }: Props) {
     };
 
     return (
-        <div className={`${styles['wrapper']} ${className}`}>
+        <div ref={wrapperRef} className={`${styles['wrapper']} ${className}`}>
             <Button
                 type="button"
                 variant="secondary"
                 disabled={loading}
                 isLoading={loading}
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+                aria-controls={menuId}
                 leftIcon={<Download size={16} aria-hidden="true" />}
             >
                 Exportar
             </Button>
-            <div className={styles['dropdown']}>
+            <div
+                id={menuId}
+                role="menu"
+                aria-label="Formatos de exportación"
+                className={`${styles['dropdown']} ${isOpen ? styles['open'] : ''}`}
+            >
                 <button
                     type="button"
+                    role="menuitem"
                     onClick={() => handleExport('xlsx')}
                     className={styles['dropdownItem']}
                 >
@@ -50,6 +88,7 @@ export default function ExportButton({ type, className = '' }: Props) {
                 </button>
                 <button
                     type="button"
+                    role="menuitem"
                     onClick={() => handleExport('csv')}
                     className={styles['dropdownItem']}
                 >

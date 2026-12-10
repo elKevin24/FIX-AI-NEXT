@@ -36,6 +36,8 @@ export default async function EditUserPage({ params }: Props) {
         where: { id },
         select: {
             id: true,
+            firstName: true,
+            lastName: true,
             name: true,
             email: true,
             role: true,

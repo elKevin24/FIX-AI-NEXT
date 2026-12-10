@@ -1,7 +1,7 @@
 import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { Button } from '@/components/ui';
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle } from '@/components/ui';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import styles from '../customers.module.css';
@@ -11,6 +11,17 @@ import { isAdmin } from '@/lib/auth-utils';
 interface Props {
     params: Promise<{ id: string }>;
 }
+
+const TICKET_STATUS_LABELS: Record<string, string> = {
+    OPEN: 'Abierto',
+    IN_PROGRESS: 'En Progreso',
+    WAITING_FOR_PARTS: 'Esperando Repuestos',
+    WAITING_APPROVAL: 'Esperando Aprobación',
+    RESOLVED: 'Resuelto',
+    CLOSED: 'Cerrado',
+    CANCELLED: 'Cancelado',
+    REJECTED: 'Rechazado',
+};
 
 export default async function CustomerDetailPage({ params }: Props) {
     const { id } = await params;
@@ -50,6 +61,16 @@ export default async function CustomerDetailPage({ params }: Props) {
 
     const isAdminUser = isAdmin(session.user.role as UserRole);
 
+    const infoRows: Array<{ label: string; value: string }> = [
+        { label: 'Nombre', value: customer.name },
+        ...(customer.email ? [{ label: 'Email', value: customer.email }] : []),
+        ...(customer.phone ? [{ label: 'Teléfono', value: customer.phone }] : []),
+        ...(customer.dpi ? [{ label: 'DPI', value: customer.dpi }] : []),
+        ...(customer.nit ? [{ label: 'NIT', value: customer.nit }] : []),
+        ...(customer.address ? [{ label: 'Dirección', value: customer.address }] : []),
+        { label: 'Fecha de registro', value: new Date(customer.createdAt).toLocaleDateString('es-ES') },
+    ];
+
     return (
         <div className={styles['container']}>
             <PageHeader
@@ -69,89 +90,89 @@ export default async function CustomerDetailPage({ params }: Props) {
                 }
             />
 
-            <div className="space-y-6">
-                <div className="bg-card border rounded-xl p-6">
-                    <h3 className="text-lg font-semibold mb-4">Información del Cliente</h3>
-                    <div className="space-y-3">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Nombre:</span>
-                            <span className="font-medium">{customer.name}</span>
-                        </div>
-                        {customer.email && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Email:</span>
-                                <span className="font-medium">{customer.email}</span>
-                            </div>
-                        )}
-                        {customer.phone && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Teléfono:</span>
-                                <span className="font-medium">{customer.phone}</span>
-                            </div>
-                        )}
-                        {customer.dpi && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">DPI:</span>
-                                <span className="font-medium">{customer.dpi}</span>
-                            </div>
-                        )}
-                        {customer.nit && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">NIT:</span>
-                                <span className="font-medium">{customer.nit}</span>
-                            </div>
-                        )}
-                        {customer.address && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Dirección:</span>
-                                <span className="font-medium">{customer.address}</span>
-                            </div>
-                        )}
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Fecha de registro:</span>
-                            <span>{new Date(customer.createdAt).toLocaleDateString('es-ES')}</span>
-                        </div>
-                    </div>
-                </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Información del Cliente</CardTitle>
+                    </CardHeader>
+                    <CardBody>
+                        <dl style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', margin: 0 }}>
+                            {infoRows.map((row) => (
+                                <div
+                                    key={row.label}
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        gap: '1rem',
+                                        paddingBottom: '0.5rem',
+                                        borderBottom: '1px solid var(--color-border-light)',
+                                    }}
+                                >
+                                    <dt style={{ color: 'var(--color-text-secondary)' }}>{row.label}:</dt>
+                                    <dd style={{ margin: 0, fontWeight: 600, color: 'var(--color-text-primary)', textAlign: 'right' }}>
+                                        {row.value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </CardBody>
+                </Card>
 
-                <div className="bg-card border rounded-xl p-6">
-                    <h3 className="text-lg font-semibold mb-4">Estadísticas</h3>
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Tickets Totales</span>
-                        <span className="font-medium">{customer._count.tickets}</span>
-                    </div>
-                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Estadísticas</CardTitle>
+                    </CardHeader>
+                    <CardBody>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: 'var(--color-text-secondary)' }}>Tickets Totales</span>
+                            <strong style={{ fontSize: '1.125rem', color: 'var(--color-text-primary)' }}>
+                                {customer._count.tickets}
+                            </strong>
+                        </div>
+                    </CardBody>
+                </Card>
 
                 {customer.tickets.length > 0 && (
-                    <div className="bg-card border rounded-xl p-6">
-                        <h3 className="text-lg font-semibold mb-4">Tickets Recientes</h3>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="text-left border-b">
-                                        <th className="text-muted-foreground">#</th>
-                                        <th className="text-muted-foreground">Título</th>
-                                        <th className="text-muted-foreground">Estado</th>
-                                        <th className="text-muted-foreground">Fecha</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {customer.tickets.map((ticket) => (
-                                        <tr key={ticket.id} className="border-b">
-                                            <td className="font-mono">#{ticket.id.slice(0, 8)}</td>
-                                            <td>{ticket.title}</td>
-                                            <td>
-                                                <span className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700">
-                                                    {ticket.status.replace(/_/g, ' ')}
-                                                </span>
-                                            </td>
-                                            <td>{new Date(ticket.createdAt).toLocaleDateString('es-ES')}</td>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Tickets Recientes</CardTitle>
+                        </CardHeader>
+                        <CardBody>
+                            <div style={{ overflowX: 'auto' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                                    <caption className="sr-only">Tickets recientes del cliente</caption>
+                                    <thead>
+                                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--color-border-medium)' }}>
+                                            <th scope="col" style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-secondary)' }}>#</th>
+                                            <th scope="col" style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-secondary)' }}>Título</th>
+                                            <th scope="col" style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-secondary)' }}>Estado</th>
+                                            <th scope="col" style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-secondary)' }}>Fecha</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                                    </thead>
+                                    <tbody>
+                                        {customer.tickets.map((ticket) => (
+                                            <tr key={ticket.id} style={{ borderBottom: '1px solid var(--color-border-light)' }}>
+                                                <td style={{ padding: '0.75rem 0.5rem', fontFamily: 'monospace' }}>
+                                                    <Link href={`/dashboard/tickets/${ticket.id}`} style={{ color: 'var(--color-primary-600)', textDecoration: 'none', fontWeight: 600 }}>
+                                                        #{ticket.id.slice(0, 8)}
+                                                    </Link>
+                                                </td>
+                                                <td style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-primary)' }}>{ticket.title}</td>
+                                                <td style={{ padding: '0.75rem 0.5rem' }}>
+                                                    <Badge variant="gray" size="sm">
+                                                        {TICKET_STATUS_LABELS[ticket.status] || ticket.status.replace(/_/g, ' ')}
+                                                    </Badge>
+                                                </td>
+                                                <td style={{ padding: '0.75rem 0.5rem', color: 'var(--color-text-secondary)' }}>
+                                                    {new Date(ticket.createdAt).toLocaleDateString('es-ES')}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </CardBody>
+                    </Card>
                 )}
             </div>
         </div>

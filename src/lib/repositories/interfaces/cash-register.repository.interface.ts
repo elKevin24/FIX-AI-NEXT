@@ -2,8 +2,8 @@ import { CashRegister, CashTransaction } from '@prisma/client';
 
 export interface ICashRegisterRepository {
     findById(id: string): Promise<CashRegister | null>;
-    findByIdWithTransactions(id: string): Promise<any | null>;
-    findFirst(filter?: any): Promise<CashRegister | null>;
+    findByIdWithTransactions(id: string): Promise<CashRegisterWithRelations | null>;
+    findFirst(filter?: any): Promise<CashRegisterWithRelations | null>;
     findMany(filter?: any): Promise<CashRegister[]>;
     create(data: any): Promise<CashRegister>;
     update(id: string, data: any): Promise<CashRegister>;

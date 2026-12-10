@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/context/ToastContext';
 import {
     CreditNoteListItem,
@@ -37,7 +38,6 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     const [searchTerm, setSearchTerm] = useDebouncedUrlSearch('search');
 
     // State
-    const [creditNotes] = useState(initialCreditNotes);
     const statusFilter = getParam('status', '') as CreditNoteStatus | '';
     const [loading, setLoading] = useState(false);
     const [liveMessage, setLiveMessage] = useState('');
@@ -46,6 +46,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [showRefundModal, setShowRefundModal] = useState(false);
+    const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
     const [selectedCreditNote, setSelectedCreditNote] = useState<CreditNoteDetail | null>(null);
 
     // Create form state
@@ -62,7 +63,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
 
     // Filtered credit notes
     const filteredCreditNotes = useMemo(() => {
-        return creditNotes.filter((cn) => {
+        return initialCreditNotes.filter((cn) => {
             const matchesSearch =
                 !searchTerm ||
                 cn.creditNoteNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -73,7 +74,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
 
             return matchesSearch && matchesStatus;
         });
-    }, [creditNotes, searchTerm, statusFilter]);
+    }, [initialCreditNotes, searchTerm, statusFilter]);
 
     // Calculate return totals
     const { subtotal, taxAmount, total } = useMemo(() => {
@@ -291,13 +292,17 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     };
 
     const handleCancelCreditNote = async (id: string) => {
-        const reason = prompt('Ingrese el motivo de la cancelación:');
-        if (!reason) return;
+        setCancelTargetId(id);
+    };
+
+    const handleConfirmCancelCreditNote = async (reason?: string) => {
+        if (!cancelTargetId || !reason) return;
 
         setLoading(true);
         try {
-            await cancelCreditNote(id, reason);
+            await cancelCreditNote(cancelTargetId, reason);
             addToast('Nota de crédito cancelada', 'SUCCESS');
+            setCancelTargetId(null);
             setShowDetailModal(false);
             router.refresh();
             announce('Nota de crédito cancelada');
@@ -529,6 +534,20 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
                 onProcessRefund={handleProcessRefund}
                 getPaymentLabel={getPaymentLabel}
                 formatCurrency={formatCurrency}
+            />
+
+            <ConfirmDialog
+                isOpen={Boolean(cancelTargetId)}
+                onClose={() => setCancelTargetId(null)}
+                onConfirm={handleConfirmCancelCreditNote}
+                title="Cancelar Nota de Crédito"
+                description="Indica el motivo de la cancelación. Esta acción no se puede deshacer."
+                confirmLabel="Cancelar Nota"
+                variant="danger"
+                isLoading={loading}
+                inputLabel="Motivo de cancelación"
+                inputPlaceholder="Describe el motivo..."
+                inputRequired
             />
         </div>
     );

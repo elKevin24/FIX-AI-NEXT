@@ -1,10 +1,11 @@
 import { auth } from "@/auth";
-import { getAuditLogs } from "@/lib/audit-actions";
+import { getAuditLogs, getActiveSessionsAndPresence } from "@/lib/audit-actions";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { isAdmin, isManager } from "@/lib/auth-utils";
 import { AuditAction } from "@prisma/client";
+import ActiveSessionsSection from "./ActiveSessionsSection";
 import styles from "./audit-logs.module.css";
 
 export const metadata = {
@@ -58,9 +59,12 @@ export default async function AuditLogsPage(props: {
         ? (rawAction as AuditAction)
         : undefined;
 
-    const { logs, total } = await getAuditLogs(tenantId, limit, offset, {
-        ...(actionParam ? { action: actionParam } : {}),
-    });
+    const [{ logs, total }, { sessions, presence }] = await Promise.all([
+        getAuditLogs(tenantId, limit, offset, {
+            ...(actionParam ? { action: actionParam } : {}),
+        }),
+        getActiveSessionsAndPresence(),
+    ]);
 
     const buildPageHref = (nextOffset: number) => {
         const params = new URLSearchParams();
@@ -79,6 +83,12 @@ export default async function AuditLogsPage(props: {
                         Total: {total} registros
                     </div>
                 }
+            />
+
+            <ActiveSessionsSection
+                sessions={sessions}
+                presence={presence}
+                canRevoke={isAdmin(session.user.role)}
             />
 
             <div className={styles['tableCard']}>

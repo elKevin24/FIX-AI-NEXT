@@ -1,6 +1,7 @@
 import 'server-only';
 import type { ServiceTemplateFormData, TenantPrismaClient } from './types';
 import { serializeTemplate } from './template-serialization';
+import { IServiceTemplateRepository, PrismaServiceTemplateRepository } from '@/lib/repositories';
 
 export class GetServiceTemplatesUseCase {
   static async execute(db: TenantPrismaClient) {
@@ -132,23 +133,17 @@ export class ToggleServiceTemplateStatusUseCase {
     isActive: boolean,
     tenantId: string,
     userId: string,
-    db: TenantPrismaClient
+    db: TenantPrismaClient,
+    repo?: IServiceTemplateRepository
   ) {
-    const existingTemplate = await db.serviceTemplate.findUnique({
-      where: { id },
-    });
+    const templateRepo = repo || new PrismaServiceTemplateRepository(tenantId, userId, db);
+    const existingTemplate = await templateRepo.findById(id);
 
     if (!existingTemplate || existingTemplate.tenantId !== tenantId) {
       throw new Error('Plantilla no encontrada');
     }
 
-    return await db.serviceTemplate.update({
-      where: { id },
-      data: {
-        isActive,
-        updatedById: userId,
-      },
-    });
+    return await templateRepo.update(id, { isActive }, userId);
   }
 }
 
@@ -156,7 +151,8 @@ export class DeleteServiceTemplateUseCase {
   static async execute(
     id: string,
     tenantId: string,
-    db: TenantPrismaClient
+    db: TenantPrismaClient,
+    repo?: IServiceTemplateRepository
   ) {
     const existingTemplate = await db.serviceTemplate.findUnique({
       where: { id },
@@ -164,6 +160,7 @@ export class DeleteServiceTemplateUseCase {
         _count: {
           select: {
             tickets: true,
+            usages: true,
           },
         },
       },
@@ -173,15 +170,23 @@ export class DeleteServiceTemplateUseCase {
       throw new Error('Plantilla no encontrada');
     }
 
-    if (existingTemplate._count.tickets > 0) {
+    const ticketCount = existingTemplate._count?.tickets ?? 0;
+    const usageCount = existingTemplate._count?.usages ?? 0;
+
+    if (ticketCount > 0) {
       throw new Error(
-        `No se puede eliminar. Esta plantilla tiene ${existingTemplate._count.tickets} tickets asociados.`
+        `No se puede eliminar. Esta plantilla tiene ${ticketCount} tickets asociados.`
       );
     }
 
-    await db.serviceTemplate.delete({
-      where: { id },
-    });
+    if (usageCount > 0) {
+      throw new Error(
+        `No se puede eliminar. Esta plantilla tiene ${usageCount} servicio(s) facturados/registrados en tickets. Desactívala en su lugar.`
+      );
+    }
+
+    const templateRepo = repo || new PrismaServiceTemplateRepository(tenantId, '', db);
+    await templateRepo.delete(id);
 
     return { success: true };
   }

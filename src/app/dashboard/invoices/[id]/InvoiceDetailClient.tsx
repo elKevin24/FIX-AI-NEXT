@@ -9,6 +9,14 @@ import { formatCurrency } from '@/lib/utils';
 import { Button, Modal } from '@/components/ui';
 import styles from './invoice-detail.module.css';
 
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: 'Efectivo',
+  CARD: 'Tarjeta',
+  TRANSFER: 'Transferencia Bancaria',
+  CHECK: 'Cheque',
+  OTHER: 'Otro',
+};
+
 interface InvoiceDetailClientProps {
   invoice: any;
 }
@@ -65,7 +73,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
           href="/dashboard/invoices" 
           variant="secondary" 
           size="sm"
-          leftIcon={<span>←</span>}
+          leftIcon={<span aria-hidden="true">←</span>}
         >
           Volver a Facturación
         </Button>
@@ -77,7 +85,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
           rel="noopener noreferrer"
           variant="secondary"
           size="sm"
-          leftIcon={<span>🖨️</span>}
+          leftIcon={<span aria-hidden="true">🖨️</span>}
         >
           Imprimir PDF
         </Button>
@@ -94,7 +102,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
             <p>{invoice.invoiceNumber}</p>
             {isFullyPaid && (
               <div className={styles['paidBadge']}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
                 PAGADO
@@ -188,7 +196,9 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
             invoice.payments.map((p: any) => (
               <div key={p.id} className={styles['paymentItem']}>
                 <div className={styles['paymentInfo']}>
-                  <span className={styles['paymentMethod']}>{p.paymentMethod}</span>
+                  <span className={styles['paymentMethod']}>
+                    {PAYMENT_METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
+                  </span>
                   <span className={styles['paymentDate']}>
                     {new Date(p.paidAt).toLocaleString()} - Recibido por: {p.receivedBy?.name || 'Sistema'}
                   </span>
@@ -235,6 +245,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
               id={amountId}
               type="number"
               step="0.01"
+              min="0.01"
               required
               max={remaining}
               className={styles['input']}

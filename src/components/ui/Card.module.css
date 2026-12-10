@@ -4,23 +4,18 @@
 
 .card {
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-xl, 1rem);
-  padding: 1.5rem;
-  box-shadow: var(--shadow-sm);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-6);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-fast);
   position: relative;
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;
-}
-
-@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
-  .card {
-    background: var(--color-surface);
-  }
 }
 
 [data-theme="dark"] .card,
@@ -29,12 +24,11 @@
 [data-theme="dark-colorblind"] .card,
 :global([data-theme="dark-colorblind"]) .card {
   border: 1px solid var(--color-border-medium);
-  box-shadow: var(--shadow-card-dark);
+  box-shadow: none;
 }
 
 @media (hover: hover) {
   .card:hover {
-    box-shadow: var(--shadow-md);
     border-color: var(--color-border-medium);
   }
 }
@@ -42,8 +36,8 @@
 @media (hover: hover) {
   .cardInteractive:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--color-primary-200);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-primary-400);
   }
 }
 
@@ -62,11 +56,13 @@
 }
 
 .cardTitle {
+  font-family: var(--font-family-display);
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .cardDescription {

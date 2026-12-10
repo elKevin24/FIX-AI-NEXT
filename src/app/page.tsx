@@ -6,7 +6,6 @@ import {
   ReceiptIcon, 
   ShieldCheckIcon, 
   ClockIcon, 
-  CheckCircleIcon, 
   PrinterIcon, 
   ArrowRightIcon, 
   UsersIcon,
@@ -39,10 +38,9 @@ export default function Home() {
       {/* Hero Section */}
       <section className={styles['hero']}>
         <div className={styles['heroContent']}>
-          <div className={styles['heroBadge']}>
-            <CheckCircleIcon size={16} />
-            <span>Control Operativo, Repuestos y Caja en un Solo Lugar</span>
-          </div>
+          <p className={styles['heroBadge']}>
+            Control Operativo, Repuestos y Caja en un Solo Lugar
+          </p>
 
           <h1 className={styles['title']}>
             La plataforma definitiva para la gestión de <span className={styles['highlightText']}>tu taller de electrónica</span>
@@ -407,7 +405,9 @@ export default function Home() {
             <div className={styles['footerLinksCol']}>
               <div className={styles['footerLinksTitle']}>Accesos Rápidos</div>
               <Link href="/login" className={styles['footerLink']}>Ingreso al Taller</Link>
+              <Link href="/register" className={styles['footerLink']}>Registrar Taller</Link>
               <Link href="/tickets/status" className={styles['footerLink']}>Portal de Clientes</Link>
+              <Link href="/design-system" className={styles['footerLink']}>Sistema de Diseño</Link>
             </div>
 
             <div className={styles['footerLinksCol']}>

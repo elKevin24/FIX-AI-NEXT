@@ -69,4 +69,34 @@ describe('GlobalSearch', () => {
     fireEvent.click(screen.getByText('Test Ticket'));
     expect(mockPush).toHaveBeenCalledWith('/dashboard/tickets/1');
   });
+
+  it('supports keyboard navigation (ArrowDown, Enter, Escape) with combobox ARIA roles', async () => {
+    const mockResults = {
+      results: [
+        { type: 'ticket', id: '1', title: 'First Ticket', subtitle: 'Alice', status: 'OPEN' },
+        { type: 'customer', id: '2', title: 'Second Customer', subtitle: 'bob@test.com' },
+      ],
+    };
+    (global.fetch as any).mockResolvedValue({
+      json: async () => mockResults,
+    });
+
+    render(<GlobalSearch />);
+    const input = screen.getByRole('combobox');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.change(input, { target: { value: 'tes' } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('listbox')).toBeDefined();
+    });
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(mockPush).toHaveBeenCalledWith('/dashboard/customers/2/edit');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
 });

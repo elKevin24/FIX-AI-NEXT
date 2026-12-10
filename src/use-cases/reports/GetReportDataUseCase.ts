@@ -15,8 +15,13 @@ export class GetReportDataUseCase {
     tenantId: string,
     db: TenantDb
   ) {
-    const end = dates.endDate || new Date();
-    const start = dates.startDate || new Date(new Date().setDate(end.getDate() - 30));
+    const end = dates.endDate ? new Date(dates.endDate) : new Date();
+    end.setUTCHours(23, 59, 59, 999);
+
+    const start = dates.startDate
+      ? new Date(dates.startDate)
+      : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+    start.setUTCHours(0, 0, 0, 0);
 
     const dateFilter = {
       gte: start,
@@ -31,6 +36,7 @@ export class GetReportDataUseCase {
       invoiceHistory,
       posHistory,
       inventoryStats,
+      inventoryParts,
       topParts
     ] = await Promise.all([
       // 1. Tickets by Status
@@ -108,6 +114,14 @@ export class GetReportDataUseCase {
         where: { tenantId }
       }),
 
+      // 7b. Inventory Valuation & Low Stock
+      typeof db.part.findMany === 'function'
+        ? db.part.findMany({
+            where: { tenantId },
+            select: { quantity: true, minStock: true, cost: true },
+          })
+        : Promise.resolve([]),
+
       // 8. Top Selling Parts
       db.pOSSaleItem.findMany({
         where: {
@@ -128,7 +142,7 @@ export class GetReportDataUseCase {
       ).length;
       
       const active = tech.assignedTickets.filter((t) => 
-        t.status === 'OPEN' || t.status === 'IN_PROGRESS' || t.status === 'WAITING_FOR_PARTS'
+        t.status === 'OPEN' || t.status === 'IN_PROGRESS' || t.status === 'WAITING_FOR_PARTS' || t.status === 'WAITING_APPROVAL'
       ).length;
 
       return {
@@ -179,8 +193,11 @@ export class GetReportDataUseCase {
       inventory: {
         totalItems: inventoryStats._count.id,
         totalQuantity: inventoryStats._sum.quantity || 0,
-        lowStockParts: 0,
-        totalStockValue: 0,
+        lowStockParts: inventoryParts.filter((p) => p.quantity <= (p.minStock ?? 5)).length,
+        totalStockValue: inventoryParts.reduce(
+          (acc, p) => acc + p.quantity * Number(p.cost || 0),
+          0
+        ),
         topSelling: (() => {
           const map = new Map<string, { name: string, quantity: number, total: number }>();
           topParts.forEach((item) => {

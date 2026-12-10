@@ -10,10 +10,13 @@ import Link from 'next/link';
 import { ArrowLeft, User, AlertTriangle, Trash2 } from 'lucide-react';
 import formStyles from '@/components/ui/Form.module.css';
 import { ROLE_LABELS, getSelectableRoles } from '@/lib/auth-utils';
+import { PASSWORD_POLICY } from '@/lib/password-policy';
 import type { UserRole } from '@prisma/client';
 
 interface UserData {
     id: string;
+    firstName?: string | null;
+    lastName?: string | null;
     name: string | null;
     email: string;
     role: UserRole;
@@ -37,6 +40,9 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     const isCurrentUser = user.id === currentUserId;
+    const nameParts = (user.name || '').trim().split(/\s+/).filter(Boolean);
+    const initialFirstName = user.firstName ?? nameParts[0] ?? '';
+    const initialLastName = user.lastName ?? nameParts.slice(1).join(' ');
 
     const roleOptions = getSelectableRoles().map((role) => ({
         value: role,
@@ -112,18 +118,29 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                     </div>
                 </CardHeader>
                 <CardBody>
-                    <form action={updateAction} className="flex flex-col gap-4">
+                    <form action={updateAction} className={formStyles['form']}>
                         <input type="hidden" name="userId" value={user.id} />
 
-                        <Input
-                            id="name"
-                            name="name"
-                            label="Nombre Completo *"
-                            type="text"
-                            required
-                            defaultValue={user.name || ''}
-                            placeholder="Nombre completo"
-                        />
+                        <div className={formStyles['formRow']}>
+                            <Input
+                                id="firstName"
+                                name="firstName"
+                                label="Nombre *"
+                                type="text"
+                                required
+                                defaultValue={initialFirstName}
+                                placeholder="Ej: Juan"
+                            />
+
+                            <Input
+                                id="lastName"
+                                name="lastName"
+                                label="Apellido"
+                                type="text"
+                                defaultValue={initialLastName}
+                                placeholder="Ej: Pérez"
+                            />
+                        </div>
 
                         <Input
                             id="email"
@@ -140,9 +157,9 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                             name="password"
                             label="Nueva Contraseña (opcional)"
                             type="password"
-                            minLength={6}
+                            minLength={PASSWORD_POLICY.minLength}
                             placeholder="Dejar vacío para mantener la actual"
-                            helper="Solo completa este campo si deseas cambiar la contraseña del usuario"
+                            helper={`Solo completa este campo para cambiar la contraseña (mín. ${PASSWORD_POLICY.minLength} caracteres, mayúscula, minúscula, número y símbolo)`}
                         />
 
                         <Select
@@ -223,7 +240,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                                     ¿Estás seguro de que deseas eliminar a <strong>{user.name || user.email}</strong>? Esta acción no se puede deshacer.
                                 </p>
 
-                                <form action={deleteAction} className="flex gap-3">
+                                <form action={deleteAction} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                                     <input type="hidden" name="userId" value={user.id} />
 
                                     {deleteState?.message && !deleteState.success && (

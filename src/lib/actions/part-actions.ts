@@ -22,10 +22,14 @@ export async function createPart(prevState: ActionState, formData: FormData) {
         return { success: false, message: 'No tienes permiso para crear repuestos' };
     }
 
+    const rawMinStock = formData.get('minStock');
     const data = {
         name: formData.get('name'),
         sku: formData.get('sku'),
+        category: formData.get('category'),
+        location: formData.get('location'),
         quantity: Number(formData.get('quantity')),
+        minStock: rawMinStock !== null && String(rawMinStock).trim() !== '' ? Number(rawMinStock) : undefined,
         cost: Number(formData.get('cost')),
         price: Number(formData.get('price')),
     };
@@ -59,11 +63,15 @@ export async function updatePart(prevState: ActionState, formData: FormData) {
         return { success: false, message: 'No tienes permiso para editar repuestos' };
     }
 
+    const rawMinStock = formData.get('minStock');
     const data = {
         partId: formData.get('partId'),
         name: formData.get('name'),
         sku: formData.get('sku'),
+        category: formData.get('category'),
+        location: formData.get('location'),
         quantity: Number(formData.get('quantity')),
+        minStock: rawMinStock !== null && String(rawMinStock).trim() !== '' ? Number(rawMinStock) : undefined,
         cost: Number(formData.get('cost')),
         price: Number(formData.get('price')),
     };

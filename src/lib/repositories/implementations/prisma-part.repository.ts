@@ -19,7 +19,18 @@ export class PrismaPartRepository implements IPartRepository {
     async findByIdWithUsages(id: string) {
         return this.db.part.findUnique({
             where: { id },
-            include: { usages: { select: { id: true } } }
+            include: {
+                usages: { select: { id: true } },
+                _count: {
+                    select: {
+                        posSaleItems: true,
+                        posQuotationItems: true,
+                        creditNoteItems: true,
+                        purchaseItems: true,
+                        templateDefaultParts: true,
+                    },
+                },
+            },
         });
     }
 

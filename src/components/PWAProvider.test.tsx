@@ -40,6 +40,7 @@ describe('PWAProvider', () => {
   }
 
   beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'test');
     reloadSpy.mockReset();
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -49,6 +50,7 @@ describe('PWAProvider', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (originalServiceWorker) {
       Object.defineProperty(navigator, 'serviceWorker', originalServiceWorker);
     }

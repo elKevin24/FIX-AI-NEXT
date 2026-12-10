@@ -1,6 +1,7 @@
 import 'server-only';
 import { Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { ICashRegisterRepository, PrismaCashRegisterRepository } from '@/lib/repositories';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
@@ -28,9 +29,11 @@ export class OpenCashRegisterActionUseCase {
     data: OpenRegisterParams,
     tenantId: string,
     userId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: ICashRegisterRepository
   ) {
-    const existingOpen = await db.cashRegister.findFirst({
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, userId, db);
+    const existingOpen = await cashRegisterRepo.findFirst({
       where: {
         tenantId,
         name: data.name,
@@ -44,15 +47,13 @@ export class OpenCashRegisterActionUseCase {
       );
     }
 
-    return await db.cashRegister.create({
-      data: {
-        name: data.name,
-        isOpen: true,
-        openedAt: new Date(),
-        openingBalance: new Prisma.Decimal(data.openingBalance),
-        tenantId,
-        openedById: userId,
-      },
+    return await cashRegisterRepo.create({
+      name: data.name,
+      isOpen: true,
+      openedAt: new Date(),
+      openingBalance: new Prisma.Decimal(data.openingBalance),
+      tenantId,
+      openedById: userId,
     });
   }
 }
@@ -163,14 +164,11 @@ export class CloseCashRegisterActionUseCase {
     data: CloseRegisterParams,
     tenantId: string,
     userId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: ICashRegisterRepository
   ) {
-    const cashRegister = await db.cashRegister.findUnique({
-      where: { id: data.cashRegisterId },
-      include: {
-        transactions: true,
-      },
-    });
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, userId, db);
+    const cashRegister = await cashRegisterRepo.findByIdWithTransactions(data.cashRegisterId);
 
     if (!cashRegister || cashRegister.tenantId !== tenantId) {
       throw new Error('Caja registradora no encontrada');
@@ -182,11 +180,12 @@ export class CloseCashRegisterActionUseCase {
 
     const openingBalance = Number(cashRegister.openingBalance);
 
-    const totalIncome = cashRegister.transactions
+    const transactions = cashRegister.transactions ?? [];
+    const totalIncome = transactions
       .filter((t) => t.type === 'INCOME')
       .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
-    const totalExpenses = cashRegister.transactions
+    const totalExpenses = transactions
       .filter((t) => t.type === 'EXPENSE' || t.type === 'WITHDRAWAL')
       .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
@@ -228,8 +227,14 @@ export class CloseCashRegisterActionUseCase {
 }
 
 export class GetCashRegisterStatsUseCase {
-  static async execute(cashRegisterId: string, tenantId: string, db: TenantDb) {
-    const cashRegister = await db.cashRegister.findFirst({
+  static async execute(
+    cashRegisterId: string,
+    tenantId: string,
+    db: TenantDb,
+    repo?: ICashRegisterRepository
+  ) {
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, '', db);
+    const cashRegister = await cashRegisterRepo.findFirst({
       where: {
         id: cashRegisterId,
         tenantId,
@@ -243,15 +248,16 @@ export class GetCashRegisterStatsUseCase {
       return null;
     }
 
-    const totalIncome = cashRegister.transactions
+    const transactions = cashRegister.transactions ?? [];
+    const totalIncome = transactions
       .filter((t) => t.type === 'INCOME')
       .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
-    const totalExpenses = cashRegister.transactions
+    const totalExpenses = transactions
       .filter((t) => t.type === 'EXPENSE')
       .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
-    const totalWithdrawals = cashRegister.transactions
+    const totalWithdrawals = transactions
       .filter((t) => t.type === 'WITHDRAWAL')
       .reduce((sum: number, t) => sum + Number(t.amount), 0);
 
@@ -269,7 +275,7 @@ export class GetCashRegisterStatsUseCase {
         ? Number(cashRegister.openingBalance) + totalIncome - totalExpenses - totalWithdrawals
         : Number(cashRegister.expectedBalance),
       difference: cashRegister.isOpen ? 0 : Number(cashRegister.difference),
-      transactionCount: cashRegister.transactions.length,
+      transactionCount: transactions.length,
     };
   }
 }
@@ -305,8 +311,8 @@ export class RegisterInvoicePaymentInCashUseCase {
       data: {
         type: 'INCOME',
         amount: new Prisma.Decimal(amount),
-        description: `Pago de factura ${invoice.invoiceNumber} - ${invoice.customer.name}`,
-        reference: `Factura: ${invoice.invoiceNumber}, Ticket: ${invoice.ticket.ticketNumber}`,
+        description: `Pago de factura ${invoice.invoiceNumber} - ${invoice.customer?.name ?? invoice.customerName ?? 'Cliente'}`,
+        reference: `Factura: ${invoice.invoiceNumber}, Ticket: ${invoice.ticket?.ticketNumber ?? 'N/A'}`,
         cashRegisterId: cashRegister.id,
         tenantId,
         createdById: userId,

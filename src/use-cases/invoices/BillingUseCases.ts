@@ -1,7 +1,9 @@
 import 'server-only';
 import { InvoiceStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { registerInvoicePaymentInCash } from '@/lib/cash-register-actions';
+import { RegisterInvoicePaymentInCashUseCase } from '@/use-cases/cash-register/CashRegisterOperationsUseCases';
+import { IInvoiceRepository, PrismaInvoiceRepository } from '@/lib/repositories';
+import { getNextAtomicSequence, formatSequentialDocumentNumber } from '@/lib/document-sequences';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
@@ -114,13 +116,19 @@ export class GenerateInvoiceFromTicketUseCase {
       throw new Error('El total de la factura no puede ser negativo');
     }
 
-    const lastInvoice = await db.invoice.findFirst({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-      select: { invoiceNumber: true },
+    const year = new Date().getFullYear();
+    const nextInvoiceSeq = await getNextAtomicSequence(db, 'invoice', tenantId, year, async () => {
+      const lastInvoice = await db.invoice.findFirst({
+        where: { tenantId },
+        orderBy: { createdAt: 'desc' },
+        select: { invoiceNumber: true },
+      });
+      if (!lastInvoice?.invoiceNumber) return 1;
+      const parts = lastInvoice.invoiceNumber.split('-');
+      const seq = parseInt(parts[parts.length - 1] || '0', 10);
+      return isNaN(seq) ? 1 : seq + 1;
     });
-
-    const invoiceNumber = computeNextSequentialNumber(lastInvoice?.invoiceNumber, 'INV');
+    const invoiceNumber = formatSequentialDocumentNumber('INV', nextInvoiceSeq, 4);
 
     return await db.invoice.create({
       data: {
@@ -385,8 +393,14 @@ export class GetInvoiceSummaryStatsUseCase {
 }
 
 export class GetInvoiceByIdUseCase {
-  static async execute(id: string, tenantId: string, db: TenantDb) {
-    return await db.invoice.findFirst({
+  static async execute(
+    id: string,
+    tenantId: string,
+    db: TenantDb,
+    repo?: IInvoiceRepository
+  ) {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, '', db);
+    return await invoiceRepo.findFirst({
       where: { id, tenantId },
       include: {
         customer: true,
@@ -476,15 +490,27 @@ export class RegisterInvoicePaymentUseCase {
       );
     }
 
-    const lastPayment = await db.payment.findFirst({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-      select: { paymentNumber: true },
-    });
-
-    const nextPaymentNumber = computeNextSequentialNumber(lastPayment?.paymentNumber, 'PAY');
-
     return await db.$transaction(async (tx: Prisma.TransactionClient) => {
+      const year = new Date().getFullYear();
+      const nextPaymentSeq = await getNextAtomicSequence(
+        tx as unknown as TenantDb,
+        'payment',
+        tenantId,
+        year,
+        async () => {
+          const lastPayment = await tx.payment.findFirst({
+            where: { tenantId },
+            orderBy: { createdAt: 'desc' },
+            select: { paymentNumber: true },
+          });
+          if (!lastPayment?.paymentNumber) return 1;
+          const parts = lastPayment.paymentNumber.split('-');
+          const seq = parseInt(parts[parts.length - 1] || '0', 10);
+          return isNaN(seq) ? 1 : seq + 1;
+        }
+      );
+      const nextPaymentNumber = formatSequentialDocumentNumber('PAY', nextPaymentSeq, 4);
+
       const payment = await tx.payment.create({
         data: {
           paymentNumber: nextPaymentNumber,
@@ -512,7 +538,13 @@ export class RegisterInvoicePaymentUseCase {
       });
 
       if (data.paymentMethod === PaymentMethod.CASH) {
-        await registerInvoicePaymentInCash(data.invoiceId, data.amount);
+        await RegisterInvoicePaymentInCashUseCase.execute(
+          data.invoiceId,
+          data.amount,
+          tenantId,
+          userId,
+          tx as unknown as TenantDb
+        );
       }
 
       return { payment, invoice: updatedInvoice };
@@ -521,11 +553,16 @@ export class RegisterInvoicePaymentUseCase {
 }
 
 export class CancelInvoiceActionUseCase {
-  static async execute(invoiceId: string, reason: string, tenantId: string, userId: string, db: TenantDb) {
-    const invoice = await db.invoice.findUnique({
-      where: { id: invoiceId },
-      include: { payments: true },
-    });
+  static async execute(
+    invoiceId: string,
+    reason: string,
+    tenantId: string,
+    userId: string,
+    db: TenantDb,
+    repo?: IInvoiceRepository
+  ) {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, userId, db);
+    const invoice = await invoiceRepo.findByIdWithRelations(invoiceId);
 
     if (!invoice || invoice.tenantId !== tenantId) {
       throw new Error('Factura no encontrada');
@@ -537,15 +574,12 @@ export class CancelInvoiceActionUseCase {
       );
     }
 
-    return await db.invoice.update({
-      where: { id: invoiceId },
-      data: {
-        status: InvoiceStatus.CANCELLED,
-        notes: invoice.notes
-          ? `${invoice.notes}\n\nCANCELADA: ${reason}`
-          : `CANCELADA: ${reason}`,
-        updatedById: userId,
-      },
+    return await invoiceRepo.update(invoiceId, {
+      status: InvoiceStatus.CANCELLED,
+      notes: invoice.notes
+        ? `${invoice.notes}\n\nCANCELADA: ${reason}`
+        : `CANCELADA: ${reason}`,
+      updatedById: userId,
     });
   }
 }

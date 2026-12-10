@@ -20,23 +20,26 @@
 .select {
   width: 100%;
   min-height: 2.75rem; /* Mínimo 44px táctil */
-  padding: 0.625rem 1rem;
+  padding: 0.625rem 0.875rem;
   font-family: var(--font-family-base);
   font-size: 0.9375rem;
   color: var(--color-text-primary);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
-  border-radius: 0.5rem;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
   box-shadow: var(--shadow-xs);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .input::placeholder,
 .textarea::placeholder {
   color: var(--color-text-tertiary);
   font-weight: 400;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 @media (hover: hover) {
@@ -44,8 +47,6 @@
   .textarea:hover,
   .select:hover {
     border-color: var(--color-border-strong);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-sm);
   }
 }
 
@@ -57,7 +58,6 @@
   border-color: var(--color-primary-600);
   box-shadow: 0 0 0 3px var(--color-primary-100);
   background: var(--color-surface);
-  transform: translateY(-1px);
 }
 
 .input:disabled,

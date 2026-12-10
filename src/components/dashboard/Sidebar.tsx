@@ -21,10 +21,13 @@ import {
     BarChart3,
     UserCog,
     Settings,
+    Shield,
     PanelLeftClose,
     PanelLeftOpen
 } from 'lucide-react';
 import ThemeSwitcher from '@/components/ui/ThemeSwitcher';
+import { useLocale } from '@/contexts/LocaleContext';
+import { hasPermission, isAdmin, isManager } from '@/lib/auth-utils';
 import styles from './Sidebar.module.css';
 
 interface SidebarProps {
@@ -32,15 +35,13 @@ interface SidebarProps {
     userRole?: string;
 }
 
-const TEMPLATE_MANAGER_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'MANAGER']);
-const REPORT_VIEWER_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'VIEWER']);
-
 export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
     const pathname = usePathname();
     const toggleButtonRef = useRef<HTMLButtonElement>(null);
+    const { t } = useLocale();
 
     // Track mobile viewport so off-screen drawer can be marked inert & aria-hidden
     useEffect(() => {
@@ -127,8 +128,17 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
 
     const getAriaCurrent = (path: string) => (isActive(path) ? 'page' : undefined);
 
-    const canManageTemplates = Boolean(userRole && TEMPLATE_MANAGER_ROLES.has(userRole));
-    const canViewReports = !userRole || REPORT_VIEWER_ROLES.has(userRole);
+    const canManageTemplates = Boolean(userRole && hasPermission(userRole, 'canManageTemplates'));
+    const canViewWorkload = !userRole || isAdmin(userRole);
+    const canAccessPOS = !userRole || hasPermission(userRole, 'canCreatePOSSale');
+    const canAccessCashRegister = !userRole || hasPermission(userRole, 'canManageCashRegister');
+    const canAccessInvoices = !userRole || hasPermission(userRole, 'canGenerateInvoices') || hasPermission(userRole, 'canRegisterPayments');
+    const canAccessQuotations = !userRole || hasPermission(userRole, 'canManageQuotations');
+    const canAccessReturns = !userRole || hasPermission(userRole, 'canCreateCreditNotes') || hasPermission(userRole, 'canProcessRefunds');
+    const showSalesSection = canAccessPOS || canAccessCashRegister || canAccessInvoices || canAccessQuotations || canAccessReturns;
+    const canViewReports = !userRole || hasPermission(userRole, 'canViewReports');
+    const canManageUsers = !userRole || hasPermission(userRole, 'canCreateUsers') || hasPermission(userRole, 'canEditUsers');
+    const canViewAuditLogs = Boolean(userRole && (isAdmin(userRole) || isManager(userRole)));
     const isHiddenMobileDrawer = isMobile && !isOpen;
 
     return (
@@ -139,7 +149,7 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
                 type="button"
                 className={`${styles['mobileToggle']} ${isOpen ? styles['toggleOpen'] : ''}`}
                 onClick={() => setIsOpen(!isOpen)}
-                aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
+                aria-label={isOpen ? t('nav.closeMenu') : t('nav.openMenu')}
                 aria-expanded={isOpen}
                 aria-controls="dashboard-sidebar"
             >
@@ -157,7 +167,7 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
             <aside
                 id="dashboard-sidebar"
                 className={`${styles['sidebar']} ${isOpen ? styles['open'] : ''} ${isCollapsed ? styles['collapsed'] : ''}`}
-                aria-label="Menú de navegación"
+                aria-label={t('nav.navigationMenu')}
                 aria-hidden={isHiddenMobileDrawer || undefined}
                 inert={isHiddenMobileDrawer || undefined}
             >
@@ -170,94 +180,116 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
                         type="button"
                         onClick={toggleCollapse}
                         className={styles['desktopToggle']}
-                        aria-label={isCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
-                        title={isCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+                        aria-label={isCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+                        title={isCollapsed ? t('nav.expandMenu') : t('nav.collapseMenu')}
                     >
                         {isCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
                     </button>
                 </div>
-                <nav className={styles['nav']} aria-label="Secciones del panel">
+                <nav className={styles['nav']} aria-label={t('nav.dashboardSections')}>
                     {/* Grupo 1: General (3 ítems) */}
                     <div className={styles['navSection']}>
-                        <span className={styles['navSectionTitle']}>General</span>
-                        <Link href="/dashboard" className={getLinkClass('/dashboard')} title="Inicio" aria-current={getAriaCurrent('/dashboard')}>
+                        <span className={styles['navSectionTitle']}>{t('nav.section.general')}</span>
+                        <Link href="/dashboard" className={getLinkClass('/dashboard')} title={t('nav.home')} aria-current={getAriaCurrent('/dashboard')}>
                             <Home size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Inicio</span>
+                            <span className={styles['navLabel']}>{t('nav.home')}</span>
                         </Link>
-                        <Link href="/dashboard/tickets" className={getLinkClass('/dashboard/tickets')} title="Tickets" aria-current={getAriaCurrent('/dashboard/tickets')}>
+                        <Link href="/dashboard/tickets" className={getLinkClass('/dashboard/tickets')} title={t('nav.tickets')} aria-current={getAriaCurrent('/dashboard/tickets')}>
                             <Ticket size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Tickets</span>
+                            <span className={styles['navLabel']}>{t('nav.tickets')}</span>
                         </Link>
-                        <Link href="/dashboard/tickets/pool" className={getLinkClass('/dashboard/tickets/pool')} title="Pool de Tickets" aria-current={getAriaCurrent('/dashboard/tickets/pool')}>
+                        <Link href="/dashboard/tickets/pool" className={getLinkClass('/dashboard/tickets/pool')} title={t('nav.ticketPool')} aria-current={getAriaCurrent('/dashboard/tickets/pool')}>
                             <Layers size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Pool de Tickets</span>
+                            <span className={styles['navLabel']}>{t('nav.ticketPool')}</span>
                         </Link>
                     </div>
 
                     {/* Grupo 2: Taller & Operaciones */}
                     <div className={styles['navSection']}>
-                        <span className={styles['navSectionTitle']}>Operaciones</span>
-                        <Link href="/dashboard/parts" className={getLinkClass('/dashboard/parts')} title="Repuestos" aria-current={getAriaCurrent('/dashboard/parts')}>
+                        <span className={styles['navSectionTitle']}>{t('nav.section.operations')}</span>
+                        <Link href="/dashboard/parts" className={getLinkClass('/dashboard/parts')} title={t('nav.parts')} aria-current={getAriaCurrent('/dashboard/parts')}>
                             <Package size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Repuestos</span>
+                            <span className={styles['navLabel']}>{t('nav.parts')}</span>
                         </Link>
-                        <Link href="/dashboard/technicians/workload" className={getLinkClass('/dashboard/technicians/workload')} title="Carga de Trabajo" aria-current={getAriaCurrent('/dashboard/technicians/workload')}>
-                            <Activity size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Carga de Trabajo</span>
-                        </Link>
-                        {canManageTemplates && (
-                            <Link href="/dashboard/settings/service-templates" className={getLinkClass('/dashboard/settings/service-templates')} title="Plantillas" aria-current={getAriaCurrent('/dashboard/settings/service-templates')}>
-                                <FileCode size={18} className={styles['navIcon']} aria-hidden="true" />
-                                <span className={styles['navLabel']}>Plantillas</span>
+                        {canViewWorkload && (
+                            <Link href="/dashboard/technicians/workload" className={getLinkClass('/dashboard/technicians/workload')} title={t('nav.workload')} aria-current={getAriaCurrent('/dashboard/technicians/workload')}>
+                                <Activity size={18} className={styles['navIcon']} aria-hidden="true" />
+                                <span className={styles['navLabel']}>{t('nav.workload')}</span>
                             </Link>
                         )}
-                        <Link href="/dashboard/customers" className={getLinkClass('/dashboard/customers')} title="Clientes" aria-current={getAriaCurrent('/dashboard/customers')}>
+                        {canManageTemplates && (
+                            <Link href="/dashboard/settings/service-templates" className={getLinkClass('/dashboard/settings/service-templates')} title={t('nav.templates')} aria-current={getAriaCurrent('/dashboard/settings/service-templates')}>
+                                <FileCode size={18} className={styles['navIcon']} aria-hidden="true" />
+                                <span className={styles['navLabel']}>{t('nav.templates')}</span>
+                            </Link>
+                        )}
+                        <Link href="/dashboard/customers" className={getLinkClass('/dashboard/customers')} title={t('nav.customers')} aria-current={getAriaCurrent('/dashboard/customers')}>
                             <Users size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Clientes</span>
+                            <span className={styles['navLabel']}>{t('nav.customers')}</span>
                         </Link>
                     </div>
 
-                    {/* Grupo 3: Ventas & Punto de Venta (5 ítems) */}
-                    <div className={styles['navSection']}>
-                        <span className={styles['navSectionTitle']}>Ventas & POS</span>
-                        <Link href="/dashboard/pos" className={getLinkClass('/dashboard/pos')} title="Punto de Venta" aria-current={getAriaCurrent('/dashboard/pos')}>
-                            <ShoppingCart size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Punto de Venta</span>
-                        </Link>
-                        <Link href="/dashboard/cash-register" className={getLinkClass('/dashboard/cash-register')} title="Caja" aria-current={getAriaCurrent('/dashboard/cash-register')}>
-                            <CircleDollarSign size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Caja</span>
-                        </Link>
-                        <Link href="/dashboard/invoices" className={getLinkClass('/dashboard/invoices')} title="Facturación" aria-current={getAriaCurrent('/dashboard/invoices')}>
-                            <Receipt size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Facturación</span>
-                        </Link>
-                        <Link href="/dashboard/pos/quotations" className={getLinkClass('/dashboard/pos/quotations')} title="Cotizaciones" aria-current={getAriaCurrent('/dashboard/pos/quotations')}>
-                            <FileSpreadsheet size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Cotizaciones</span>
-                        </Link>
-                        <Link href="/dashboard/pos/returns" className={getLinkClass('/dashboard/pos/returns')} title="Devoluciones" aria-current={getAriaCurrent('/dashboard/pos/returns')}>
-                            <RotateCcw size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Devoluciones</span>
-                        </Link>
-                    </div>
+                    {/* Grupo 3: Ventas & Punto de Venta (filtrado por RBAC) */}
+                    {showSalesSection && (
+                        <div className={styles['navSection']}>
+                            <span className={styles['navSectionTitle']}>{t('nav.section.sales')}</span>
+                            {canAccessPOS && (
+                                <Link href="/dashboard/pos" className={getLinkClass('/dashboard/pos')} title={t('nav.pos')} aria-current={getAriaCurrent('/dashboard/pos')}>
+                                    <ShoppingCart size={18} className={styles['navIcon']} aria-hidden="true" />
+                                    <span className={styles['navLabel']}>{t('nav.pos')}</span>
+                                </Link>
+                            )}
+                            {canAccessCashRegister && (
+                                <Link href="/dashboard/cash-register" className={getLinkClass('/dashboard/cash-register')} title={t('nav.cashRegister')} aria-current={getAriaCurrent('/dashboard/cash-register')}>
+                                    <CircleDollarSign size={18} className={styles['navIcon']} aria-hidden="true" />
+                                    <span className={styles['navLabel']}>{t('nav.cashRegister')}</span>
+                                </Link>
+                            )}
+                            {canAccessInvoices && (
+                                <Link href="/dashboard/invoices" className={getLinkClass('/dashboard/invoices')} title={t('nav.invoices')} aria-current={getAriaCurrent('/dashboard/invoices')}>
+                                    <Receipt size={18} className={styles['navIcon']} aria-hidden="true" />
+                                    <span className={styles['navLabel']}>{t('nav.invoices')}</span>
+                                </Link>
+                            )}
+                            {canAccessQuotations && (
+                                <Link href="/dashboard/pos/quotations" className={getLinkClass('/dashboard/pos/quotations')} title={t('nav.quotations')} aria-current={getAriaCurrent('/dashboard/pos/quotations')}>
+                                    <FileSpreadsheet size={18} className={styles['navIcon']} aria-hidden="true" />
+                                    <span className={styles['navLabel']}>{t('nav.quotations')}</span>
+                                </Link>
+                            )}
+                            {canAccessReturns && (
+                                <Link href="/dashboard/pos/returns" className={getLinkClass('/dashboard/pos/returns')} title={t('nav.returns')} aria-current={getAriaCurrent('/dashboard/pos/returns')}>
+                                    <RotateCcw size={18} className={styles['navIcon']} aria-hidden="true" />
+                                    <span className={styles['navLabel']}>{t('nav.returns')}</span>
+                                </Link>
+                            )}
+                        </div>
+                    )}
 
                     {/* Grupo 4: Administración */}
                     <div className={styles['navSection']}>
-                        <span className={styles['navSectionTitle']}>Administración</span>
+                        <span className={styles['navSectionTitle']}>{t('nav.section.admin')}</span>
                         {canViewReports && (
-                            <Link href="/dashboard/reports" className={getLinkClass('/dashboard/reports')} title="Reportes" aria-current={getAriaCurrent('/dashboard/reports')}>
+                            <Link href="/dashboard/reports" className={getLinkClass('/dashboard/reports')} title={t('nav.reports')} aria-current={getAriaCurrent('/dashboard/reports')}>
                                 <BarChart3 size={18} className={styles['navIcon']} aria-hidden="true" />
-                                <span className={styles['navLabel']}>Reportes</span>
+                                <span className={styles['navLabel']}>{t('nav.reports')}</span>
                             </Link>
                         )}
-                        <Link href="/dashboard/users" className={getLinkClass('/dashboard/users')} title="Usuarios" aria-current={getAriaCurrent('/dashboard/users')}>
-                            <UserCog size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Usuarios</span>
-                        </Link>
-                        <Link href="/dashboard/settings" className={getLinkClass('/dashboard/settings')} title="Configuración" aria-current={getAriaCurrent('/dashboard/settings')}>
+                        {canManageUsers && (
+                            <Link href="/dashboard/users" className={getLinkClass('/dashboard/users')} title={t('nav.users')} aria-current={getAriaCurrent('/dashboard/users')}>
+                                <UserCog size={18} className={styles['navIcon']} aria-hidden="true" />
+                                <span className={styles['navLabel']}>{t('nav.users')}</span>
+                            </Link>
+                        )}
+                        {canViewAuditLogs && (
+                            <Link href="/dashboard/admin/audit-logs" className={getLinkClass('/dashboard/admin/audit-logs')} title={t('nav.audit')} aria-current={getAriaCurrent('/dashboard/admin/audit-logs')}>
+                                <Shield size={18} className={styles['navIcon']} aria-hidden="true" />
+                                <span className={styles['navLabel']}>{t('nav.audit')}</span>
+                            </Link>
+                        )}
+                        <Link href="/dashboard/settings" className={getLinkClass('/dashboard/settings')} title={t('nav.settings')} aria-current={getAriaCurrent('/dashboard/settings')}>
                             <Settings size={18} className={styles['navIcon']} aria-hidden="true" />
-                            <span className={styles['navLabel']}>Configuración</span>
+                            <span className={styles['navLabel']}>{t('nav.settings')}</span>
                         </Link>
                     </div>
                 </nav>

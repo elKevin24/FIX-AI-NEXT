@@ -11,17 +11,19 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // En desarrollo desregistrar service workers para no servir chunks obsoletos
     if (process.env.NODE_ENV === 'development' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const registration of registrations) {
-          registration.unregister();
-        }
-      });
-      if ('caches' in window) {
+      if (typeof navigator.serviceWorker.getRegistrations === 'function') {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister();
+          }
+        }).catch(() => undefined);
+      }
+      if ('caches' in window && typeof caches.keys === 'function') {
         caches.keys().then((keys) => {
           for (const key of keys) {
             caches.delete(key);
           }
-        });
+        }).catch(() => undefined);
       }
       return;
     }

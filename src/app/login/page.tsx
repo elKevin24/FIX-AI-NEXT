@@ -160,7 +160,11 @@ export default function LoginPage() {
 
           {/* Footer */}
           <p className={`${styles['footer']} ${styles['animatedItem']}`}>
-            ¿Problemas para acceder?{' '}
+            ¿Nuevo taller?{' '}
+            <Link href="/register" className={styles['footerLink']}>
+              Registra tu taller
+            </Link>{' '}
+            ·{' '}
             <a
               href={`mailto:${process.env['NEXT_PUBLIC_SUPPORT_EMAIL'] || 'soporte@fixworkshop.app'}`}
               className={styles['footerLink']}

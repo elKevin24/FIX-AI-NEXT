@@ -17,6 +17,10 @@
   overflow: hidden;
 }
 
+.dropdown.open {
+  display: block;
+}
+
 @media (hover: hover) {
   .wrapper:hover .dropdown {
     display: block;
@@ -34,6 +38,12 @@
   font-size: 0.8125rem;
   cursor: pointer;
   transition: background 0.1s;
+}
+
+.dropdownItem:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: -2px;
+  background: var(--color-bg-secondary);
 }
 
 @media (hover: hover) {

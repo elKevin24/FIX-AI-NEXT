@@ -7,6 +7,15 @@ export type { ICashRegisterRepository } from './interfaces/cash-register.reposit
 export type { IAuditLogRepository } from './interfaces/audit-log.repository.interface';
 export type { IServiceTemplateRepository, ServiceTemplateFilters, ServiceTemplateCreateInput, ServiceTemplateUpdateInput } from './interfaces/service-template.repository.interface';
 export type { ITenantSettingsRepository, TenantSettingsUpdateInput } from './interfaces/tenant-settings.repository.interface';
+export type {
+  IPurchaseOrderRepository,
+  PurchaseOrderRecord,
+  PurchaseOrderItemRecord,
+  PurchaseOrderStatusValue,
+  CreatePurchaseOrderItemDTO,
+  CreatePurchaseOrderResult,
+  UpdatePurchaseOrderStatusResult,
+} from './interfaces/purchase-order.repository.interface';
 
 export { PrismaCustomerRepository } from './implementations/prisma-customer.repository';
 export { PrismaTicketRepository, PrismaTicketRepository as TicketRepository } from './implementations/prisma-ticket.repository';
@@ -17,6 +26,7 @@ export { PrismaCashRegisterRepository } from './implementations/prisma-cash-regi
 export { PrismaAuditLogRepository } from './implementations/prisma-audit-log.repository';
 export { PrismaServiceTemplateRepository } from './implementations/prisma-service-template.repository';
 export { PrismaTenantSettingsRepository } from './implementations/prisma-tenant-settings.repository';
+export { PrismaPurchaseOrderRepository } from './implementations/prisma-purchase-order.repository';
 
 export { TicketStatus, TicketPriority } from './interfaces/ticket.repository.interface';
 export { UserRole } from './interfaces/user.repository.interface';

@@ -162,6 +162,9 @@ export async function registerPayment(rawData: PaymentData) {
 
   revalidatePath('/dashboard/invoices');
   revalidatePath(`/dashboard/invoices/${result.invoice.id}`);
+  if (validatedFields.data.paymentMethod === PaymentMethod.CASH) {
+    revalidatePath('/dashboard/cash-register');
+  }
 
   return result;
 }

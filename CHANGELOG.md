@@ -4,6 +4,49 @@ Registro de cambios y nuevas funcionalidades implementadas en el proyecto.
 
 ---
 
+## [Sprint 2026-12-09] - Ola 6 (Módulos Nuevos `#108`, Onboarding Público `#86`, Multi-Idioma ES/EN `#87` y RLS Físico Neon `#88`)
+
+### 🚀 Nuevos Módulos y Funcionalidades v2.1 (`52/52` Issues Completados)
+- **`#108` (Órdenes de Compra, Especializaciones y Sesiones/Presencia)**:
+  - Implementadas Server Actions (`getPurchaseOrders`, `createPurchaseOrder`, `updatePurchaseOrderStatus`) en `src/lib/purchase-order-actions.ts` y vista compacta en `/dashboard/parts/purchase-orders` con incremento atómico de stock (`Part.quantity`) y actualización de `cost` al recibir una orden (`RECEIVED`).
+  - Añadida gestión de especializaciones técnicas (`toggleTechnicianSpecialization` en `src/lib/technician-actions.ts` y `TechnicianSpecializationsPanel.tsx` en `/dashboard/technicians/[id]/availability`).
+  - Integrado monitoreo y revocación de sesiones activas (`SessionLog`) y presencia en tiempo real (`UserPresence`) en `src/lib/audit-actions.ts` y `/dashboard/admin/audit-logs`.
+- **`#86` (Onboarding Público Multi-Tenant `/register`)**: Creada ruta pública `/register` y Server Action `registerWorkshop` (`src/lib/actions/auth-actions.ts`) con rate-limiting por IP, validación Zod + `PASSWORD_POLICY` y creación transaccional de `Tenant`, `TenantSettings` e usuario `ADMIN`.
+- **`#87` (Soporte Multi-Idioma ES/EN)**: Añadidos `LocaleContext.tsx` y `LocaleSwitcher.tsx` en `TopNav` con persistencia en `localStorage` y cookie `NEXT_LOCALE`.
+- **`#88` (RLS Físico en PostgreSQL/Neon)**: Creada migración idempotente `prisma/migrations/20261209063000_ola6_neon_rls_policies/migration.sql` con políticas `tenant_isolation_policy` sobre las 19 tablas multi-tenant y helpers `runWithTenantRlsContext` / `runWithSystemContext` en `src/lib/system-prisma.ts`.
+
+---
+
+## [Sprint 2026-12-08] - Ola 5 (Integridad BD/Neon, Clean Architecture, Secuencias Atómicas, Tests y DevOps)
+
+### 🏗️ Arquitectura Limpia e Integridad de Datos (`#114`, `#115`, `#116`, `#118`, `#94`)
+- **`#114` (Repositorios y Desacoplamiento)**: Conectados los 6 repositorios Prisma (`User`, `Invoice`, `CashRegister`, `AuditLog`, `ServiceTemplate`, `TenantSettings`) con inyección opcional en sus Use Cases; eliminado el acoplamiento inverso `BillingUseCases -> cash-register-actions` ejecutando `RegisterInvoicePaymentInCashUseCase` atómicamente dentro de la misma transacción `$transaction`.
+- **`#115` (Secuencias Atómicas)**: Creadas tablas de secuencia por tenant/año (`invoice_sequences`, `payment_sequences`, `quotation_sequences`, `credit_note_sequences`), helper `src/lib/document-sequences.ts` (`INSERT ... ON CONFLICT DO UPDATE RETURNING`) y triggers SQL de respaldo para `INV-`, `PAY-`, `COT-` y `NC-`.
+- **`#116` (Integridad Referencial y Guardas de Eliminación)**: Añadidas reglas explícitas `onDelete: Cascade`/`SetNull` en `prisma/schema.prisma` y validación de dependencias históricas en `DeleteUserUseCase`, `DeletePartUseCase` y `DeleteServiceTemplateUseCase`.
+- **`#118` + `#94` (Esquema y Migración Consolidada Neon)**: Consolidada migración idempotente `prisma/migrations/20261208210000_ola5_schema_sequences_integrity/migration.sql` con índices compuestos `[tenantId, ...]`, `User.@@unique([email, tenantId])`, `PasswordResetToken @@map("password_reset_tokens")`, `ServiceTemplate.defaultPriority` como enum `TicketPriority` y `TechnicianUnavailability.tenantId`.
+
+### 🧪 Cobertura de Pruebas y DevOps (`#117`, `#119`)
+- **`#117` (Testing & Guards)**: Reactivado `actions-enhanced.test.ts`, añadida verificación real de migraciones/triggers SQL en `triggers-integrity.test.ts`, ampliado `tenant-prisma-guard.test.ts` a `src/app/dashboard` + paridad `TENANTED_MODELS` contra `schema.prisma`, definidos umbrales de cobertura en `vitest.config.ts` y agregadas pruebas para secuencias atómicas, guardas de borrado y `/api/cron/maintenance`.
+- **`#119` (DevOps & Mantenimiento)**: Endurecidos `vercel-deploy.yml` (sin caché de `node_modules`, concurrencia y timeout) y `neon-cleanup.yml`, habilitado `@next/bundle-analyzer` opt-in (`npm run analyze`) y creado endpoint autenticado `/api/cron/maintenance` junto con el workflow semanal `cron-maintenance.yml`.
+
+---
+
+## [Sprint 2026-12-08] - Ola 4 (UX, Reportes, Accesibilidad WCAG AA, RBAC y Paginación) + `#75`
+
+### ✨ Mejoras Funcionales, UX y Navegación
+- **`#75` (Flujo `WAITING_APPROVAL`)**: Añadido soporte explícito para `WAITING_APPROVAL` (`Esperando Aprobación`) con acciones de aprobación/cancelación y sincronización `router.refresh()` en `TicketWorkflowActions.tsx`.
+- **`#107` (Sincronización de estado cliente)**: Eliminado estado congelado tras `router.refresh()` y paginación en `NotificationList.tsx` y `ReturnsClient.tsx`.
+- **`#109` (Accesibilidad de rutas ocultas y `AddAvailabilityDialog`)**: Enlazados Cambiar Contraseña (desde `TopNav` y `Configuración`), SLA y Auditoría (desde `Configuración` y `Sidebar`), y Disponibilidad por técnico desde `TechnicianCard`; corregido bug de re-cierre inmediato en `AddAvailabilityDialog.tsx`.
+- **`#110` (Campos completos en Repuestos y Usuarios)**: Habilitada creación/edición end-to-end de `category`, `location` y `minStock` en Repuestos (Zod, Server Actions, Use Cases y formularios) y `firstName`/`lastName` con política `PASSWORD_POLICY` en `EditUserForm.tsx`.
+- **`#79`, `#80`, `#83`, `#84` (Reportes y Dev DX)**: Normalizado rango de fechas a fin de día (`23:59:59.999Z`) y cálculo real de `lowStockParts` y `totalStockValue` en `GetReportDataUseCase.ts`; añadida exportación CSV en `/dashboard/reports`, foco accesible `:focus-visible` en `reports.module.css` y `devIndicators: false` en `next.config.base.ts`.
+
+### ♿ Accesibilidad (WCAG AA), RBAC y Consistencia Visual
+- **`#111` (Paginación y `ExportButton`)**: Acotadas consultas `.findMany()` en Usuarios (`take: 200`), Notas de Crédito (`take: 200`) y Ausencias de Técnicos (`take: 100`); convertido `ExportButton` a menú desplegable operable por clic y teclado (`aria-expanded`, `role="menu"`, `Escape`).
+- **`#112` (A11y remanente)**: Creado componente accesible `<ConfirmDialog>` reemplazando `window.confirm()`/`window.prompt()` en Cotizaciones y Devoluciones; añadida navegación por teclado y roles `combobox`/`listbox`/`option` en `GlobalSearch.tsx`, y checklist accesible `PASSWORD_POLICY` en `/reset-password`.
+- **`#113` (RBAC en Sidebar y limpieza UI)**: Completado filtrado RBAC en todos los bloques del `Sidebar.tsx`, traducidas etiquetas de estado y métodos de pago al español (`WorkloadDashboard`, `TechnicianCard`, `InvoiceDetailClient`, `availability/page.tsx`) y eliminadas clases Tailwind huérfanas (`PartEditForm`, `EditUserForm`, `customers/[id]/page.tsx`).
+
+---
+
 ## [Sprint 2026-12-05] - Corrección de Bugs QA/E2E (`BUG-01` a `BUG-09`) y Activación de Suite Playwright
 
 ### 🐛 Correcciones Funcionales, Seguridad RBAC y UX Detectadas por E2E

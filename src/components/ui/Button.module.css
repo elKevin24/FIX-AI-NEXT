@@ -7,42 +7,25 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.9375rem;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid transparent;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-base);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-fast);
   user-select: none;
   font-family: var(--font-family-base);
   position: relative;
-  overflow: hidden;
-}
-
-.base::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-glass-sheen),
-    transparent
-  );
-  transition: left 0.5s;
-}
-
-@media (hover: hover) {
-  .base:hover::before {
-    left: 100%;
-  }
 }
 
 .base:disabled {
@@ -56,42 +39,40 @@
   background: var(--color-primary-600);
   color: var(--color-on-primary) !important;
   border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 @media (hover: hover) {
   .primary:hover:not(:disabled) {
     background: var(--color-primary-700);
     color: var(--color-on-primary) !important;
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: var(--shadow-lg);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
   }
 }
 
 .primary:active:not(:disabled) {
   color: var(--color-on-primary) !important;
-  transform: translateY(0) scale(0.98);
-  transition: all 0.1s;
+  transform: translateY(0);
 }
 
 .secondary {
   background: var(--color-surface);
   color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border-input);
   box-shadow: var(--shadow-xs);
 }
 
 @media (hover: hover) {
   .secondary:hover:not(:disabled) {
     background: var(--color-surface-hover);
-    border-color: var(--color-primary-600);
-    box-shadow: var(--shadow-sm);
-    transform: scale(1.02);
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-xs);
   }
 }
 
 .secondary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(0);
 }
 
 .success {
@@ -109,14 +90,14 @@
 }
 
 .warning {
-  background: var(--color-warning-500);
+  background: var(--color-warning-400);
   color: var(--color-on-warning);
   border-color: transparent;
 }
 
 @media (hover: hover) {
   .warning:hover:not(:disabled) {
-    background: var(--color-warning-600);
+    background: var(--color-warning-500);
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
   }

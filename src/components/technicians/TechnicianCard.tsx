@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { formatDate } from '@/lib/utils';
 import styles from './TechnicianCard.module.css';
 
@@ -75,7 +76,15 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
   };
 
   const formatStatus = (status: string) => {
-    return status.replace(/_/g, ' ');
+    const labels: Record<string, string> = {
+      AVAILABLE: 'Disponible',
+      ON_VACATION: 'Vacaciones',
+      ON_LEAVE: 'Permiso',
+      IN_TRAINING: 'Capacitación',
+      SICK_LEAVE: 'Enfermedad',
+      UNAVAILABLE: 'No disponible',
+    };
+    return labels[status] || status.replace(/_/g, ' ');
   };
 
   return (
@@ -97,11 +106,11 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
 
       {technician.status !== 'AVAILABLE' && technician.statusReason && (
         <div className={styles['statusReason']}>
-          <span className={styles['reasonIcon']}>ℹ️</span>
+          <span className={styles['reasonIcon']} aria-hidden="true">ℹ️</span>
           <span>{technician.statusReason}</span>
           {technician.availableFrom && (
             <span className={styles['returnDate']}>
-              Returns: {formatDate(technician.availableFrom)}
+              Regresa: {formatDate(technician.availableFrom)}
             </span>
           )}
         </div>
@@ -109,12 +118,12 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
 
       <div className={styles['workload']}>
         <div className={styles['workloadHeader']}>
-          <span className={styles['workloadLabel']}>Workload</span>
+          <span className={styles['workloadLabel']}>Carga de trabajo</span>
           <span className={styles['workloadValue']}>
             {technician.currentWorkload} / {technician.maxConcurrentTickets}
           </span>
         </div>
-        <div className={styles['progressBar']} role="progressbar" aria-label={`Workload for ${technician.name || technician.email}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={technician.utilizationPercent}>
+        <div className={styles['progressBar']} role="progressbar" aria-label={`Carga de trabajo de ${technician.name || technician.email}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={technician.utilizationPercent}>
           <div
             className={`${styles['progressFill']} ${getUtilizationClass()}`}
             style={{ width: `${technician.utilizationPercent}%` }}
@@ -122,17 +131,17 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
         </div>
         <div className={styles['workloadFooter']}>
           <span className={styles['utilizationText']}>
-            {technician.utilizationPercent}% utilized
+            {technician.utilizationPercent}% ocupado
           </span>
           <span className={styles['slotsText']}>
-            {technician.availableSlots} slot{technician.availableSlots !== 1 ? 's' : ''} available
+            {technician.availableSlots} cupo{technician.availableSlots !== 1 ? 's' : ''} disponible{technician.availableSlots !== 1 ? 's' : ''}
           </span>
         </div>
       </div>
 
       {technician.specializations.length > 0 && (
         <div className={styles['specializations']}>
-          <span className={styles['specializationsLabel']}>Specializations:</span>
+          <span className={styles['specializationsLabel']}>Especializaciones:</span>
           <div className={styles['specializationTags']}>
             {technician.specializations.map((spec) => (
               <span key={spec} className={styles['specializationTag']}>
@@ -144,23 +153,23 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
       )}
 
       <div className={styles['ticketBreakdown']}>
-        <h4 className={styles['breakdownTitle']}>Tickets by Status</h4>
+        <h4 className={styles['breakdownTitle']}>Tickets por Estado</h4>
         <div className={styles['breakdownGrid']}>
           {technician.ticketsByStatus.OPEN > 0 && (
             <div className={styles['breakdownItem']}>
-              <span className={`${styles['breakdownBadge']} ${styles['badgeOpen']}`}>OPEN</span>
+              <span className={`${styles['breakdownBadge']} ${styles['badgeOpen']}`}>ABIERTO</span>
               <span className={styles['breakdownCount']}>{technician.ticketsByStatus.OPEN}</span>
             </div>
           )}
           {technician.ticketsByStatus.IN_PROGRESS > 0 && (
             <div className={styles['breakdownItem']}>
-              <span className={`${styles['breakdownBadge']} ${styles['badgeInProgress']}`}>IN PROGRESS</span>
+              <span className={`${styles['breakdownBadge']} ${styles['badgeInProgress']}`}>EN PROGRESO</span>
               <span className={styles['breakdownCount']}>{technician.ticketsByStatus.IN_PROGRESS}</span>
             </div>
           )}
           {technician.ticketsByStatus.WAITING_FOR_PARTS > 0 && (
             <div className={styles['breakdownItem']}>
-              <span className={`${styles['breakdownBadge']} ${styles['badgeWaiting']}`}>WAITING</span>
+              <span className={`${styles['breakdownBadge']} ${styles['badgeWaiting']}`}>ESPERANDO</span>
               <span className={styles['breakdownCount']}>{technician.ticketsByStatus.WAITING_FOR_PARTS}</span>
             </div>
           )}
@@ -170,34 +179,42 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
           <div className={styles['priorityAlert']}>
             {technician.ticketsByPriority.URGENT > 0 && (
               <span className={styles['priorityUrgent']}>
-                🔴 {technician.ticketsByPriority.URGENT} urgent
+                🔴 {technician.ticketsByPriority.URGENT} urgente{technician.ticketsByPriority.URGENT !== 1 ? 's' : ''}
               </span>
             )}
             {technician.ticketsByPriority.HIGH > 0 && (
               <span className={styles['priorityHigh']}>
-                🟡 {technician.ticketsByPriority.HIGH} high
+                🟡 {technician.ticketsByPriority.HIGH} alta{technician.ticketsByPriority.HIGH !== 1 ? 's' : ''}
               </span>
             )}
           </div>
         )}
       </div>
 
-      <div className={styles['actions']}>
+      <div className={styles['actions']} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button
           type="button"
           onClick={() => setShowTickets(!showTickets)}
           className={styles['actionButton']}
           aria-expanded={showTickets}
           aria-controls={`technician-tickets-${technician.id}`}
+          style={{ flex: 1 }}
         >
-          {showTickets ? '▲ Hide Tickets' : `▼ View Tickets (${technician.tickets.length})`}
+          {showTickets ? '▲ Ocultar Tickets' : `▼ Ver Tickets (${technician.tickets.length})`}
         </button>
+        <Link
+          href={`/dashboard/technicians/${technician.id}/availability`}
+          className={styles['actionButton']}
+          style={{ textAlign: 'center', textDecoration: 'none', flex: 1 }}
+        >
+          Disponibilidad
+        </Link>
       </div>
 
       {showTickets && technician.tickets.length > 0 && (
         <div id={`technician-tickets-${technician.id}`} className={styles['ticketsList']}>
           {technician.tickets.map((ticket) => (
-            <a
+            <Link
               key={ticket.id}
               href={`/dashboard/tickets/${ticket.id}`}
               className={styles['ticketItem']}
@@ -210,7 +227,7 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
               </div>
               <div className={styles['ticketTitle']}>{ticket.title}</div>
               <div className={styles['ticketCustomer']}>{ticket.customer.name}</div>
-            </a>
+            </Link>
           ))}
         </div>
       )}

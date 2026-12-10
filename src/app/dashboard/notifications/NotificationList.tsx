@@ -40,8 +40,14 @@ interface Props {
 
 export default function NotificationList({ initialNotifications, totalPages, currentPage, totalCount }: Props) {
     const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
+    const [prevInitialNotifications, setPrevInitialNotifications] = useState<Notification[]>(initialNotifications);
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
+
+    if (initialNotifications !== prevInitialNotifications) {
+        setPrevInitialNotifications(initialNotifications);
+        setNotifications(initialNotifications);
+    }
 
     const unreadCount = notifications.filter(n => !n.isRead).length;
 

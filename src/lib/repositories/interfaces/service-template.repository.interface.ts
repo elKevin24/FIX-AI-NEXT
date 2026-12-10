@@ -1,4 +1,4 @@
-import { ServiceCategory } from '@prisma/client';
+import { ServiceCategory, TicketPriority } from '@prisma/client';
 
 export interface ServiceTemplateFilters {
     category?: ServiceCategory;
@@ -11,7 +11,7 @@ export interface ServiceTemplateCreateInput {
     category: ServiceCategory;
     defaultTitle: string;
     defaultDescription: string;
-    defaultPriority?: string;
+    defaultPriority?: TicketPriority;
     estimatedDuration?: number | null;
     laborCost?: number | null;
     isActive?: boolean;

@@ -1,20 +1,43 @@
 'use client';
 
-import React from 'react';
-import { useActionState } from 'react';
+import React, { useActionState, useEffect, useRef } from 'react';
 import { createUnavailability } from '@/lib/technician-actions';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 
-// Reuse existing form styles or create simple ones
 const styles = {
     form: { display: 'flex', flexDirection: 'column' as const, gap: '1rem' },
     fieldGroup: { display: 'flex', flexDirection: 'column' as const, gap: '0.5rem' },
-    label: { fontWeight: 600, fontSize: '0.875rem' },
-    input: { padding: '0.75rem', border: '1px solid #e2e8f0', borderRadius: '0.5rem' },
-    select: { padding: '0.75rem', border: '1px solid #e2e8f0', borderRadius: '0.5rem', backgroundColor: 'white' },
-    textarea: { padding: '0.75rem', border: '1px solid #e2e8f0', borderRadius: '0.5rem', minHeight: '80px' },
-    errorBox: { backgroundColor: '#fef2f2', color: '#b91c1c', padding: '0.75rem', borderRadius: '0.5rem', fontSize: '0.875rem' },
+    label: { fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-text-primary)' },
+    input: {
+        padding: '0.75rem',
+        border: '1px solid var(--color-border-medium)',
+        borderRadius: 'var(--radius-base, 0.5rem)',
+        backgroundColor: 'var(--color-surface)',
+        color: 'var(--color-text-primary)',
+    },
+    select: {
+        padding: '0.75rem',
+        border: '1px solid var(--color-border-medium)',
+        borderRadius: 'var(--radius-base, 0.5rem)',
+        backgroundColor: 'var(--color-surface)',
+        color: 'var(--color-text-primary)',
+    },
+    textarea: {
+        padding: '0.75rem',
+        border: '1px solid var(--color-border-medium)',
+        borderRadius: 'var(--radius-base, 0.5rem)',
+        backgroundColor: 'var(--color-surface)',
+        color: 'var(--color-text-primary)',
+        minHeight: '80px',
+    },
+    errorBox: {
+        backgroundColor: 'var(--color-error-50, #fef2f2)',
+        color: 'var(--color-error-700, #b91c1c)',
+        padding: '0.75rem',
+        borderRadius: 'var(--radius-base, 0.5rem)',
+        fontSize: '0.875rem',
+    },
 };
 
 interface AddAvailabilityDialogProps {
@@ -34,10 +57,12 @@ const REASON_OPTIONS = [
 
 export function AddAvailabilityDialog({ userId, isOpen, onClose, onSuccess }: AddAvailabilityDialogProps) {
   const [state, action, isPending] = useActionState(createUnavailability, null);
+  const lastHandledStateRef = useRef<typeof state>(null);
 
-  // Close on success
-  React.useEffect(() => {
-    if (state?.success) {
+  // Close only once per new successful submission so reopening never auto-closes
+  useEffect(() => {
+    if (state?.success && state !== lastHandledStateRef.current) {
+      lastHandledStateRef.current = state;
       onSuccess?.();
       onClose();
     }
@@ -51,13 +76,13 @@ export function AddAvailabilityDialog({ userId, isOpen, onClose, onSuccess }: Ad
       size="md"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isPending}>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>
             Cancelar
           </Button>
-          <Button 
-            variant="primary" 
-            type="submit" 
-            form="add-availability-form" 
+          <Button
+            variant="primary"
+            type="submit"
+            form="add-availability-form"
             isLoading={isPending}
           >
             Guardar
@@ -67,7 +92,7 @@ export function AddAvailabilityDialog({ userId, isOpen, onClose, onSuccess }: Ad
     >
       <form id="add-availability-form" action={action} style={styles['form']}>
         <input type="hidden" name="userId" value={userId} />
-        
+
         <div style={styles['fieldGroup']}>
             <label htmlFor="reason" style={styles['label']}>Motivo *</label>
             <select name="reason" id="reason" style={styles['select']} required defaultValue="">
@@ -95,12 +120,12 @@ export function AddAvailabilityDialog({ userId, isOpen, onClose, onSuccess }: Ad
         </div>
 
         {state?.message && !state.success && (
-          <div style={styles['errorBox']}>
+          <div role="alert" style={styles['errorBox']}>
             {state.message}
             {state.errors && (
                 <ul style={{ marginTop: '0.5rem', paddingLeft: '1rem' }}>
-                    {Object.values(state.errors).flat().map((err: any, i) => (
-                        <li key={i}>{err}</li>
+                    {Object.values(state.errors).flat().map((err, i) => (
+                        <li key={i}>{String(err)}</li>
                     ))}
                 </ul>
             )}

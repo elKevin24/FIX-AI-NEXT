@@ -21,4 +21,19 @@ describe('ExportButton component', () => {
     expect(createElementSpy).toHaveBeenCalledWith('a');
     createElementSpy.mockRestore();
   });
+
+  it('toggles menu via click and closes on Escape for mobile and keyboard users', () => {
+    render(<ExportButton type="tickets" />);
+    const trigger = screen.getByRole('button', { name: /exportar/i });
+
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
 });

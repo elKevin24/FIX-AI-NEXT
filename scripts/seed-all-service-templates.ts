@@ -239,7 +239,7 @@ async function main() {
 
 ⏱️ Tiempo estimado: 90 minutos
 📋 Garantía: 15 días`,
-        defaultPriority: 'Low',
+        defaultPriority: 'LOW' as const,
         estimatedDuration: 90,
         laborCost: 100.00,
         isActive: true,
@@ -268,7 +268,7 @@ async function main() {
 
 ⏱️ Tiempo estimado: 2.5 horas
 📋 Garantía: 30 días`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM' as const,
         estimatedDuration: 150,
         laborCost: 180.00,
         isActive: true,
@@ -296,7 +296,7 @@ async function main() {
 
 ⏱️ Tiempo estimado: 30 minutos
 📋 Ideal para: Mantenimiento básico rutinario`,
-        defaultPriority: 'Low',
+        defaultPriority: 'LOW' as const,
         estimatedDuration: 30,
         laborCost: 50.00,
         isActive: true,
@@ -327,7 +327,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 2 horas
 📋 Garantía: 90 días en mano de obra
 ⚠️ Nota: El costo del display se cotiza según modelo`,
-        defaultPriority: 'High',
+        defaultPriority: 'HIGH' as const,
         estimatedDuration: 120,
         laborCost: 150.00,
         isActive: true,
@@ -355,7 +355,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 1.5 horas
 📋 Garantía: 6 meses en batería nueva
 ⚠️ Nota: El costo de la batería se cotiza según modelo`,
-        defaultPriority: 'High',
+        defaultPriority: 'HIGH' as const,
         estimatedDuration: 90,
         laborCost: 100.00,
         isActive: true,
@@ -384,7 +384,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 2 horas
 📋 Garantía: 30 días
 💡 Incluye: Licencia de antivirus básico`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM' as const,
         estimatedDuration: 120,
         laborCost: 120.00,
         isActive: true,
@@ -413,7 +413,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 3 horas
 📋 Garantía: 1 año en SSD nuevo
 💡 Beneficio: Hasta 10x más velocidad de arranque`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM' as const,
         estimatedDuration: 180,
         laborCost: 150.00,
         isActive: true,
@@ -442,7 +442,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 45 minutos
 📋 Garantía: 1 año en memoria nueva
 💡 Beneficio: Mejor rendimiento multitarea`,
-        defaultPriority: 'Low',
+        defaultPriority: 'LOW' as const,
         estimatedDuration: 45,
         laborCost: 80.00,
         isActive: true,
@@ -473,7 +473,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 2.5 horas
 📋 Nota: Cliente debe proporcionar licencia del SO
 💡 Incluye: Configuración básica de red y seguridad`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM' as const,
         estimatedDuration: 150,
         laborCost: 140.00,
         isActive: true,
@@ -499,7 +499,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 1 hora
 📋 Nota: Cliente debe proporcionar licencias
 💡 Incluye: Configuración de correo y calendarios`,
-        defaultPriority: 'Low',
+        defaultPriority: 'LOW' as const,
         estimatedDuration: 60,
         laborCost: 80.00,
         isActive: true,
@@ -528,7 +528,7 @@ Procedimiento:
 ⏱️ Tiempo estimado: 1 hora
 📋 Incluye: Informe escrito detallado
 ⚠️ Nota: Cliente decide si autoriza reparación después`,
-        defaultPriority: 'Medium',
+        defaultPriority: 'MEDIUM' as const,
         estimatedDuration: 60,
         laborCost: 100.00,
         isActive: true,

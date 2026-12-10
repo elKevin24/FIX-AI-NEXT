@@ -19,10 +19,11 @@ async function getUser(email: string) {
         const normalizedEmail = email.trim().toLowerCase();
         // Buscar usuario por email (puede haber múltiples en diferentes tenants)
         // En login, el usuario solo provee email, así que buscamos el primero activo
-        const user = await prisma.user.findUnique({
+        const user = await prisma.user.findFirst({
             where: {
                 email: normalizedEmail,
             },
+            orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
             include: { tenant: true },
         });
         return user;

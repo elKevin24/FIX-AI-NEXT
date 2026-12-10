@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useActionState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateTicketStatus } from '@/lib/actions';
@@ -45,9 +45,21 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
     const [showReopenDialog, setShowReopenDialog] = useState(false);
 
     // Direct Actions (Start, Resume, Close)
-    const [, startAction, isStarting] = useActionState(updateTicketStatus, null);
-    const [, resumeAction, isResuming] = useActionState(updateTicketStatus, null);
-    const [, closeAction, isClosing] = useActionState(updateTicketStatus, null);
+    const [startState, startAction, isStarting] = useActionState(updateTicketStatus, null);
+    const [resumeState, resumeAction, isResuming] = useActionState(updateTicketStatus, null);
+    const [closeState, closeAction, isClosing] = useActionState(updateTicketStatus, null);
+
+    const lastRefreshedRef = useRef<unknown>(null);
+
+    useEffect(() => {
+        const latestSuccess = [startState, resumeState, closeState].find(
+            (s) => s && typeof s === 'object' && 'success' in s && s.success && s !== lastRefreshedRef.current
+        );
+        if (latestSuccess) {
+            lastRefreshedRef.current = latestSuccess;
+            router.refresh();
+        }
+    }, [startState, resumeState, closeState, router]);
 
     const handleStatusChangeSuccess = () => {
         router.refresh();
@@ -61,6 +73,7 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
             case 'OPEN': return 'Abierto';
             case 'IN_PROGRESS': return 'En Progreso';
             case 'WAITING_FOR_PARTS': return 'Esperando Repuestos';
+            case 'WAITING_APPROVAL': return 'Esperando Aprobación';
             case 'RESOLVED': return 'Resuelto';
             case 'CLOSED': return 'Cerrado';
             case 'CANCELLED': return 'Cancelado';
@@ -165,6 +178,33 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
 
                         <Button 
                             variant="danger" 
+                            onClick={() => setShowCancelDialog(true)}
+                            disabled={!canAct}
+                        >
+                            ✕ Cancelar
+                        </Button>
+                    </>
+                )}
+
+                {/* WAITING_APPROVAL Actions */}
+                {ticket.status === 'WAITING_APPROVAL' && (
+                    <>
+                        <form action={resumeAction}>
+                            <input type="hidden" name="ticketId" value={ticket.id} />
+                            <input type="hidden" name="status" value="IN_PROGRESS" />
+                            <input type="hidden" name="note" value="Aprobado y reanudado en progreso" />
+                            <Button
+                                variant="primary"
+                                type="submit"
+                                isLoading={isResuming}
+                                disabled={!isAdmin}
+                            >
+                                ▶ Aprobar y Reanudar
+                            </Button>
+                        </form>
+
+                        <Button
+                            variant="danger"
                             onClick={() => setShowCancelDialog(true)}
                             disabled={!canAct}
                         >
