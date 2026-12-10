@@ -52,7 +52,9 @@ Los commits aparecen en orden cronológico. Cada corrección permitió avanzar a
 | `1917375` | Hizo la prueba compatible con los errores de serialización/concurrencia que puede devolver PostgreSQL. | El run [`48605894687`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48605894687) llegó a Playwright y falló porque `http://localhost:3000` ya estaba en uso. |
 | `970e164` | Aumentó la espera del smoke check de Next.js de 30 a 90 segundos. | El run [`48608011048`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48608011048) también llegó a Playwright, pero continuó el conflicto de puerto 3000. El timeout y el conflicto de servidor eran problemas distintos. |
 | `820734c` | Estableció `reuseExistingServer: true` en `playwright.config.ts` para reutilizar el servidor disponible en CI. | El run [`48610350908`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48610350908) superó el conflicto de puerto y llegó a la carga de pruebas; falló porque no existía el paquete `@axe-core/playwright`. |
-| `186cb40` | Añadió `@axe-core/playwright` a `devDependencies` y al lockfile. | El run [`48612418546`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48612418546) cargó Playwright y llegó a autenticación. Es el commit actualmente desplegado en Vercel, pero su CI E2E aún falla. |
+| `186cb40` | Añadió `@axe-core/playwright` a `devDependencies` y al lockfile. | El run [`48612418546`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48612418546) cargó Playwright y llegó a autenticación. Su CI E2E falló en el login QA. |
+| `9a98fda` | Cambió `reuseExistingServer` para reutilizar el servidor solamente fuera de CI. | El run [`48633457698`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48633457698) demostró que el conflicto del puerto 3000 reapareció; Playwright no llegó a ejecutar las pruebas. Fue revertido. |
+| `fc559ff` | Restauró `reuseExistingServer: true` tras la evidencia remota anterior. | Devuelve la configuración que anteriormente permitió superar el conflicto de puerto. Requiere un nuevo run para volver a verificar el punto de fallo de autenticación. |
 
 ## 5. Fallo pendiente en GitHub Actions
 
@@ -101,7 +103,7 @@ En el commit posterior `9a98fda`, incluido junto con esta documentación, consta
 reuseExistingServer: !process.env['CI']
 ```
 
-El ajuste `9a98fda` vuelve a reutilizar el servidor solamente fuera de CI. Una ejecución local previa **no certifica su comportamiento en GitHub Actions**: el siguiente run remoto debe confirmar que no reaparece el conflicto del puerto 3000 documentado en la sección 4.
+El ajuste `9a98fda` volvió a reutilizar el servidor solamente fuera de CI, pero el run [`48633457698`](https://github.com/elKevin24/FIX-AI-NEXT/actions/runs/48633457698) confirmó que el conflicto del puerto 3000 reapareció antes de ejecutar las pruebas. El commit `fc559ff` revirtió ese ajuste y restauró `reuseExistingServer: true`. Una ejecución local previa no certifica el comportamiento en GitHub Actions; la configuración vigente debe validarse con un nuevo run remoto.
 
 ## 7. Vercel y GitHub no representan el mismo estado
 

@@ -10,7 +10,7 @@ Registro de cambios y nuevas funcionalidades implementadas en el proyecto.
 - **Instalación reproducible**: sincronizados `package.json` y `package-lock.json` en `c5063ee` y `18e14d3`; añadida la dependencia E2E `@axe-core/playwright` en `186cb40`.
 - **Validación y audit**: permitidos los tokens de `next/font` en `b38971f` y establecido `npm audit` como informativo en `42f44b5` mientras no exista corrección disponible para determinados advisories.
 - **PostgreSQL/integración**: ajustados timeout y clasificación de errores de concurrencia en `db15cc3` y `1917375`.
-- **Arranque y Playwright**: ampliado el smoke check a 90 segundos en `970e164` y habilitada la reutilización del servidor CI en `820734c`; el ajuste posterior `9a98fda` limita la reutilización a entornos no CI y queda sujeto a validación remota.
+- **Arranque y Playwright**: ampliado el smoke check a 90 segundos en `970e164` y habilitada la reutilización del servidor CI en `820734c`. El ajuste `9a98fda` reabrió el conflicto del puerto 3000 en el run `48633457698`; `fc559ff` lo revirtió y restauró la configuración remota estable.
 
 ### 📊 Estado Verificado
 - **Vercel**: commit `186cb40` desplegado en producción con estado `Ready` y endpoints de salud operativos.
