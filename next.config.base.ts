@@ -104,9 +104,12 @@ function buildSecurityHeaders() {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
+    // Issue #122: `https:` genérico permitía exfiltración a cualquier
+    // origen HTTPS. Allowlist: self + Vercel scripts + ingest de Sentry.
+    // dev añade ws:/wss: para HMR. Añadir orígenes explícitos si hace falta.
     isProduction
-      ? "connect-src 'self' https:"
-      : "connect-src 'self' https: wss: ws:",
+      ? "connect-src 'self' https://va.vercel-scripts.com https://*.sentry.io https://*.ingest.sentry.io"
+      : "connect-src 'self' https://va.vercel-scripts.com https://*.sentry.io https://*.ingest.sentry.io wss: ws:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -131,6 +134,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   allowedDevOrigins: ['localhost', '127.0.0.1', '*.run.app'],
   deploymentId: process.env['NEXT_DEPLOYMENT_ID'] || process.env['VERCEL_DEPLOYMENT_ID'] || undefined,
+
+  // exceljs (usado en /api/export) arrastra unzipper, cuyo require opcional de
+  // @aws-sdk/client-s3 rompe el bundleo de Turbopack si no está instalado.
+  serverExternalPackages: ['exceljs'],
 
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -197,6 +204,17 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+      {
+        // Issue #123: estado público de ticket NUNCA indexable (sin Disallow
+        // en robots.txt, para que el noindex sea visible a los crawlers).
+        source: '/tickets/status/:path*',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
           },
         ],
       },

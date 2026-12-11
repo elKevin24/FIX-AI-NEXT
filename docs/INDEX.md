@@ -2,6 +2,8 @@
 
 Bienvenido a la documentación del sistema Multi-Tenant Workshop Management.
 
+> **Fuente de verdad del estado (issue #130):** los issues abiertos en GitHub (`gh issue list`) y el último run de CI en `master`, **no** los porcentajes de los roadmaps de este índice, que pueden estar desactualizados. Ver también [`RUNBOOK.md`](RUNBOOK.md) (operación) y [`LICENSE_DECISION.md`](LICENSE_DECISION.md) (decisión de licencia).
+
 ---
 
 ## 🚀 Inicio Rápido

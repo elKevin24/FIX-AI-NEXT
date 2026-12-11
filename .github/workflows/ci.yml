@@ -44,8 +44,9 @@ jobs:
         run: npm run build
 
       - name: Security Audit (npm audit)
+        # Bloqueante: un high/critical debe fallar el CI (issue #127).
+        # El deploy a Vercel solo corre tras CI success (vercel-deploy.yml).
         run: npm audit --audit-level=high
-        continue-on-error: true
 
   e2e:
     name: E2E & PostgreSQL Integration
@@ -77,6 +78,10 @@ jobs:
       SEED_USER_PASSWORD: DevSeed#2026!
       E2E_ADMIN_PASSWORD: DevAdmin#2026!
       E2E_TECH_PASSWORD: DevSeed#2026!
+      # scripts/seed-superadmin.ts REQUIERE estos nombres (SUPERADMIN_*), no E2E_*.
+      # Deben coincidir con los defaults de tests/e2e/helpers/qa-helpers.ts (#121).
+      SUPERADMIN_EMAIL: adminkev@example.com
+      SUPERADMIN_PASSWORD: 'DevSuperAdmin#2026!'
 
     steps:
       - name: Checkout repository
@@ -102,6 +107,11 @@ jobs:
 
       - name: Seed database for E2E
         run: npx prisma db seed
+
+      - name: Seed platform superadmin for E2E
+        # prisma/seed.ts NO crea adminkev@example.com; sin este paso el setup
+        # serial de Playwright falla en el primer perfil y ningún spec corre (#121).
+        run: npx tsx scripts/seed-superadmin.ts
 
       - name: Build application
         run: npm run build

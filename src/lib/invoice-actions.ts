@@ -116,7 +116,8 @@ export async function getInvoices(filters?: {
  * Obtiene facturas paginadas, filtradas y ordenadas desde SQL
  */
 export async function getInvoicesPaginated(filters?: InvoicePaginatedFilters) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertInvoiceReadAccess(userRole);
   return await GetInvoicesPaginatedUseCase.execute(filters, tenantId, db);
 }
 
@@ -124,7 +125,8 @@ export async function getInvoicesPaginated(filters?: InvoicePaginatedFilters) {
  * Obtiene el resumen agregado (Total Facturado, Cobrado, Pendiente, Cantidad) del tenant
  */
 export async function getInvoiceSummaryStats(): Promise<InvoiceSummaryStats> {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertInvoiceReadAccess(userRole);
   return await GetInvoiceSummaryStatsUseCase.execute(tenantId, db);
 }
 

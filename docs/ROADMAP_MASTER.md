@@ -14,7 +14,7 @@
 | 1 | Roadmap General (legacy) | [`docs/archived/ROADMAP.md`](./archived/ROADMAP.md) | Producto completo (Features 1–4) | 🟢 Casos de Uso Core listos (Aprobación Cliente, Cortes Caja, Compras) | ~85% |
 | 2 | Plantillas de Servicio (Feature 2.5) | [`docs/archived/ROADMAP_SERVICE_TEMPLATES.md`](./archived/ROADMAP_SERVICE_TEMPLATES.md) | Sistema de plantillas de servicio | ✅ Implementado (Fases 1–6) | ~90% |
 | 3 | Triggers y Middleware | [`docs/TRIGGERS_MIDDLEWARE_ROADMAP.md`](./TRIGGERS_MIDDLEWARE_ROADMAP.md) | Integridad de datos en PostgreSQL + Prisma | 🟢 Completo (Triggers en DB, TenantPrisma, Tests y Docs) | ~95% |
-| 4 | Seguridad | [`docs/SECURITY_ROADMAP.md`](./SECURITY_ROADMAP.md) | Hardening P0–P3 | 🟢 Completo (P0-P3, CI/CD y dependencias limpias) | 100% |
+| 4 | Seguridad | [`docs/SECURITY_ROADMAP.md`](./SECURITY_ROADMAP.md) | Hardening P0–P3 | ⚠️ Hardening parcial — ver issues abiertos en GitHub (#99, #122, #127, #128) y el último run de CI; no afirmar "100% / dependencias limpias" sin esa evidencia (issue #130, revisado 2026-12-11) | — |
 | 5 | Frontend SEO/A11y/Performance | [`docs/ROADMAP_FRONTEND_AUDIT.md`](./ROADMAP_FRONTEND_AUDIT.md) | SEO, accesibilidad WCAG AA, performance | ✅ Auditoría WCAG 2.1 AA completada (15/15 issues `AUD-001`–`AUD-015` resueltos) | ~96% |
 | 6 | Ticket Workflow UI | [`docs/TICKET_WORKFLOW_ROADMAP.md`](./TICKET_WORKFLOW_ROADMAP.md) | UI del workflow de tickets | 🟢 UI & Backend sincronizados (Diálogos, Workflow, Timeline) | ~95% |
 | 7 | Mejoras del Sistema de Temas | [`docs/THEME_IMPROVEMENTS_ROADMAP.md`](./THEME_IMPROVEMENTS_ROADMAP.md) | Accesibilidad/UX de temas | 🟢 Sprints 1–2 completados + prefers-contrast | ~90% |

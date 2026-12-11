@@ -299,6 +299,7 @@ describe('POS Actions', () => {
               await expect(getPOSSales()).rejects.toThrow(AuthorizationError);
               await expect(getCustomersForPOS()).rejects.toThrow(AuthorizationError);
               await expect(getPOSSalesStats()).rejects.toThrow(AuthorizationError);
+              await expect(getPOSSalesPaginated()).rejects.toThrow(AuthorizationError);
           }
 
           (auth as any).mockResolvedValue({

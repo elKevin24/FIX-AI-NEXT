@@ -273,6 +273,8 @@ export class DeleteUserUseCase {
         _count: {
           select: {
             createdInvoices: true,
+            updatedInvoices: true,
+            invoiceHistory: true,
             receivedPayments: true,
             posSales: true,
             posQuotations: true,
@@ -303,6 +305,8 @@ export class DeleteUserUseCase {
     if (counts) {
       const blockingEntries: string[] = [];
       if ((counts['createdInvoices'] ?? 0) > 0) blockingEntries.push(`${counts['createdInvoices']} factura(s)`);
+      if ((counts['updatedInvoices'] ?? 0) > 0) blockingEntries.push(`${counts['updatedInvoices']} factura(s) actualizada(s)`);
+      if ((counts['invoiceHistory'] ?? 0) > 0) blockingEntries.push(`${counts['invoiceHistory']} registro(s) de historial de facturas`);
       if ((counts['receivedPayments'] ?? 0) > 0) blockingEntries.push(`${counts['receivedPayments']} pago(s)`);
       if ((counts['posSales'] ?? 0) > 0) blockingEntries.push(`${counts['posSales']} venta(s) POS`);
       if ((counts['posQuotations'] ?? 0) > 0) blockingEntries.push(`${counts['posQuotations']} cotización(es)`);

@@ -6,7 +6,7 @@
 [![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-Open-source, production-hardened **SaaS platform for electronics and repair workshops**, built on Next.js 16 (App Router), React 19, Prisma 7, and PostgreSQL 18 with strict multi-tenant isolation, Point of Sale (POS), inventory control, service templates, PDF/80mm thermal ticketing, and automated notifications.
+Open-source **SaaS platform for electronics and repair workshops**, built on Next.js 16 (App Router), React 19, Prisma 7, and PostgreSQL 18 with strict multi-tenant isolation, Point of Sale (POS), inventory control, service templates, PDF/80mm thermal ticketing, and automated notifications. *(Estado real: ver los issues abiertos en GitHub y el último run de CI — no asumir "production-hardened" sin revisar las puertas Go/No-Go vigentes, issue #130.)*
 
 ---
 
@@ -175,3 +175,5 @@ See [`.env.example`](./.env.example) for the complete template:
 Contributions are welcome! Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) before opening a pull request.
 
 This project is licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [`LICENSE`](./LICENSE) for the full official text. If you run a modified version of this software over a network and allow users to interact with it, you must make the complete corresponding source code available under the AGPL-3.0 license.
+
+> **Nota (issue #133):** esta sección es información general, **no asesoría legal**. La decisión sobre el modelo comercial/licencia (AGPL abierto, open-core o excepción comercial) debe tomarse y documentarse **antes** de monetizar, aceptar contribuciones externas con fines comerciales o publicar componentes cerrados. Ver [`docs/LICENSE_DECISION.md`](./docs/LICENSE_DECISION.md).

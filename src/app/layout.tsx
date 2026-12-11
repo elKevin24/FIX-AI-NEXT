@@ -91,12 +91,9 @@ export const metadata: Metadata = {
         statusBarStyle: "default",
         title: "FIX Workshop",
     },
-    alternates: {
-        canonical: siteUrl,
-        languages: {
-            es: siteUrl,
-        },
-    },
+    // Sin canonical global (issue #123): un canonical en RootLayout se hereda
+    // en TODAS las rutas. Cada ruta pública indexable declara el suyo.
+    // metadataBase (arriba) se conserva para resolver URLs relativas.
 };
 
 export const viewport: Viewport = {

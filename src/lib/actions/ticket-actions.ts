@@ -379,6 +379,8 @@ export async function updateTicketStatus(
             userRole: user.role as UserRole,
         });
 
+        revalidatePath(`/dashboard/tickets/${parseResult.data.ticketId}`);
+        revalidatePath('/dashboard/tickets');
         return { success: true, message: 'Estado actualizado' };
     } catch (error) {
         if (error instanceof AuthorizationError) {

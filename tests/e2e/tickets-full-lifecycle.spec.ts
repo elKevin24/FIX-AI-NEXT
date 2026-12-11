@@ -35,16 +35,10 @@ test.describe('Full Ticket Lifecycle', () => {
 
     const firstLink = page.locator('a:has-text("Detalle"), a:has-text("Ver Detalles")').first();
     await expect(firstLink).toBeVisible({ timeout: 10000 });
-    const href = await firstLink.getAttribute('href');
     await firstLink.click();
 
-    try {
-      await expect(page).toHaveURL(/\/dashboard\/tickets\/[a-zA-Z0-9-]{36}/, { timeout: 8000 });
-    } catch {
-      if (href) {
-        await page.goto(href);
-      }
-    }
+    // Assert duro (#121): sin fallback silencioso que oculte una redirección rota.
+    await expect(page).toHaveURL(/\/dashboard\/tickets\/[a-zA-Z0-9-]{36}/, { timeout: 8000 });
 
     const ticketUrl = page.url();
     const ticketId = ticketUrl.split('/').pop();
@@ -52,7 +46,6 @@ test.describe('Full Ticket Lifecycle', () => {
 
     // ── 3. Start Repair (OPEN → IN_PROGRESS) ──
     await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(800);
     const startBtn = page.locator('button:has-text("Iniciar Reparación")');
     await expect(startBtn).toBeVisible({ timeout: 10000 });
     await Promise.all([
@@ -67,35 +60,33 @@ test.describe('Full Ticket Lifecycle', () => {
     const partSelect = page.locator('select[name="partId"]');
     await partSelect.waitFor({ state: 'visible' });
     const partOptions = await partSelect.locator('option').all();
-    if (partOptions.length > 1) {
-      const firstPartValue = await partOptions[1].getAttribute('value');
-      if (firstPartValue) {
-        await partSelect.selectOption(firstPartValue);
-      }
-    }
+    // Assert duro (#121): el ciclo debe ejercitar repuestos reales, no saltarlos en silencio.
+    expect(partOptions.length).toBeGreaterThan(1);
+    const firstPartValue = await partOptions[1].getAttribute('value');
+    expect(firstPartValue).toBeTruthy();
+    await partSelect.selectOption(firstPartValue!);
     await page.fill('input[name="quantity"]', '1');
     await page.getByRole('button', { name: 'Agregar', exact: true }).click();
     await expect(partSelect).toBeHidden({ timeout: 10000 });
     await page.reload();
 
     const approveBtn = page.locator('button:has-text("Aprobar repuestos")');
-    if (await approveBtn.isVisible().catch(() => false)) {
-      await approveBtn.click();
-      await expect(approveBtn).toBeHidden({ timeout: 10000 });
-      await page.reload();
-    }
+    // Assert duro (#121): si se agregó un repuesto, la aprobación debe ejercitarse.
+    await expect(approveBtn).toBeVisible({ timeout: 10000 });
+    await approveBtn.click();
+    await expect(approveBtn).toBeHidden({ timeout: 10000 });
+    await page.reload();
 
     // ── 5. Add a Service ──
     await page.getByRole('button', { name: '+ Agregar Servicio' }).click();
     const serviceSelect = page.locator('select[name="serviceId"]');
     await serviceSelect.waitFor({ state: 'visible' });
     const serviceOptions = await serviceSelect.locator('option').all();
-    if (serviceOptions.length > 1) {
-      const firstServiceValue = await serviceOptions[1].getAttribute('value');
-      if (firstServiceValue) {
-        await serviceSelect.selectOption(firstServiceValue);
-      }
-    }
+    // Assert duro (#121): servicios reales disponibles, sin skip silencioso.
+    expect(serviceOptions.length).toBeGreaterThan(1);
+    const firstServiceValue = await serviceOptions[1].getAttribute('value');
+    expect(firstServiceValue).toBeTruthy();
+    await serviceSelect.selectOption(firstServiceValue!);
     await page.getByRole('button', { name: 'Agregar', exact: true }).click();
     await expect(serviceSelect).toBeHidden({ timeout: 10000 });
     await page.reload();
@@ -145,9 +136,9 @@ test.describe('Full Ticket Lifecycle', () => {
     const totalText = await totalValueSpan.textContent() || '';
     const totalAmount = parseFloat(totalText.replace(/[^0-9.-]/g, ''));
 
-    if (totalAmount > 0) {
-      await page.locator('input[type="number"]').fill(totalAmount.toString());
-    }
+    // Assert duro (#121): factura con total > 0; nunca registrar pago en silencio sin monto.
+    expect(totalAmount).toBeGreaterThan(0);
+    await page.locator('input[type="number"]').fill(totalAmount.toString());
 
     await page.locator('div[class*="modal"] select').selectOption('TRANSFER');
     await page.locator('button:has-text("Confirmar Pago")').click();

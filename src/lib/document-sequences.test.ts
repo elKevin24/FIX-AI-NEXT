@@ -37,14 +37,15 @@ describe('document-sequences (#115)', () => {
     expect(fallback).toHaveBeenCalledTimes(1);
   });
 
-  it('uses fallback when $queryRaw returns empty or invalid value', async () => {
+  it('throws (sin fallback no at&#243;mico) cuando $queryRaw responde sin valor v&#225;lido (#115)', async () => {
     const queryRaw = vi.fn().mockResolvedValueOnce([]);
     const fallback = vi.fn().mockResolvedValueOnce(15);
 
-    const next = await getNextAtomicSequence({ $queryRaw: queryRaw }, 'payment', tenantId, 2026, fallback);
+    await expect(
+      getNextAtomicSequence({ $queryRaw: queryRaw }, 'payment', tenantId, 2026, fallback)
+    ).rejects.toThrow('para payment');
 
-    expect(next).toBe(15);
-    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(fallback).not.toHaveBeenCalled();
   });
 
   it('formats sequential document numbers with configurable zero padding', () => {

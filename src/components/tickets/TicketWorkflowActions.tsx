@@ -254,43 +254,57 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
                 )}
             </div>
 
-            {/* Render Dialogs */}
-            <TakeTicketDialog 
+            {/* Render Dialogs — montaje condicional (#70): montar solo al abrir
+                para que cada apertura nazca con estado limpio; si el diálogo
+                vive siempre montado, el useActionState del éxito anterior
+                persiste y su effect re-dispara onClose al reabrir. */}
+            {showTakeDialog && (
+            <TakeTicketDialog
                 ticketId={ticket.id}
                 ticketTitle={ticket.title}
                 isOpen={showTakeDialog}
                 onClose={() => setShowTakeDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
+            )}
 
-            <ReopenTicketDialog 
+            {showReopenDialog && (
+            <ReopenTicketDialog
                 ticketId={ticket.id}
                 isOpen={showReopenDialog}
                 onClose={() => setShowReopenDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
+            )}
 
-            <CancelTicketDialog 
+            {showCancelDialog && (
+            <CancelTicketDialog
                 ticketId={ticket.id}
                 isOpen={showCancelDialog}
                 onClose={() => setShowCancelDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
-            
+            )}
+
+            {showResolveDialog && (
             <ResolveTicketDialog
                 ticketId={ticket.id}
                 isOpen={showResolveDialog}
                 onClose={() => setShowResolveDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
+            )}
 
+            {showWaitPartsDialog && (
             <WaitForPartsDialog
                 ticketId={ticket.id}
                 isOpen={showWaitPartsDialog}
                 onClose={() => setShowWaitPartsDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
+            )}
 
+            {showAssignDialog && (
             <AssignTechnicianDialog
                 ticketId={ticket.id}
                 currentTitle={ticket.title}
@@ -302,6 +316,7 @@ export default function TicketWorkflowActions({ ticket, availableUsers, isAdmin,
                 onClose={() => setShowAssignDialog(false)}
                 onSuccess={handleStatusChangeSuccess}
             />
+            )}
         </div>
     );
 }

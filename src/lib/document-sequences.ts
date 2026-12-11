@@ -66,7 +66,10 @@ export async function getNextAtomicSequence(
 
   const nextVal = Number(rows?.[0]?.last_value);
   if (!Number.isFinite(nextVal) || nextVal < 1) {
-    return await fallback();
+    // La query atómica sí respondió pero sin un valor válido: NO caer al
+    // fallback no atómico (findFirst+1), que reintroduce la colisión (#115).
+    // Solo se usa fallback cuando $queryRaw no existe (mocks de tests).
+    throw new Error(`Secuencia atómica inválida para ${kind} (${tenantId}/${year})`);
   }
   return nextVal;
 }

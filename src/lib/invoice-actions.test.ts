@@ -237,6 +237,8 @@ describe('invoice-actions.ts', () => {
         await expect(getInvoices()).rejects.toThrow(AuthorizationError);
         await expect(getInvoiceById(invoiceId)).rejects.toThrow(AuthorizationError);
         await expect(getFinancialStats()).rejects.toThrow(AuthorizationError);
+        await expect(getInvoicesPaginated()).rejects.toThrow(AuthorizationError);
+        await expect(getInvoiceSummaryStats()).rejects.toThrow(AuthorizationError);
       }
 
       (auth as any).mockResolvedValue({

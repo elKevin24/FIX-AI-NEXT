@@ -149,3 +149,28 @@ If you are adding or modifying backend files, also confirm zero `any` tokens wer
 5. Open a Pull Request targeting `master` and complete every item in `.github/PULL_REQUEST_TEMPLATE.md`.
 
 > **Security issues:** Never open a public issue or PR for a security vulnerability. Use [GitHub Private Security Advisories](https://github.com/elKevin24/FIX-AI-NEXT/security/advisories/new) instead.
+
+---
+
+## Branch protection & dependency policy (issues #127/#128)
+
+- `master` debe protegerse en GitHub (Settings → Branches): cambios solo vía Pull Request,
+  push directo bloqueado, y check requerido **`Typecheck, Lint, Test & Security Audit`**
+  (job `validate-and-test` de `.github/workflows/ci.yml`, actualizado antes de mergear).
+- El paso `npm audit --audit-level=high` es **bloqueante** (sin `continue-on-error`):
+  un high/critical en el árbol debe romper el CI. Los moderate no bloquean ese paso;
+  se revisan en la revisión de dependabot/outdated.
+- Dependencias: no se aceptan rangos `^` sobre versiones **beta** críticas.
+  `next-auth` está fijado exacto (`5.0.0-beta.32`) hasta migrar a una estable de Auth.js v5.
+- Parches/minores: revisión normal + CI verde. Majores y betas: revisión manual del
+  changelog, actualización aislada en un PR y `npm run check:all` completo antes de mergear.
+  Dependabot ignora `semver-major` globalmente (`.github/dependabot.yml`) a propósito.
+- `npm outdated` se revisa en cada release; lo diferido se anota en el issue/PR en vez
+  de actualizar por actualizar.
+- Desarrollo local / E2E: tras `npm run db:seed`, el perfil `superAdmin` NO lo crea el seed
+  de Prisma. Ejecuta `SUPERADMIN_EMAIL=... SUPERADMIN_PASSWORD=... npx tsx scripts/seed-superadmin.ts`
+  (script `neon:superadmin`) o el setup de Playwright fallará en el primer perfil (#121).
+- Cobertura (#129): umbrales globales 60/50/60/60 (statements/branches/functions/lines)
+  y umbrales por directorio crítico en `vitest.config.ts`. `src/app/api/cron/**` está en 0%
+  y no tiene piso positivo hasta que existan tests (#117); la rampa es +5 pts por release
+  en módulos críticos hasta ≥60% de líneas, nunca bajar umbrales para pasar el CI.

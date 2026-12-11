@@ -37,11 +37,22 @@ export default defineConfig({
         'vitest.config.ts',
         'src/**/*.d.ts',
       ],
+      // Issue #129: medido 2026-12-11 lines 70.73, statements 69.49,
+      // functions 68.14, branches 59.71. Margen bajo lo medido para
+      // bloquear regresiones. Rampa: +5 pts/release en críticos hasta
+      // >=60% lines; nunca bajar para pasar. src/app/api/cron/** está
+      // en 0% (issue #117): sin suelo positivo hasta tener tests.
       thresholds: {
-        statements: 35,
-        branches: 25,
-        functions: 35,
-        lines: 35,
+        statements: 60,
+        branches: 50,
+        functions: 60,
+        lines: 60,
+        'src/lib/actions/**': { statements: 50, branches: 40, functions: 60, lines: 50 },
+        'src/use-cases/pos/**': { statements: 70, branches: 60, functions: 75, lines: 70 },
+        'src/use-cases/invoices/**': { statements: 52, branches: 40, functions: 38, lines: 54 },
+        'src/use-cases/quotations/**': { statements: 85, branches: 70, functions: 90, lines: 85 },
+        'src/use-cases/credit-notes/**': { statements: 80, branches: 70, functions: 85, lines: 80 },
+        'src/use-cases/tickets/**': { statements: 75, branches: 70, functions: 75, lines: 75 },
       },
     },
   },

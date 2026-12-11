@@ -128,7 +128,7 @@ export class GenerateInvoiceFromTicketUseCase {
       const seq = parseInt(parts[parts.length - 1] || '0', 10);
       return isNaN(seq) ? 1 : seq + 1;
     });
-    const invoiceNumber = formatSequentialDocumentNumber('INV', nextInvoiceSeq, 4);
+    const invoiceNumber = formatSequentialDocumentNumber(`INV-${year}`, nextInvoiceSeq, 4);
 
     return await db.invoice.create({
       data: {
@@ -509,7 +509,7 @@ export class RegisterInvoicePaymentUseCase {
           return isNaN(seq) ? 1 : seq + 1;
         }
       );
-      const nextPaymentNumber = formatSequentialDocumentNumber('PAY', nextPaymentSeq, 4);
+      const nextPaymentNumber = formatSequentialDocumentNumber(`PAY-${year}`, nextPaymentSeq, 4);
 
       const payment = await tx.payment.create({
         data: {

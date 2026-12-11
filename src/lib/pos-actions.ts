@@ -124,7 +124,8 @@ export async function getPOSSales(filters?: POSSaleFilters) {
  * Returns paginated and server-sorted POS sales with optional filters applied.
  */
 export async function getPOSSalesPaginated(filters?: POSSalePaginatedFilters) {
-  const { tenantId, db } = await requireTenantSession();
+  const { tenantId, userRole, db } = await requireTenantSession();
+  assertPOSReadAccess(userRole);
   return await GetPOSSalesPaginatedUseCase.execute(filters, tenantId, db);
 }
 

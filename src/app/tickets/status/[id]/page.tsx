@@ -2,20 +2,24 @@ import { getTicketById } from '@/lib/actions';
 import TicketStatusCard from '@/components/tickets/TicketStatusCard';
 import { Metadata } from 'next';
 
-export async function generateMetadata({
-    params,
-}: {
-    params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-    const { id } = await params;
-    
-    const ticket = await getTicketById(id);
+export async function generateMetadata(): Promise<Metadata> {
+    // Issue #123: metadata genérica y NO indexable. Antes se exponía el
+    // título/status reales en <title>/OG y se llamaba getTicketById()
+    // aquí + en page() (doble consulta y doble rate-limit). Los datos
+    // reales solo van en el body, nunca en el head.
     return {
-        title: `Ticket ${id.substring(0, 8)} - ${ticket.title} | FIX Workshop`,
-        description: `Estado del ticket: ${ticket.status} - ${ticket.title}. Consulta el avance de tu reparación en FIX Workshop.`,
+        title: 'Estado de tu reparación | FIX Workshop',
+        description: 'Consulta el estado de tu reparación con el código de tu ticket.',
+        robots: {
+            index: false,
+            follow: false,
+            nocache: true,
+            googleBot: { index: false, follow: false, nocache: true },
+        },
         openGraph: {
-            title: `Ticket ${id.substring(0, 8)} - ${ticket.title} | FIX Workshop`,
-            description: `Estado del ticket: ${ticket.status} - ${ticket.title}. Consulta el avance de tu reparación en FIX Workshop.`,
+            title: 'Estado de tu reparación | FIX Workshop',
+            description: 'Consulta el estado de tu reparación con el código de tu ticket.',
+            type: 'website',
         },
     };
 }
