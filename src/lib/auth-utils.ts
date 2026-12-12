@@ -13,6 +13,7 @@
 
 import { UserRole, TicketStatus } from '@prisma/client';
 import { AuthorizationError } from '@/lib/errors/domain-errors';
+import { isSuperAdminRole } from '@/lib/authz';
 
 export type { UserRole };
 export { AuthorizationError };
@@ -389,10 +390,11 @@ export function hasPermission(role?: UserRole | string | null, permission?: Perm
 }
 
 /**
- * Verifica si el usuario es super administrador (plataforma)
+ * Verifica si el usuario es super administrador (plataforma).
+ * Delegado en la única fuente de verdad: src/lib/authz.ts.
  */
 export function isSuperAdmin(role?: UserRole | string | null): boolean {
-  return role === 'SUPER_ADMIN';
+  return isSuperAdminRole(role);
 }
 
 /**
