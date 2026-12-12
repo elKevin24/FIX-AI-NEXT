@@ -6,7 +6,7 @@
 
 - El proyecto se distribuye bajo **AGPL-3.0-only** (`LICENSE`, `package.json`, insignia en `README.md`).
 - La cláusula de uso en red de la AGPL implica que, si se ofrece una versión modificada como servicio a terceros (p. ej., SaaS a talleres), debe ofrecerse el código fuente correspondiente bajo AGPL-3.0 a los usuarios de ese servicio.
-- **Modelo comercial: SIN DECIDIR.** No hay componentes cerrados/propietarios en el repo hoy, no hay CLA (Contributor License Agreement) y las contribuciones se aceptan bajo AGPL-3.0-only (`CONTRIBUTING.md`).
+- **Modelo comercial: DECIDIDO (2026-12-12).** AGPL abierto tal cual: todo el proyecto se distribuye bajo AGPL-3.0-only, sin componentes cerrados ni CLA por ahora. Ver la sección "Decisión" al final de este documento.
 
 ## Decisión requerida antes de…
 
@@ -42,3 +42,10 @@ Paquetes con componentes **copyleft** detectados (revisar antes de cualquier dis
 - `@img/sharp-win32-x64` — Apache-2.0 AND LGPL-3.0-or-later
 
 El grueso del árbol es permisivo (MIT/Apache/BSD). Atención: `ua-parser-js` bajo AGPL-3.0-or-later merece revisión específica si alguna vez se distribuye una versión que lo incorpore de forma que no sea "mera agregación"; no es asesoría legal, es una alerta para la revisión del abogado.
+
+## Decisión registrada (2026-12-12)
+
+- **Modelo elegido: (a) AGPL abierto tal cual.** Todo el proyecto se mantiene bajo AGPL-3.0-only; no habrá componentes cerrados en el repo ni add-ons propietarios por ahora.
+- Si en el futuro se abre un modelo open-core o dual, hará falta un CLA **antes** de aceptar contribuciones externas sustanciales (ver checklist arriba).
+- Inventario de licencias transitivas: ver la sección siguiente. Los paquetes copyleft detectados (ua-parser-js AGPL, jszip GPL dual) ya conviven con la licencia AGPL del proyecto.
+- Esta decisión se registra a petición del titular del proyecto (issue #133) y se puede revisar más adelante.
