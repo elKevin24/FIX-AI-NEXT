@@ -112,6 +112,93 @@ describe('/api/tickets/[id]/attachments route', () => {
       expect(res.status).toBe(400);
     });
 
+    it('returns 404 when the ticket does not belong to the tenant', async () => {
+      mocks.ticketFindFirst.mockResolvedValue(null);
+
+      const res = await POST(createUploadRequest(null), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+      expect(res.status).toBe(404);
+    });
+
+    it('returns 400 when no file is provided', async () => {
+      const res = await POST(createUploadRequest(null), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toEqual({ error: 'No file provided' });
+    });
+
+    it('rejects files over 10MB and unsupported MIME types', async () => {
+      const oversized = {
+        name: 'big.png',
+        type: 'image/png',
+        size: 10 * 1024 * 1024 + 1,
+        arrayBuffer: async () => new ArrayBuffer(0),
+      } as unknown as File;
+      const tooBig = await POST(createUploadRequest(oversized), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+      expect(tooBig.status).toBe(400);
+      await expect(tooBig.json()).resolves.toEqual({ error: 'File size exceeds 10MB limit' });
+
+      const unsupported = createFakeFile(
+        'malware.exe',
+        'application/x-msdownload',
+        new TextEncoder().encode('MZ')
+      );
+      const badType = await POST(createUploadRequest(unsupported), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+      expect(badType.status).toBe(400);
+      await expect(badType.json()).resolves.toEqual({ error: 'File type not supported' });
+    });
+
+    it('rejects content whose magic number does not match the declared MIME type', async () => {
+      const fakePng = createFakeFile('fake.png', 'image/png', new TextEncoder().encode('not a png'));
+
+      const res = await POST(createUploadRequest(fakePng), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toEqual({
+        error: 'Invalid file content (Magic number mismatch)',
+      });
+      expect(mocks.attachmentCreate).not.toHaveBeenCalled();
+    });
+
+    it('accepts a valid WebP magic number', async () => {
+      const webpBytes = Uint8Array.from([
+        0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+      ]);
+      const webp = createFakeFile('photo.webp', 'image/webp', webpBytes);
+      mocks.attachmentCreate.mockResolvedValue({
+        id: ATTACHMENT_ID,
+        ticketId: TICKET_ID,
+        url: 'data:image/webp;base64,xxx',
+      });
+
+      const res = await POST(createUploadRequest(webp), {
+        params: Promise.resolve({ id: TICKET_ID }),
+      });
+
+      expect(res.status).toBe(200);
+    });
+
+    it('returns 503 in production when blob storage is not configured', async () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      try {
+        const txt = createFakeFile('notes.txt', 'text/plain', new TextEncoder().encode('ok'));
+        const res = await POST(createUploadRequest(txt), {
+          params: Promise.resolve({ id: TICKET_ID }),
+        });
+        expect(res.status).toBe(503);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('returns 429 when attachment upload rate limit is exceeded', async () => {
       mocks.checkActionRateLimit.mockResolvedValue({ success: false, retryAfter: 60 });
       const res = await POST(createUploadRequest(null), {
@@ -386,6 +473,68 @@ describe('/api/tickets/[id]/attachments route', () => {
       const res = await DELETE(req, { params: Promise.resolve({ id: TICKET_ID }) });
       expect(res.status).toBe(200);
       expect(mocks.attachmentDelete).toHaveBeenCalled();
+    });
+
+    it('returns 401 when unauthenticated and 403 for a role without edit permission', async () => {
+      mocks.auth.mockResolvedValueOnce(null);
+      const req = new NextRequest(
+        `http://localhost:3000/api/tickets/${TICKET_ID}/attachments?attachmentId=${ATTACHMENT_ID}`,
+        { method: 'DELETE' }
+      );
+      expect((await DELETE(req, { params: Promise.resolve({ id: TICKET_ID }) })).status).toBe(401);
+
+      mocks.auth.mockResolvedValueOnce({
+        user: { id: USER_ID, tenantId: TENANT_ID, role: 'VIEWER' },
+      });
+      expect((await DELETE(req, { params: Promise.resolve({ id: TICKET_ID }) })).status).toBe(403);
+    });
+
+    it('returns 429 with Retry-After when the delete rate limit is exceeded', async () => {
+      mocks.checkActionRateLimit.mockResolvedValueOnce({ success: false, retryAfter: 30 });
+
+      const req = new NextRequest(
+        `http://localhost:3000/api/tickets/${TICKET_ID}/attachments?attachmentId=${ATTACHMENT_ID}`,
+        { method: 'DELETE' }
+      );
+      const res = await DELETE(req, { params: Promise.resolve({ id: TICKET_ID }) });
+
+      expect(res.status).toBe(429);
+      expect(res.headers.get('Retry-After')).toBe('30');
+      expect(mocks.checkActionRateLimit).toHaveBeenCalledWith(
+        `${TENANT_ID}:${USER_ID}`,
+        'ticket-attachments-delete',
+        20,
+        60
+      );
+    });
+
+    it('still deletes the DB record when blob deletion fails', async () => {
+      process.env['BLOB_READ_WRITE_TOKEN'] = 'vercel_blob_rw_test_token';
+      mocks.attachmentFindFirst.mockResolvedValue({
+        id: ATTACHMENT_ID,
+        ticketId: TICKET_ID,
+        uploadedById: USER_ID,
+        url: 'https://abc.public.blob.vercel-storage.com/tickets/file.png',
+        ticket: { tenantId: TENANT_ID, assignedToId: USER_ID },
+      });
+      mocks.del.mockRejectedValueOnce(new Error('blob unavailable'));
+      mocks.attachmentDelete.mockResolvedValue({ id: ATTACHMENT_ID });
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const req = new NextRequest(
+        `http://localhost:3000/api/tickets/${TICKET_ID}/attachments?attachmentId=${ATTACHMENT_ID}`,
+        { method: 'DELETE' }
+      );
+      const res = await DELETE(req, { params: Promise.resolve({ id: TICKET_ID }) });
+
+      expect(res.status).toBe(200);
+      expect(mocks.del).toHaveBeenCalledWith(
+        'https://abc.public.blob.vercel-storage.com/tickets/file.png',
+        { token: 'vercel_blob_rw_test_token' }
+      );
+      expect(mocks.attachmentDelete).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID } });
+      expect(consoleError).toHaveBeenCalledWith('Blob delete error:', expect.any(Error));
+      consoleError.mockRestore();
     });
   });
 });

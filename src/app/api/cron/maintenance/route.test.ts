@@ -88,4 +88,19 @@ describe('/api/cron/maintenance (#119)', () => {
       },
     });
   });
+
+  it('returns 500 when a maintenance step fails', async () => {
+    vi.mocked(RunLogsMaintenanceUseCase.execute).mockRejectedValueOnce(new Error('db down'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await GET(
+      new Request('http://localhost/api/cron/maintenance', {
+        headers: { authorization: 'Bearer super-secret-cron-token-123' },
+      })
+    );
+
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({ error: 'Internal Server Error' });
+    consoleError.mockRestore();
+  });
 });
