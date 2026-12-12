@@ -1,10 +1,15 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useActionState } from 'react';
 import { authenticate } from '@/lib/actions';
 import Link from 'next/link';
 import { Eye, EyeOff, Lock, Mail, ArrowLeft, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  ANALYTICS_EVENTS,
+  cancelDeferredAnalyticsEvent,
+  deferAnalyticsEvent,
+} from '@/lib/analytics';
 import styles from './login.module.css';
 
 export default function LoginPage() {
@@ -15,6 +20,14 @@ export default function LoginPage() {
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // El login exitoso termina en un redirect del Server Action, así que el
+  // evento se difiere y lo consume el dashboard. Si hay error, se descarta.
+  useEffect(() => {
+    if (errorMessage) {
+      cancelDeferredAnalyticsEvent(ANALYTICS_EVENTS.loginSuccess);
+    }
+  }, [errorMessage]);
 
   const handleTogglePassword = (e?: React.MouseEvent<HTMLButtonElement>) => {
     if (e) {
@@ -70,7 +83,11 @@ export default function LoginPage() {
           </div>
 
           {/* Formulario */}
-          <form action={formAction} className={`${styles['form']} ${styles['animatedItem']}`}>
+          <form
+            action={formAction}
+            onSubmit={() => deferAnalyticsEvent(ANALYTICS_EVENTS.loginSuccess)}
+            className={`${styles['form']} ${styles['animatedItem']}`}
+          >
             {/* Email Field */}
             <div className={styles['inputGroup']}>
               <label htmlFor="email" className={styles['label']}>

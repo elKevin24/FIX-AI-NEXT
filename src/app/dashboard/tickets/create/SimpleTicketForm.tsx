@@ -5,6 +5,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createBatchTickets } from '@/lib/actions';
 import { createTicketFromTemplate } from '@/lib/service-template-actions';
+import {
+    ANALYTICS_EVENTS,
+    cancelDeferredAnalyticsEvent,
+    deferAnalyticsEvent,
+    trackEvent,
+} from '@/lib/analytics';
 import { Input, Select, Textarea, Button, Alert } from '@/components/ui';
 import PageHeader from '@/components/PageHeader';
 import CustomerSearch from '@/components/tickets/CustomerSearch';
@@ -62,6 +68,19 @@ const CHECKLIST_TAGS = [
     '💧 Mojado/Humedad',
 ];
 
+/**
+ * Un redirect de Server Action rechaza la promesa con un error especial que
+ * Next maneja internamente. No es un fallo del formulario: no hay que mostrar
+ * error ni descartar el evento de analítica diferido.
+ */
+function isNextRedirectError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null || !('digest' in error)) {
+        return false;
+    }
+    const digest = (error as { digest?: unknown }).digest;
+    return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT');
+}
+
 export default function SimpleTicketForm() {
     const router = useRouter();
     const [customer, setCustomer] = useState<Customer | null>(null);
@@ -104,6 +123,10 @@ export default function SimpleTicketForm() {
                 if (devices[0]?.deviceModel) templateFormData.append('deviceModel', devices[0].deviceModel);
 
                 const ticket = await createTicketFromTemplate(templateFormData);
+                trackEvent(ANALYTICS_EVENTS.ticketCreated, {
+                    deviceType: devices[0]?.deviceType,
+                    ticketCount: 1,
+                });
                 router.push(`/dashboard/tickets/${ticket.id}`);
             } else {
                 formData.set('customerName', customer.name);
@@ -114,14 +137,20 @@ export default function SimpleTicketForm() {
                 if (customer.nit) formData.set('customerNit', customer.nit);
                 formData.set('tickets', JSON.stringify(devices));
 
+                // El Server Action redirige en éxito; el flag lo consume la
+                // página de tickets. Si vuelve con error, se descarta.
+                deferAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
                 const result = await createBatchTickets(null, formData);
                 if (result && result.message) {
+                    cancelDeferredAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
                     setError(result.message);
                     setIsPending(false);
                     return;
                 }
             }
         } catch (err: any) {
+            if (isNextRedirectError(err)) return;
+            cancelDeferredAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
             setError(err.message || 'Error al crear el ticket');
             setIsPending(false);
         }

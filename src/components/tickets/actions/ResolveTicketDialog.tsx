@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useActionState } from 'react';
 import { updateTicketStatus } from '@/lib/actions';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import styles from './TicketDialogs.module.css';
 
 interface ResolveTicketDialogProps {
@@ -16,9 +17,14 @@ interface ResolveTicketDialogProps {
 
 export function ResolveTicketDialog({ ticketId, isOpen, onClose, onSuccess }: ResolveTicketDialogProps) {
   const [state, action, isPending] = useActionState(updateTicketStatus, null);
+  const trackedRef = useRef(false);
 
   useEffect(() => {
     if (state?.success) {
+      if (!trackedRef.current) {
+        trackedRef.current = true;
+        trackEvent(ANALYTICS_EVENTS.ticketResolved);
+      }
       onSuccess?.();
       onClose();
     }

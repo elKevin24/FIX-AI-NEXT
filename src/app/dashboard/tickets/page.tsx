@@ -14,6 +14,7 @@ import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
 import styles from './tickets.module.css';
 import TicketsClient from './TicketsClient';
+import DeferredAnalyticsEvent from '@/components/analytics/DeferredAnalyticsEvent';
 
 import PaginationControls from '@/components/ui/PaginationControls';
 
@@ -188,6 +189,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
 
     return (
         <div className={styles['container']}>
+            <DeferredAnalyticsEvent event="ticket_created" />
             <PageHeader
                 title="Tickets"
                 subtitle="Gestiona las órdenes de servicio y su estado"

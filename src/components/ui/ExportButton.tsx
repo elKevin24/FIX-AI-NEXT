@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import styles from './ExportButton.module.css';
 
 interface Props {
@@ -50,6 +51,10 @@ export default function ExportButton({ type, className = '' }: Props) {
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            trackEvent(ANALYTICS_EVENTS.exportGenerated, {
+                format,
+                resource: type,
+            });
         } catch (e) {
             console.error(e);
         } finally {

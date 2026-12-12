@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { openCashRegister, closeCashRegister, registerCashTransaction } from '@/lib/cash-register-actions';
+import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import { formatCurrency } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';
 import styles from './cash-register.module.css';
@@ -72,6 +73,7 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
           ...created,
           transactions: Array.isArray((created as any).transactions) ? (created as any).transactions : [],
         });
+        trackEvent(ANALYTICS_EVENTS.cashRegisterOpened);
       }
       setOpeningBalance('');
       router.refresh();

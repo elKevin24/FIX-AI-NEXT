@@ -8,6 +8,7 @@ import TopNav from '@/components/dashboard/TopNav';
 import { ToastProvider } from '@/context/ToastContext';
 import ToastContainer from '@/components/ui/ToastContainer';
 import PresenceTracker from '@/components/dashboard/PresenceTracker';
+import DeferredAnalyticsEvent from '@/components/analytics/DeferredAnalyticsEvent';
 // We don't import Sidebar.module.css here, the component handles it.
 
 export default async function DashboardLayout({
@@ -47,6 +48,7 @@ export default async function DashboardLayout({
     return (
         <ToastProvider>
             <PresenceTracker />
+            <DeferredAnalyticsEvent event="login_success" />
             <div className={styles['container']}>
                 <Sidebar logoutButton={logoutButton} userRole={session?.user?.role} />
                 <main id="main-content" tabIndex={-1} className={styles['mainContent']}>

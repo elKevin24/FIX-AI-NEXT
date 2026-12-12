@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { PaymentMethod } from '@prisma/client';
 import { createPOSSale, getPartsForPOS } from '@/lib/pos-actions';
+import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -232,6 +233,11 @@ export default function POSClient({
 
             setSuccess(`Venta ${result.saleNumber} completada exitosamente`);
             setShowPaymentModal(false);
+
+            trackEvent(ANALYTICS_EVENTS.posSaleCompleted, {
+                itemCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+                paymentMethod: payments.length === 1 ? payments[0]?.paymentMethod : undefined,
+            });
 
             // Refresh parts list
             const updatedParts = await getPartsForPOS();

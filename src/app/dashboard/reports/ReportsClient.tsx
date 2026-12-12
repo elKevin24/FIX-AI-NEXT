@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { Download } from 'lucide-react';
 import { getReportData } from '@/lib/report-actions';
 import { formatCurrency } from '@/lib/utils';
+import { ANALYTICS_EVENTS, trackEvent, trackEventOnce } from '@/lib/analytics';
 import { Button } from '@/components/ui';
 import PageHeader from '@/components/PageHeader';
 import styles from './reports.module.css';
@@ -57,6 +58,12 @@ export default function ReportsClient({ initialData }: Props) {
   const [data, setData] = useState<ReportData>(initialData);
   const [isPending, startTransition] = useTransition();
 
+  // Idempotente: trackEventOnce evita duplicados por el doble montaje de
+  // efectos de React StrictMode.
+  useEffect(() => {
+    trackEventOnce(ANALYTICS_EVENTS.reportViewed);
+  }, []);
+
   // Date range state
   const today = new Date();
   const thirtyDaysAgo = new Date();
@@ -107,6 +114,10 @@ export default function ReportsClient({ initialData }: Props) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    trackEvent(ANALYTICS_EVENTS.exportGenerated, {
+      format: 'csv',
+      resource: 'reports',
+    });
   };
 
   const statusData = data.ticketsByStatus.map((s) => ({
