@@ -13,7 +13,7 @@
 | Export XLSX | `src/app/api/export/[type]/route.ts` (único uso de exceljs, solo escritura) | #126 cerrado en código (ver `SECURITY.md`) |
 | DB | Neon Postgres (Prisma 7) | #131 cuotas/salida |
 | Rate limiting / proxy | Upstash Redis vía `src/proxy.ts` | #101 colisión de prefijos abierto |
-| Adjuntos | Vercel Blob (hoy `access: public`) | #99 abierto — tratar URLs de Blob como públicas |
+| Adjuntos | Vercel Blob (hoy `access: public`, limitación de `@vercel/blob@0.27.x`) | #99 cerrado — el cliente solo ve el proxy autenticado; tratar URLs de Blob como públicas |
 | Email | Resend / SMTP (`EMAIL_PROVIDER`) | #100 fuga en correos abierto |
 | Observabilidad | Sentry (`@sentry/nextjs`), `/api/health`, `/api/ready` | — |
 | Crons | GitHub Actions `cron-sla.yml` (horario), `cron-maintenance.yml`; Vercel Cron diario (`vercel.json`) | Ver §6 |
