@@ -27,6 +27,15 @@ function createFieldError(message: string, fieldErrors: Record<string, string[]>
   return error;
 }
 
+/** P2002 = violación de restricción única (carrera entre la comprobación previa y el INSERT/UPDATE). */
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: string }).code === 'P2002'
+  );
+}
+
 export interface CreateManagedUserInput {
   email: string;
   firstName?: string | null;
@@ -84,19 +93,28 @@ export class CreateManagedUserUseCase {
     const lastName = input.lastName || '';
     const name = input.name || `${firstName} ${lastName}`.trim() || input.email;
 
-    const newUser = await userRepo.create({
-      email: input.email,
-      firstName,
-      lastName,
-      name,
-      password: hashedPassword,
-      role: input.role,
-      tenantId,
-      isActive: true,
-      passwordMustChange,
-      createdById: creatorId,
-      updatedById: creatorId,
-    });
+    let newUser;
+    try {
+      newUser = await userRepo.create({
+        email: input.email,
+        firstName,
+        lastName,
+        name,
+        password: hashedPassword,
+        role: input.role,
+        tenantId,
+        isActive: true,
+        passwordMustChange,
+        createdById: creatorId,
+        updatedById: creatorId,
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        // Mensaje genérico: no revelar si el email existe en otro tenant.
+        throw createFieldError('El usuario ya existe', { email: ['Email ya registrado'] });
+      }
+      throw error;
+    }
 
     // Specializations only apply to technicians (#108)
     if (input.role === 'TECHNICIAN' && input.specializations && input.specializations.length > 0) {
@@ -232,10 +250,20 @@ export class UpdateManagedUserUseCase {
       updateData['password'] = await bcryptjs.hash(input.password, 12);
     }
 
-    const updatedUser = await db.user.update({
-      where: { id: input.userId },
-      data: updateData,
-    });
+    let updatedUser;
+    try {
+      updatedUser = await db.user.update({
+        where: { id: input.userId },
+        data: updateData,
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw createFieldError('Ya existe un usuario con este email', {
+          email: ['Email ya registrado'],
+        });
+      }
+      throw error;
+    }
 
     const { password: updatedPasswordHash, ...safeChanges } = updateData;
     const auditChanges = updatedPasswordHash
