@@ -101,9 +101,7 @@ export default function TicketsClient({ data, isSuperAdmin = false }: TicketsCli
             header: 'Acciones',
             cell: ({ row }) => (
                 <div className="flex gap-2 items-center">
-                    <Link href={`/dashboard/tickets/${row.original.id}`}>
-                        <Button variant="ghost" size="sm">Detalle</Button>
-                    </Link>
+                    <Button as={Link} href={`/dashboard/tickets/${row.original.id}`} variant="ghost" size="sm">Detalle</Button>
                 </div>
             ),
         },
