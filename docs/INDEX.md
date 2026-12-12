@@ -82,6 +82,7 @@ Bienvenido a la documentación del sistema Multi-Tenant Workshop Management.
 
 ### Desarrollo
 - **[AUDIT_IMPLEMENTATION.md](guides/AUDIT_IMPLEMENTATION.md)** - Sistema de auditoría
+- **[BROWSER_AUDIT_2026-12-07.md](audits/BROWSER_AUDIT_2026-12-07.md)** - Auditoría de navegador (7 capas, issue #125)
 
 ---
 

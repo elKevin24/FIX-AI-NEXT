@@ -68,8 +68,10 @@ El documento dice "📋 Pendiente de Aprobación" pero está **desactualizado**:
 
 ---
 
-### 4. Seguridad 🟢 (100%)
+### 4. Seguridad 🟡 (parcial, revisado 2026-12-12)
 `docs/SECURITY_ROADMAP.md`
+
+> No afirmar "100% / dependencias limpias": hay issues de seguridad abiertos (#99, #122, #127, #128) y la fuente de verdad es el último run de CI (issue #130).
 
 | Fase | Ítems completados | Estado real |
 |------|:-----------------:|-------------|
@@ -103,7 +105,7 @@ El documento dice "📋 Pendiente de Aprobación" pero está **desactualizado**:
 | UI Fase 1 | Dashboard de Workload (admin) + Pool de Tickets (técnico) | ✅ Completo |
 | UI Fase 2 | Panel de acciones + 8 diálogos de confirmación y flujo | ✅ Completo |
 | UI Fase 3 | Timeline de actividad unificado | ✅ Completo |
-| UI Fase 4 | Tests de integración | ✅ Completo (suite Vitest 490 tests) |
+| UI Fase 4 | Tests de integración | ✅ Completo (suite Vitest 1061 tests / 121 suites, 6 omitidos; medido 2026-12-12) |
 
 ---
 
