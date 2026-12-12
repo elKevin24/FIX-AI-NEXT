@@ -34,7 +34,7 @@ test.describe('Public Ticket Status Portal (Unauthenticated)', () => {
     await page.goto('/tickets/status');
     await page.getByLabel('ID o código de ticket').fill('00000000-0000-0000-0000-000000000000');
     await page.getByRole('button', { name: /Buscar|Consultar/i }).click();
-    await expect(page.getByText(/no encontrado/i).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/no se encontr[oó]|no encontrado/i).first()).toBeVisible({ timeout: 10000 });
 
     expect(monitors.pageErrors).toEqual([]);
     expect(monitors.http5xx).toEqual([]);

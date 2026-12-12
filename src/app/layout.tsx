@@ -163,8 +163,15 @@ export default function RootLayout({
                         </PWAProvider>
                     </LocaleProvider>
                 </ThemeProvider>
-                <SpeedInsights />
-                <Analytics />
+                {/* Vercel Analytics/Speed Insights solo existen en Vercel:
+                    en self-host/CI sus scripts responden 404 text/plain y
+                    ensucian la consola (fallos flaky en los monitores E2E). */}
+                {process.env['VERCEL'] ? (
+                    <>
+                        <SpeedInsights />
+                        <Analytics />
+                    </>
+                ) : null}
             </body>
         </html>
     );

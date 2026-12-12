@@ -22,41 +22,50 @@ test.describe('Documents, PDFs, Exports, Vercel Blob Attachments, Print Views & 
     expect(tickets.length).toBeGreaterThan(0);
     const ticketId = tickets[0].id as string;
 
-    // 2. Upload PNG attachment to Vercel Blob and clean it up in finally
-    let attachmentId: string | null = null;
-    try {
-      const uploadRes = await page.request.post(`/api/tickets/${ticketId}/attachments`, {
-        multipart: {
-          file: {
-            name: 'qa-e2e-test.png',
-            mimeType: 'image/png',
-            buffer: TINY_PNG,
-          },
-        },
+    // 2. Upload PNG attachment to Vercel Blob and clean it up in finally.
+    // Sin BLOB_READ_WRITE_TOKEN (CI/self-host) el endpoint responde 503,
+    // así que el flujo de Blob solo se valida cuando hay storage configurado.
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      test.info().annotations.push({
+        type: 'blob-upload-skipped',
+        description: 'BLOB_READ_WRITE_TOKEN no configurado',
       });
-      expect(uploadRes.ok()).toBeTruthy();
-      const uploaded = await uploadRes.json();
-      attachmentId = uploaded.id;
-      expect(uploaded.url).toBeTruthy();
-      expect(uploaded.url).toMatch(/^\/api\/tickets\//);
-
-      const authDownloadRes = await page.request.get(uploaded.url);
-      expect(authDownloadRes.status()).toBe(200);
-      expect(authDownloadRes.headers()['content-type']).toContain('image/png');
-
-      const anonContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    } else {
+      let attachmentId: string | null = null;
       try {
-        const unauthDownloadRes = await anonContext.request.get(uploaded.url);
-        expect(unauthDownloadRes.status()).toBe(401);
-      } finally {
-        await anonContext.close();
-      }
-    } finally {
-      if (attachmentId) {
-        const delRes = await page.request.delete(`/api/tickets/${ticketId}/attachments`, {
-          data: { attachmentId },
+        const uploadRes = await page.request.post(`/api/tickets/${ticketId}/attachments`, {
+          multipart: {
+            file: {
+              name: 'qa-e2e-test.png',
+              mimeType: 'image/png',
+              buffer: TINY_PNG,
+            },
+          },
         });
-        expect(delRes.ok()).toBeTruthy();
+        expect(uploadRes.ok()).toBeTruthy();
+        const uploaded = await uploadRes.json();
+        attachmentId = uploaded.id;
+        expect(uploaded.url).toBeTruthy();
+        expect(uploaded.url).toMatch(/^\/api\/tickets\//);
+
+        const authDownloadRes = await page.request.get(uploaded.url);
+        expect(authDownloadRes.status()).toBe(200);
+        expect(authDownloadRes.headers()['content-type']).toContain('image/png');
+
+        const anonContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        try {
+          const unauthDownloadRes = await anonContext.request.get(uploaded.url);
+          expect(unauthDownloadRes.status()).toBe(401);
+        } finally {
+          await anonContext.close();
+        }
+      } finally {
+        if (attachmentId) {
+          const delRes = await page.request.delete(`/api/tickets/${ticketId}/attachments`, {
+            data: { attachmentId },
+          });
+          expect(delRes.ok()).toBeTruthy();
+        }
       }
     }
 
