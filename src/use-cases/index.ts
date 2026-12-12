@@ -21,6 +21,7 @@ export * from './credit-notes';
 export * from './reports';
 export * from './tenant-settings';
 export * from './audit';
+export * from './notifications';
 export * from './purchase-orders';
 export * from './customers/CustomerUseCases';
 export * from './parts/PartUseCases';

@@ -43,7 +43,8 @@ export class CreateManagedUserUseCase {
     creatorId: string,
     creatorRole: UserRole,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
     if ((input.role as string) === 'SUPER_ADMIN') {
       throw new AuthorizationError('No está permitido crear usuarios con el rol Super Administrador');
@@ -56,9 +57,8 @@ export class CreateManagedUserUseCase {
       throw new AuthorizationError(`No puedes asignar el rol ${input.role}. Roles disponibles: ${assignableRoles.join(', ')}`);
     }
 
-    const existingUser = await db.user.findFirst({
-      where: { email: input.email, tenantId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, creatorId, db);
+    const existingUser = await userRepo.findByEmail(input.email, tenantId);
 
     if (existingUser) {
       throw createFieldError('El usuario ya existe', { email: ['Email ya registrado'] });
@@ -84,20 +84,18 @@ export class CreateManagedUserUseCase {
     const lastName = input.lastName || '';
     const name = input.name || `${firstName} ${lastName}`.trim() || input.email;
 
-    const newUser = await db.user.create({
-      data: {
-        email: input.email,
-        firstName,
-        lastName,
-        name,
-        password: hashedPassword,
-        role: input.role,
-        tenantId,
-        isActive: true,
-        passwordMustChange,
-        createdById: creatorId,
-        updatedById: creatorId,
-      },
+    const newUser = await userRepo.create({
+      email: input.email,
+      firstName,
+      lastName,
+      name,
+      password: hashedPassword,
+      role: input.role,
+      tenantId,
+      isActive: true,
+      passwordMustChange,
+      createdById: creatorId,
+      updatedById: creatorId,
     });
 
     // Specializations only apply to technicians (#108)
@@ -150,15 +148,15 @@ export class UpdateManagedUserUseCase {
     actorId: string,
     actorRole: UserRole,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
     if ((input.role as string) === 'SUPER_ADMIN') {
       throw new AuthorizationError('No está permitido asignar el rol Super Administrador');
     }
 
-    const targetUser = await db.user.findUnique({
-      where: { id: input.userId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, actorId, db);
+    const targetUser = await userRepo.findById(input.userId);
 
     if (!targetUser) {
       throw new Error('Usuario no encontrado');
@@ -192,8 +190,10 @@ export class UpdateManagedUserUseCase {
       }
 
       if (targetUser.role === 'ADMIN' && input.role !== 'ADMIN') {
-        const adminCount = await db.user.count({
-          where: { tenantId, role: 'ADMIN', isActive: true },
+        const adminCount = await userRepo.count({
+          tenantId,
+          role: 'ADMIN',
+          isActive: true,
         });
         if (adminCount <= 1) {
           throw new Error('No puedes degradar al único administrador del tenant');
@@ -202,10 +202,8 @@ export class UpdateManagedUserUseCase {
     }
 
     if (input.email && input.email !== targetUser.email) {
-      const existingUser = await db.user.findFirst({
-        where: { email: input.email, tenantId, NOT: { id: input.userId } },
-      });
-      if (existingUser) {
+      const existingUser = await userRepo.findByEmail(input.email, tenantId);
+      if (existingUser && existingUser.id !== input.userId) {
         throw createFieldError('Ya existe un usuario con este email', {
           email: ['Email ya registrado'],
         });
@@ -361,7 +359,8 @@ export class DeactivateUserUseCase {
     actorId: string,
     actorRole: UserRole,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
     requirePermission(actorRole, 'canDeactivateUsers');
 
@@ -369,9 +368,8 @@ export class DeactivateUserUseCase {
       throw new Error('No puedes desactivar tu propia cuenta');
     }
 
-    const targetUser = await db.user.findUnique({
-      where: { id: userId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, actorId, db);
+    const targetUser = await userRepo.findById(userId);
 
     if (!targetUser) {
       throw new Error('Usuario no encontrado');
@@ -384,8 +382,10 @@ export class DeactivateUserUseCase {
     }
 
     if (targetUser.role === 'ADMIN') {
-      const adminCount = await db.user.count({
-        where: { tenantId, role: 'ADMIN', isActive: true },
+      const adminCount = await userRepo.count({
+        tenantId,
+        role: 'ADMIN',
+        isActive: true,
       });
       if (adminCount <= 1) {
         throw new Error('No puedes desactivar al único administrador del tenant');
@@ -424,13 +424,13 @@ export class ReactivateUserUseCase {
     actorId: string,
     actorRole: UserRole,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
     requirePermission(actorRole, 'canDeactivateUsers');
 
-    const targetUser = await db.user.findUnique({
-      where: { id: userId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, actorId, db);
+    const targetUser = await userRepo.findById(userId);
 
     if (!targetUser) {
       throw new Error('Usuario no encontrado');
@@ -481,7 +481,8 @@ export class ResetPasswordUseCase {
     actorId: string,
     actorRole: UserRole,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
     const isSelf = userId === actorId;
 
@@ -489,9 +490,8 @@ export class ResetPasswordUseCase {
       requireAdminOrManager(actorRole);
     }
 
-    const targetUser = await db.user.findUnique({
-      where: { id: userId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, actorId, db);
+    const targetUser = await userRepo.findById(userId);
 
     if (!targetUser) {
       throw new Error('Usuario no encontrado');
@@ -566,11 +566,11 @@ export class ChangePasswordUseCase {
     newPassword: string,
     userId: string,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IUserRepository
   ) {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-    });
+    const userRepo = repo || new PrismaUserRepository(tenantId, userId, db);
+    const user = await userRepo.findById(userId);
 
     if (!user || !user.password) {
       throw new Error('Usuario no encontrado');

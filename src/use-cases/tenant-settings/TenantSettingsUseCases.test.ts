@@ -8,6 +8,7 @@ import {
   UpdateTenantSettingsUseCase,
   GetTaxRateUseCase,
   GetTenantSettingsForDocumentsUseCase,
+  UpdateSLASettingsUseCase,
 } from './TenantSettingsUseCases';
 
 type TenantDb = Parameters<typeof GetTenantSettingsUseCase.execute>[1];
@@ -225,6 +226,26 @@ describe('TenantSettingsUseCases', () => {
 
       db.tenantSettings.findUnique.mockResolvedValueOnce(null);
       await expect(GetTaxRateUseCase.execute('tenant-1', asDb(db))).resolves.toBe(12);
+    });
+  });
+
+  describe('UpdateSLASettingsUseCase', () => {
+    it('delegates SLA settings to an injected repository', async () => {
+      const repo: ITenantSettingsRepository = {
+        getSettings: vi.fn(),
+        updateSettings: vi.fn().mockResolvedValue(buildSettings()),
+        getTaxRate: vi.fn(),
+      };
+      const data = {
+        slaWarningPercent: 70,
+        slaCriticalPercent: 90,
+        slaEmailEnabled: true,
+        slaInAppEnabled: false,
+      };
+
+      await UpdateSLASettingsUseCase.execute(data, 'tenant-1', 'user-1', repo);
+
+      expect(repo.updateSettings).toHaveBeenCalledWith(data);
     });
   });
 

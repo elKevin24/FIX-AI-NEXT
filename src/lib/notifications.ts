@@ -1,6 +1,5 @@
 'use server';
 
-import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { NotificationFilterSchema, NotificationIdSchema } from '@/lib/schemas';
@@ -10,6 +9,10 @@ import {
   markAllNotificationsAsReadForUser,
   type NotificationType,
 } from '@/lib/notification-service';
+import {
+  DeleteMyNotificationUseCase,
+  GetMyNotificationsPageUseCase,
+} from '@/use-cases/notifications/NotificationUseCases';
 
 export type { NotificationType };
 
@@ -29,33 +32,13 @@ export async function getAllMyNotifications(page = 1, limit = 20) {
 
   const parsed = NotificationFilterSchema.parse({ page, limit });
 
-  const db = getTenantPrisma(session.user.tenantId, session.user.id);
-  const skip = (parsed.page - 1) * parsed.limit;
-
   try {
-    const [notifications, total] = await Promise.all([
-      db.notification.findMany({
-        where: {
-          userId: session.user.id,
-        },
-        orderBy: {
-          createdAt: 'desc',
-        },
-        take: parsed.limit,
-        skip,
-      }),
-      db.notification.count({
-        where: {
-          userId: session.user.id,
-        },
-      }),
-    ]);
-
-    return {
-      notifications,
-      total,
-      totalPages: Math.ceil(total / parsed.limit),
-    };
+    return await GetMyNotificationsPageUseCase.execute(
+      session.user.id,
+      session.user.tenantId,
+      parsed.page,
+      parsed.limit
+    );
   } catch (error) {
     console.error('Failed to get all notifications', error);
     return { notifications: [], total: 0, totalPages: 0 };
@@ -94,15 +77,9 @@ export async function deleteMyNotification(id: string) {
   if (!session?.user?.id || !session?.user?.tenantId) return;
 
   const parsed = NotificationIdSchema.parse({ id });
-  const db = getTenantPrisma(session.user.tenantId, session.user.id);
 
   try {
-    await db.notification.delete({
-      where: {
-        id: parsed.id,
-        userId: session.user.id,
-      },
-    });
+    await DeleteMyNotificationUseCase.execute(parsed.id, session.user.id, session.user.tenantId);
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/notifications');
   } catch (error) {

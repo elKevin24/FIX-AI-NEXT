@@ -3,6 +3,7 @@ import type { UserRole } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { createNotification } from '@/lib/notification-service';
 import { AuthorizationError } from '@/lib/auth-utils';
+import { ITicketRepository, PrismaTicketRepository } from '@/lib/repositories';
 
 export interface AddTicketNoteParams {
     ticketId: string;
@@ -11,15 +12,15 @@ export interface AddTicketNoteParams {
     tenantId: string;
     userId: string;
     userRole: UserRole;
+    repo?: ITicketRepository;
 }
 
 export class AddTicketNoteUseCase {
-    static async execute({ ticketId, content, isInternal, tenantId, userId, userRole }: AddTicketNoteParams) {
+    static async execute({ ticketId, content, isInternal, tenantId, userId, userRole, repo }: AddTicketNoteParams) {
         const tenantDb = getTenantPrisma(tenantId, userId);
+        const ticketRepo = repo || new PrismaTicketRepository(tenantId, userId);
 
-        const ticket = await tenantDb.ticket.findUnique({
-            where: { id: ticketId }
-        });
+        const ticket = await ticketRepo.findById(ticketId);
 
         if (!ticket) {
             throw new Error('Ticket no encontrado');

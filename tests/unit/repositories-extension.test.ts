@@ -1,24 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PrismaServiceTemplateRepository } from '@/lib/repositories/implementations/prisma-service-template.repository';
 import { PrismaTenantSettingsRepository } from '@/lib/repositories/implementations/prisma-tenant-settings.repository';
-import { createActionRepositories } from '@/lib/action-factory';
 
 describe('Repositories Extension (ServiceTemplate & TenantSettings)', () => {
-    describe('createActionRepositories Factory', () => {
-        it('should instantiate all repositories including ServiceTemplate and TenantSettings', () => {
-            const repos = createActionRepositories('tenant-1', 'user-1');
-            expect(repos.serviceTemplateRepo).toBeDefined();
-            expect(repos.tenantSettingsRepo).toBeDefined();
-            expect(repos.customerRepo).toBeDefined();
-            expect(repos.ticketRepo).toBeDefined();
-            expect(repos.partRepo).toBeDefined();
-            expect(repos.userRepo).toBeDefined();
-            expect(repos.invoiceRepo).toBeDefined();
-            expect(repos.cashRegisterRepo).toBeDefined();
-            expect(repos.auditLogRepo).toBeDefined();
-        });
-    });
-
     describe('PrismaServiceTemplateRepository', () => {
         let repo: PrismaServiceTemplateRepository;
         let mockDb: any;

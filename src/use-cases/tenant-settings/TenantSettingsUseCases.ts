@@ -176,6 +176,25 @@ export class GetTaxRateUseCase {
   }
 }
 
+export interface UpdateSLASettingsInput {
+  slaWarningPercent: number;
+  slaCriticalPercent: number;
+  slaEmailEnabled: boolean;
+  slaInAppEnabled: boolean;
+}
+
+export class UpdateSLASettingsUseCase {
+  static async execute(
+    data: UpdateSLASettingsInput,
+    tenantId: string,
+    userId: string,
+    repo?: ITenantSettingsRepository
+  ) {
+    const settingsRepo = repo || new PrismaTenantSettingsRepository(tenantId, userId);
+    return await settingsRepo.updateSettings(data);
+  }
+}
+
 export class GetTenantSettingsForDocumentsUseCase {
   static async execute(tenantId: string, db: TenantDb) {
     const settings = await db.tenantSettings.findUnique({

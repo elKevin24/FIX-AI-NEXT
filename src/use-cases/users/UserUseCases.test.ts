@@ -71,6 +71,37 @@ describe('UserManagementUseCases (Unit Testing)', () => {
         expect(res.newUser.id).toBe('user-new');
     });
 
+    it('should create a user through an injected IUserRepository (#114)', async () => {
+        const mockUserRepo = {
+            findById: vi.fn(),
+            findByEmail: vi.fn().mockResolvedValueOnce(null),
+            findMany: vi.fn(),
+            create: vi.fn().mockResolvedValueOnce({ id: 'user-new', email: 'tech@example.com', role: 'TECHNICIAN' }),
+            update: vi.fn(),
+            updateStatus: vi.fn(),
+            delete: vi.fn(),
+            count: vi.fn(),
+        };
+        mockDb.user.create.mockClear();
+        mockDb.auditLog.create.mockResolvedValueOnce({});
+
+        const res = await CreateManagedUserUseCase.execute(
+            { email: 'tech@example.com', password: 'Password123!', role: 'TECHNICIAN' },
+            'user-1',
+            'ADMIN',
+            'tenant-1',
+            mockDb,
+            mockUserRepo
+        );
+
+        expect(mockUserRepo.findByEmail).toHaveBeenCalledWith('tech@example.com', 'tenant-1');
+        expect(mockUserRepo.create).toHaveBeenCalledWith(
+            expect.objectContaining({ email: 'tech@example.com', tenantId: 'tenant-1' })
+        );
+        expect(mockDb.user.create).not.toHaveBeenCalled();
+        expect(res.newUser.id).toBe('user-new');
+    });
+
     it('should prevent self-deletion', async () => {
         await expect(
             DeleteUserUseCase.execute('user-1', 'tenant-1', 'user-1', 'ADMIN', mockDb)

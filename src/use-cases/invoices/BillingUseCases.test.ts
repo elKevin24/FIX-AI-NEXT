@@ -23,14 +23,25 @@ vi.mock('@/use-cases/cash-register/CashRegisterOperationsUseCases', () => ({
 
 vi.mock('@/lib/repositories', () => ({
   PrismaInvoiceRepository: class {
+    private readonly db: any;
     constructor(...args: unknown[]) {
       mocks.invoiceRepoCtor(...args);
+      this.db = args[2];
     }
     findByIdWithRelations(...args: unknown[]) {
       return mocks.invoiceRepoFind(...args);
     }
     update(...args: unknown[]) {
       return mocks.invoiceRepoUpdate(...args);
+    }
+    findFirst(...args: unknown[]) {
+      return this.db.invoice.findFirst(...args);
+    }
+    findMany(...args: unknown[]) {
+      return this.db.invoice.findMany(...args);
+    }
+    count(...args: unknown[]) {
+      return this.db.invoice.count(...args);
     }
   },
 }));

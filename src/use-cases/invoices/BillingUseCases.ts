@@ -32,8 +32,10 @@ export class GenerateInvoiceFromTicketUseCase {
     defaultTaxRate: number,
     tenantId: string,
     userId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IInvoiceRepository
   ) {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, userId, db);
     const taxRate = data.taxRate ?? defaultTaxRate;
     const discountAmount = data.discountAmount ?? 0;
 
@@ -118,7 +120,7 @@ export class GenerateInvoiceFromTicketUseCase {
 
     const year = new Date().getFullYear();
     const nextInvoiceSeq = await getNextAtomicSequence(db, 'invoice', tenantId, year, async () => {
-      const lastInvoice = await db.invoice.findFirst({
+      const lastInvoice = await invoiceRepo.findFirst({
         where: { tenantId },
         orderBy: { createdAt: 'desc' },
         select: { invoiceNumber: true },
@@ -297,17 +299,19 @@ export class GetInvoicesUseCase {
   static async execute(
     filters: InvoiceListFilters | undefined,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IInvoiceRepository
   ) {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, '', db);
     const where = buildInvoiceWhere(filters, tenantId);
 
-    const invoices = await db.invoice.findMany({
+    const invoices = (await invoiceRepo.findMany({
       where,
       include: INVOICE_LIST_INCLUDE,
       orderBy: {
         createdAt: 'desc',
       },
-    });
+    })) as unknown as RawInvoiceListRow[];
 
     return invoices.map(mapInvoiceListRow);
   }
@@ -317,14 +321,16 @@ export class GetInvoicesPaginatedUseCase {
   static async execute(
     filters: InvoicePaginatedFilters | undefined,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IInvoiceRepository
   ): Promise<PaginatedInvoicesResult<ReturnType<typeof mapInvoiceListRow>>> {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, '', db);
     const where = buildInvoiceWhere(filters, tenantId);
     const pageSize = Math.min(Math.max(1, Math.floor(filters?.pageSize ?? 20)), 100);
     const rawPage = filters?.page ?? 1;
     const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
 
-    const totalItems = await db.invoice.count({ where });
+    const totalItems = await invoiceRepo.count({ where });
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
     const currentPage = Math.min(requestedPage, totalPages);
 
@@ -343,13 +349,13 @@ export class GetInvoicesPaginatedUseCase {
     const sortDir: Prisma.SortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc';
     const orderBy = buildInvoiceOrderBy(filters?.sortBy, sortDir);
 
-    const invoices = await db.invoice.findMany({
+    const invoices = (await invoiceRepo.findMany({
       where,
       include: INVOICE_LIST_INCLUDE,
       orderBy,
       skip: (currentPage - 1) * pageSize,
       take: pageSize,
-    });
+    })) as unknown as RawInvoiceListRow[];
 
     return {
       items: invoices.map(mapInvoiceListRow),
@@ -584,12 +590,23 @@ export class CancelInvoiceActionUseCase {
   }
 }
 
+interface FinancialInvoiceRow {
+  total: Prisma.Decimal;
+  laborCost: Prisma.Decimal;
+  partsCost: Prisma.Decimal;
+  partsMarkup: Prisma.Decimal;
+  status: InvoiceStatus;
+  payments: Array<{ amount: Prisma.Decimal }>;
+}
+
 export class GetFinancialStatsUseCase {
   static async execute(
     filters: { from?: Date; to?: Date } | undefined,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: IInvoiceRepository
   ) {
+    const invoiceRepo = repo || new PrismaInvoiceRepository(tenantId, '', db);
     const where: Prisma.InvoiceWhereInput = {
       tenantId,
       status: { not: InvoiceStatus.CANCELLED },
@@ -602,12 +619,12 @@ export class GetFinancialStatsUseCase {
       };
     }
 
-    const invoices = await db.invoice.findMany({
+    const invoices = (await invoiceRepo.findMany({
       where,
       include: {
         payments: true,
       },
-    });
+    })) as unknown as FinancialInvoiceRow[];
 
     const totalInvoiced = invoices.reduce((sum: number, invoice) => sum + Number(invoice.total), 0);
 

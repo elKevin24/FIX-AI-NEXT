@@ -59,8 +59,9 @@ export class OpenCashRegisterActionUseCase {
 }
 
 export class GetOpenCashRegisterUseCase {
-  static async execute(tenantId: string, db: TenantDb) {
-    return await db.cashRegister.findFirst({
+  static async execute(tenantId: string, db: TenantDb, repo?: ICashRegisterRepository) {
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, '', db);
+    return await cashRegisterRepo.findFirst({
       where: {
         tenantId,
         isOpen: true,
@@ -86,8 +87,10 @@ export class GetCashRegistersUseCase {
   static async execute(
     filters: { from?: Date; to?: Date } | undefined,
     tenantId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: ICashRegisterRepository
   ) {
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, '', db);
     const where: Prisma.CashRegisterWhereInput = { tenantId };
 
     if (filters?.from || filters?.to) {
@@ -97,7 +100,7 @@ export class GetCashRegistersUseCase {
       };
     }
 
-    return await db.cashRegister.findMany({
+    return await cashRegisterRepo.findMany({
       where,
       include: {
         openedBy: {
@@ -131,11 +134,11 @@ export class RegisterCashTransactionUseCase {
     data: RegisterTransactionParams,
     tenantId: string,
     userId: string,
-    db: TenantDb
+    db: TenantDb,
+    repo?: ICashRegisterRepository
   ) {
-    const cashRegister = await db.cashRegister.findUnique({
-      where: { id: data.cashRegisterId },
-    });
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, userId, db);
+    const cashRegister = await cashRegisterRepo.findById(data.cashRegisterId);
 
     if (!cashRegister || cashRegister.tenantId !== tenantId) {
       throw new Error('Caja registradora no encontrada');
@@ -281,8 +284,16 @@ export class GetCashRegisterStatsUseCase {
 }
 
 export class RegisterInvoicePaymentInCashUseCase {
-  static async execute(invoiceId: string, amount: number, tenantId: string, userId: string, db: TenantDb) {
-    const cashRegister = await db.cashRegister.findFirst({
+  static async execute(
+    invoiceId: string,
+    amount: number,
+    tenantId: string,
+    userId: string,
+    db: TenantDb,
+    repo?: ICashRegisterRepository
+  ) {
+    const cashRegisterRepo = repo || new PrismaCashRegisterRepository(tenantId, userId, db);
+    const cashRegister = await cashRegisterRepo.findFirst({
       where: {
         tenantId,
         isOpen: true,
