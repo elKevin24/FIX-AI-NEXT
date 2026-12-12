@@ -33,16 +33,18 @@
 }
 
 .headerContent h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.02em;
   margin: 0;
+  text-wrap: balance;
 }
 
 .headerContent p {
   font-size: 0.9rem;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   margin-top: 0.25rem;
 }
 
@@ -52,28 +54,40 @@
   align-items: center;
 }
 
-/* ========== FILTERS (Floating Glass) ========== */
+/* ========== FILTERS ========== */
 .filterBar {
   display: flex;
   gap: 0.75rem;
   padding: 0.5rem;
-  background: var(--color-glass-tint-subtle);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
 }
 
 .searchInput,
 .selectInput {
+  min-height: 2.5rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-light);
-  padding: 0.75rem 1rem;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-input);
+  padding: 0.625rem 1rem;
   border-radius: var(--radius-md);
   font-size: 0.875rem;
-  transition: all 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    flex 0.2s ease;
+}
+
+.searchInput:focus,
+.selectInput:focus {
+  outline: none;
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3px var(--color-primary-tint-strong);
 }
 
 .searchInput:focus {
-  flex: 2; /* Expands on focus */
-  border-color: var(--color-primary-400);
+  flex: 2;
 }
 
 /* ========== MINIMALIST LIST-CARDS ========== */
@@ -88,17 +102,19 @@
   align-items: center;
   padding: 1rem 1.5rem;
   background: var(--color-surface);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
   position: relative;
 }
 
 @media (hover: hover) {
   .templateCard:hover {
-    transform: translateX(8px);
-    border-color: var(--color-primary-300);
+    transform: translateY(-2px);
+    border-color: var(--color-primary-400);
     box-shadow: var(--shadow-md);
   }
 }
@@ -118,7 +134,8 @@
   align-items: center;
   justify-content: center;
   background: var(--color-bg-secondary);
-  border-radius: 50%; /* Rounded for softer feel */
+  border: 1px solid var(--color-border-light);
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -129,9 +146,10 @@
 }
 
 .templateTitle {
+  font-family: var(--font-family-display);
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
 }
 
 .badgeGroup {
@@ -144,7 +162,7 @@
 
 .categoryTag {
   font-weight: 600;
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
 }
 
 /* Stats in one line */
@@ -159,23 +177,25 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8125rem;
-
-  /* Increased contrast for values */
   color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .infoLabel {
-  /* Kept subtle but legible */
   color: var(--color-text-tertiary);
   font-weight: 600;
 }
 
-/* Actions - Improved Contrast for Accessibility */
+/* Actions - Accessible contrast and keyboard support */
 .actions {
   display: flex;
   gap: 0.5rem;
-  opacity: 0.85; /* Increased from 0.6 for WCAG AA */
-  transition: all 0.2s ease;
+  opacity: 0.9;
+  transition: opacity 0.2s ease;
+}
+
+.templateCard:focus-within .actions {
+  opacity: 1;
 }
 
 @media (hover: hover) {
@@ -185,17 +205,26 @@
 }
 
 .btnIcon {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
   box-shadow: var(--shadow-xs);
+}
+
+.btnIcon:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -207,11 +236,16 @@
 }
 
 .btnEdit {
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
 }
 
 .btnDelete {
   color: var(--color-error-600);
+}
+
+[data-theme="dark"] .btnDelete,
+[data-theme="dark-colorblind"] .btnDelete {
+  color: var(--color-error-400);
 }
 
 @media (hover: hover) {
@@ -219,11 +253,18 @@
     background: var(--color-error-50);
     border-color: var(--color-error-300);
   }
+
+  [data-theme="dark"] .btnDelete:hover,
+  [data-theme="dark-colorblind"] .btnDelete:hover {
+    background: var(--color-error-tint-strong);
+    border-color: var(--color-error-tint-border);
+    color: var(--color-error-300);
+  }
 }
 
 /* Inactive State - Safe Contrast */
 .inactive {
-  opacity: 0.8; /* Increased from 0.6 */
+  opacity: 0.8;
   filter: grayscale(0.8);
   background: var(--color-bg-secondary);
 }

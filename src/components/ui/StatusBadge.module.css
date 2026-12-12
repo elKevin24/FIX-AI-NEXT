@@ -1,0 +1,8 @@
+.statusBadge {
+  gap: var(--spacing-1-5);
+  border-radius: var(--radius-sm);
+}
+
+.icon {
+  flex-shrink: 0;
+}

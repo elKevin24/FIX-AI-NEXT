@@ -7,11 +7,11 @@ export const THEME_SCRIPT = `
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     var resolved = savedTheme === 'auto'
       ? (prefersDark ? 'dark' : 'light')
-      : (['light', 'dark', 'dark-colorblind'].indexOf(savedTheme) !== -1
+      : (['light', 'light-colorblind', 'dark', 'dark-colorblind'].indexOf(savedTheme) !== -1
           ? savedTheme
           : (prefersDark ? 'dark' : 'light'));
     document.documentElement.setAttribute('data-theme', resolved);
-    document.documentElement.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+    document.documentElement.style.colorScheme = (resolved === 'light' || resolved === 'light-colorblind') ? 'light' : 'dark';
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
     document.documentElement.style.colorScheme = 'light';

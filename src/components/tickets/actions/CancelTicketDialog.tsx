@@ -74,7 +74,15 @@ export function CancelTicketDialog({ ticketId, isOpen, onClose, onSuccess }: Can
             required
             autoFocus
           />
-          <small style={{ color: isValidLength ? '#059669' : '#dc2626', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block' }}>
+          <small
+            style={{
+              color: isValidLength ? 'var(--color-success-600)' : 'var(--color-error-600)',
+              fontSize: '0.75rem',
+              marginTop: '0.25rem',
+              display: 'block',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             {reason.trim().length} / 10 caracteres mínimos
           </small>
         </div>

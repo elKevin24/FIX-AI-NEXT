@@ -2,21 +2,33 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.25rem;
-  padding: 0 0.625rem;
-  border-radius: var(--radius-full, 9999px);
-  border: 1px solid var(--color-border-light);
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--radius-base);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.04em;
   cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .switcherBtn:hover {
     background: var(--color-surface-hover);
-    color: var(--color-text-primary);
+    border-color: var(--color-primary-600);
+    color: var(--color-primary-600);
   }
+}
+
+.switcherBtn:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
 }

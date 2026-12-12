@@ -30,11 +30,13 @@
 }
 
 .header h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .filters {
@@ -63,12 +65,14 @@
 }
 
 .input {
+  min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .input:focus-visible {
@@ -99,9 +103,10 @@
 }
 
 .cardTitle {
+  font-family: var(--font-family-display);
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
   margin-bottom: 1.5rem;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -127,22 +132,29 @@
 }
 
 .statValue {
+  font-family: var(--font-family-display);
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Semantics */
 .valueInvoice {
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
 }
 
 .valuePos {
-  color: var(--color-secondary-600);
+  color: var(--color-secondary-700);
 }
 
 .valueTotal {
-  color: var(--color-success-600);
+  color: var(--color-success-700);
+}
+
+[data-theme="dark"] .valueTotal,
+[data-theme="dark-colorblind"] .valueTotal {
+  color: var(--color-success-400);
 }
 
 .tableContainer {
@@ -171,6 +183,7 @@
   padding: 1rem;
   color: var(--color-text-secondary);
   border-bottom: 1px solid var(--color-border-light);
+  font-variant-numeric: tabular-nums;
 }
 
 .table tr:last-child td {

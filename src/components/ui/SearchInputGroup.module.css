@@ -7,19 +7,22 @@
   display: flex;
   align-items: center;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  transition: all var(--transition-base);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .searchGroup:focus-within {
   border-color: var(--color-primary-600);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+  box-shadow: var(--shadow-focus-ring);
 }
 
 :global([data-theme="dark"]) .searchGroup:focus-within,
-:global(.dark) .searchGroup:focus-within {
+:global(.dark) .searchGroup:focus-within,
+:global([data-theme="dark-colorblind"]) .searchGroup:focus-within {
   border-color: var(--color-primary-500);
   box-shadow: var(--shadow-focus-ring);
 }
@@ -34,11 +37,12 @@
 
 .searchInput {
   flex: 1;
+  min-height: 2.75rem;
   background: transparent;
   border: none;
   padding: 0.625rem 1rem;
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   outline: none;
 }
 
@@ -50,14 +54,14 @@
   background: var(--color-primary-600);
   color: var(--color-on-primary);
   border: none;
-  border-radius: 0.75rem;
-  min-height: 2.75rem;
-  padding: 0.625rem 1.25rem;
+  border-radius: var(--radius-base);
+  min-height: 2.5rem;
+  padding: 0.5rem 1.25rem;
   margin: 0.25rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: background-color var(--transition-fast);
   white-space: nowrap;
 }
 

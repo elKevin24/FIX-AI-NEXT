@@ -27,24 +27,28 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  background: var(--color-primary-100);
+  background: var(--color-primary-tint);
+  border: 1px solid var(--color-primary-tint-border);
 }
 
-[data-theme="dark"] .iconWrapper {
-  background: var(--color-primary-900);
+[data-theme="dark"] .iconWrapper,
+[data-theme="dark-colorblind"] .iconWrapper {
+  background: var(--color-primary-tint-strong);
 }
 
 .icon {
   height: 1.75rem;
   width: 1.75rem;
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
 }
 
 .title {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .description {
@@ -56,6 +60,7 @@
 
 .actionButton {
   margin-top: var(--spacing-6);
+  min-height: 2.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,11 +68,16 @@
   background: var(--color-primary-600);
   padding: var(--spacing-2) var(--spacing-4);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: white;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-primary);
   border: none;
   cursor: pointer;
   transition: background-color var(--transition-fast);
+}
+
+.actionButton:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {

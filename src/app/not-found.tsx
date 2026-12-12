@@ -20,9 +20,11 @@ export default function NotFound() {
     >
       <div
         style={{
+          fontFamily: 'var(--font-family-display)',
+          fontVariantNumeric: 'tabular-nums',
           fontSize: '4rem',
           fontWeight: 800,
-          color: 'var(--color-primary, #2563eb)',
+          color: 'var(--color-primary-600)',
           lineHeight: 1,
         }}
       >
@@ -30,9 +32,10 @@ export default function NotFound() {
       </div>
       <h1
         style={{
+          fontFamily: 'var(--font-family-display)',
           fontSize: '1.75rem',
           fontWeight: 700,
-          color: 'var(--color-text-primary, #0f172a)',
+          color: 'var(--color-text-primary)',
           margin: 0,
         }}
       >
@@ -40,7 +43,7 @@ export default function NotFound() {
       </h1>
       <p
         style={{
-          color: 'var(--color-text-secondary, #64748b)',
+          color: 'var(--color-text-secondary)',
           maxWidth: '30rem',
           fontSize: '1rem',
           lineHeight: 1.5,

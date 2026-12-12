@@ -21,12 +21,13 @@
   gap: 1rem;
   padding: 1.25rem;
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-light);
   box-shadow: var(--shadow-sm);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
@@ -69,12 +70,14 @@
 }
 
 .statValue {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1;
   margin-bottom: 0.25rem;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
@@ -86,9 +89,7 @@
 .capacitySection {
   padding: 1.25rem;
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-light);
   box-shadow: var(--shadow-sm);
 }
@@ -103,6 +104,7 @@
 }
 
 .capacityHeader h3 {
+  font-family: var(--font-family-display);
   font-size: 1rem;
   font-weight: 700;
   color: var(--color-text-primary);
@@ -122,8 +124,9 @@
   font-weight: 600;
   background: var(--color-surface-hover);
   padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border-light);
+  font-variant-numeric: tabular-nums;
 }
 
 .progressBarContainer {
@@ -151,6 +154,7 @@
   font-size: 0.6875rem;
   font-weight: 800;
   color: var(--color-on-progress-high);
+  font-variant-numeric: tabular-nums;
 }
 
 .utilizationLow {
@@ -195,8 +199,7 @@
   gap: 1rem;
   padding: 1rem 1.25rem;
   background: var(--color-surface);
-  backdrop-filter: blur(12px);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-warning-400);
   box-shadow: var(--shadow-sm);
 }
@@ -219,20 +222,26 @@
 }
 
 .alertWarning {
-  color: var(--color-warning-600);
+  color: var(--color-warning-800);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .alertButton {
-  padding: 0.4rem 1rem;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 1rem;
   background: var(--color-primary-600);
   color: var(--color-on-primary) !important;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-base);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.8125rem;
-  transition: all 0.2s;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
   white-space: nowrap;
 }
 
@@ -244,8 +253,8 @@
 }
 
 .alertButton:focus-visible {
-  outline: 3px solid var(--color-primary-500);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (max-width: 768px) {

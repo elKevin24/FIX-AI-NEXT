@@ -35,12 +35,12 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  MAINTENANCE: '#10B981',
-  REPAIR: '#EF4444',
-  UPGRADE: '#6366F1',
-  DIAGNOSTIC: '#64748B',
-  INSTALLATION: '#0EA5E9',
-  CONSULTATION: '#F59E0B',
+  MAINTENANCE: 'var(--color-chart-2)',
+  REPAIR: 'var(--color-chart-5)',
+  UPGRADE: 'var(--color-chart-4)',
+  DIAGNOSTIC: 'var(--color-chart-neutral)',
+  INSTALLATION: 'var(--color-chart-6)',
+  CONSULTATION: 'var(--color-chart-3)',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -83,7 +83,7 @@ export default function TemplateAnalyticsClient({ initialData }: Props) {
     name: CATEGORY_LABELS[c.category] || c.category,
     tickets: c.ticketCount,
     revenue: c.revenue,
-    fill: CATEGORY_COLORS[c.category] || '#3B82F6',
+    fill: CATEGORY_COLORS[c.category] || 'var(--color-chart-1)',
   }));
 
   const trendChartData = data.monthlyTrend.map((m) => ({
@@ -239,7 +239,7 @@ export default function TemplateAnalyticsClient({ initialData }: Props) {
                         <div className={styles['templateCell']}>
                           <span
                             className={styles['templateIcon']}
-                            style={{ backgroundColor: t.color || '#3B82F6' }}
+                            style={{ backgroundColor: t.color || 'var(--color-primary-500)' }}
                           >
                             {t.icon || '📋'}
                           </span>

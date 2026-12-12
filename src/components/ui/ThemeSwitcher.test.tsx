@@ -113,4 +113,24 @@ describe('ThemeSwitcher component', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
     expect(screen.queryByRole('menu')).toBeNull();
   });
+
+  it('supports selecting Light Colorblind theme with light colorScheme', () => {
+    render(
+      <ThemeProvider>
+        <ThemeSwitcher />
+      </ThemeProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: /cambiar tema/i });
+    fireEvent.click(trigger);
+
+    const lightColorblindOption = screen.getByRole('menuitem', { name: /^light colorblind$/i });
+    fireEvent.click(lightColorblindOption);
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light-colorblind');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(localStorage.getItem('theme')).toBe('light-colorblind');
+    expect(document.cookie).toContain('theme=light-colorblind');
+    expect(screen.getByText('Tema cambiado a Light Colorblind')).toBeDefined();
+  });
 });

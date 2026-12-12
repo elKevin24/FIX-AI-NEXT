@@ -9,24 +9,33 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-2);
-  padding: 0.75rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.625rem var(--spacing-3);
   width: 100%;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
-  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   box-sizing: border-box;
 }
 
 @media (hover: hover) {
   .themeButton:hover {
     background: var(--color-surface-hover);
-    border-color: var(--color-border-strong);
+    border-color: var(--color-primary-600);
   }
+}
+
+.themeButton:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
 }
 
 .icon {
@@ -59,8 +68,8 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border-medium);
   border-radius: var(--radius-base);
-  box-shadow: var(--shadow-xl);
-  overflow: visible;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
   z-index: var(--z-tooltip);
 
   /* 1070 - highest in design system */
@@ -84,9 +93,7 @@
 @keyframes slideDown {
   from {
     opacity: 0;
-    transform: translateY(-8px);
-
-    /* Desliza desde arriba hacia abajo */
+    transform: translateY(-6px);
   }
 
   to {
@@ -100,14 +107,15 @@
   align-items: center;
   gap: var(--spacing-3);
   width: 100%;
-  padding: var(--spacing-3) var(--spacing-4);
+  min-height: 2.5rem;
+  padding: var(--spacing-2) var(--spacing-4);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: background-color var(--transition-fast);
   text-align: left;
 }
 
@@ -117,9 +125,15 @@
   }
 }
 
+.themeOption:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: -2px;
+}
+
 .themeOptionActive {
   background: var(--color-primary-50);
   color: var(--color-primary-700);
+  font-weight: var(--font-weight-semibold);
 }
 
 @media (hover: hover) {

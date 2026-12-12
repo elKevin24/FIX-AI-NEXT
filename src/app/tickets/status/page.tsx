@@ -20,7 +20,7 @@ export default async function TicketStatusPage({
     const resolvedParams = searchParams ? await searchParams : undefined;
     const query = resolvedParams?.query || resolvedParams?.id || '';
 
-    let initialTicket: any = null;
+    let initialTicket: Awaited<ReturnType<typeof searchTicket>> = null;
     let demoTickets: { id: string; title: string; deviceType: string | null }[] = [];
 
     if (query.trim()) {
@@ -31,7 +31,7 @@ export default async function TicketStatusPage({
         }
     }
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' && Boolean(process.env['DATABASE_URL'])) {
         try {
             const tenant = await prisma.tenant.findUnique({
                 where: { slug: 'electrofix' },
@@ -50,9 +50,8 @@ export default async function TicketStatusPage({
                     }
                 });
             }
-        } catch (error) {
-            // Safe fallback for static rendering or isolated environments
-            console.warn('[TicketStatusPage] Notice: Could not load demo tickets during render:', error);
+        } catch {
+            // Safe silent fallback for static rendering, unmigrated, or isolated environments
             demoTickets = [];
         }
     }

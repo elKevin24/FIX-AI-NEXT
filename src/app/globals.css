@@ -453,15 +453,148 @@
   --shadow-print-sheet:
     0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
+  /* ========== DATA VISUALIZATION / CHART TOKENS ========== */
+  --color-chart-1: hsl(220, 85%, 45%);
+  --color-chart-2: hsl(145, 70%, 34%);
+  --color-chart-3: hsl(35, 92%, 44%);
+  --color-chart-4: hsl(280, 68%, 48%);
+  --color-chart-5: hsl(355, 80%, 48%);
+  --color-chart-6: hsl(200, 85%, 40%);
+  --color-chart-neutral: hsl(210, 15%, 48%);
+  --color-chart-grid: var(--color-border-light);
+  --color-chart-axis: var(--color-text-tertiary);
+  --color-chart-tooltip-bg: var(--color-surface);
+  --color-chart-tooltip-border: var(--color-border-medium);
+  --color-chart-tooltip-text: var(--color-text-primary);
 }
 
 /* ========================================
-   DARK THEME
-   Modern dark mode with high contrast
+   LIGHT & LIGHT COLORBLIND THEMES
    ======================================== */
 
 [data-theme="light"] {
   color-scheme: light;
+}
+
+/* Okabe-Ito / GitHub Light Colorblind inspired palette
+   Replaces red/green ambiguity with cobalt blue & vermilion orange
+   Optimized for bright workshop lighting with protanopia & deuteranopia */
+[data-theme="light-colorblind"] {
+  color-scheme: light;
+
+  /* Backgrounds & Surfaces */
+  --color-bg-primary: hsl(210, 22%, 98%);
+  --color-bg-secondary: hsl(210, 20%, 95%);
+  --color-surface: hsl(0, 0%, 100%);
+  --color-surface-hover: hsl(210, 22%, 96%);
+  --color-surface-active: hsl(210, 20%, 92%);
+
+  /* Text - High contrast */
+  --color-text-primary: hsl(215, 28%, 11%);
+  --color-text-secondary: hsl(215, 22%, 22%);
+  --color-text-tertiary: hsl(215, 16%, 36%);
+  --color-text-muted: hsl(215, 15%, 40%);
+  --color-text-inverse: hsl(0, 0%, 100%);
+  --color-text-link: hsl(212, 92%, 34%);
+
+  /* Borders */
+  --color-border-light: hsl(210, 18%, 87%);
+  --color-border-medium: hsl(210, 16%, 76%);
+  --color-border-input: hsl(210, 16%, 54%);
+  --color-border-strong: hsl(210, 18%, 42%);
+
+  /* Primary - Deep Ocean Blue */
+  --color-primary-50: hsl(212, 100%, 97%);
+  --color-primary-100: hsl(212, 94%, 92%);
+  --color-primary-200: hsl(212, 88%, 82%);
+  --color-primary-300: hsl(212, 84%, 70%);
+  --color-primary-400: hsl(212, 86%, 52%);
+  --color-primary-500: hsl(212, 90%, 40%);
+  --color-primary-600: hsl(212, 92%, 32%);
+  --color-primary-700: hsl(212, 92%, 26%);
+  --color-primary-800: hsl(212, 88%, 20%);
+  --color-primary-900: hsl(212, 82%, 12%);
+
+  /* Success - Cobalt Blue (replaces green) */
+  --color-success-50: hsl(205, 95%, 96%);
+  --color-success-100: hsl(205, 90%, 90%);
+  --color-success-200: hsl(205, 86%, 80%);
+  --color-success-300: hsl(205, 82%, 68%);
+  --color-success-400: hsl(205, 84%, 50%);
+  --color-success-500: hsl(205, 88%, 38%);
+  --color-success-600: hsl(205, 92%, 30%);
+  --color-success-700: hsl(205, 94%, 23%);
+  --color-success-800: hsl(205, 95%, 17%);
+  --color-success-900: hsl(205, 95%, 12%);
+
+  /* Warning - Deep Ochre / Amber */
+  --color-warning-50: hsl(42, 100%, 96%);
+  --color-warning-100: hsl(42, 95%, 90%);
+  --color-warning-200: hsl(42, 90%, 80%);
+  --color-warning-300: hsl(40, 88%, 68%);
+  --color-warning-400: hsl(38, 92%, 52%);
+  --color-warning-500: hsl(38, 92%, 42%);
+  --color-warning-600: hsl(36, 95%, 33%);
+  --color-warning-700: hsl(35, 96%, 26%);
+  --color-warning-800: hsl(34, 100%, 20%);
+  --color-warning-900: hsl(34, 100%, 12%);
+
+  /* Error - Vivid Vermilion / Burnt Orange (replaces red) */
+  --color-error-50: hsl(14, 100%, 97%);
+  --color-error-100: hsl(14, 96%, 91%);
+  --color-error-200: hsl(14, 92%, 82%);
+  --color-error-300: hsl(14, 90%, 72%);
+  --color-error-400: hsl(14, 90%, 56%);
+  --color-error-500: hsl(14, 90%, 45%);
+  --color-error-600: hsl(14, 92%, 37%);
+  --color-error-700: hsl(14, 94%, 29%);
+  --color-error-800: hsl(14, 95%, 22%);
+
+  /* Info - Vivid Purple (distinct from blue & vermilion) */
+  --color-info-50: hsl(285, 95%, 97%);
+  --color-info-100: hsl(285, 88%, 92%);
+  --color-info-200: hsl(285, 82%, 84%);
+  --color-info-300: hsl(285, 76%, 72%);
+  --color-info-400: hsl(285, 72%, 56%);
+  --color-info-500: hsl(285, 72%, 45%);
+  --color-info-600: hsl(285, 78%, 36%);
+  --color-info-700: hsl(285, 82%, 28%);
+  --color-info-800: hsl(285, 86%, 22%);
+  --color-info-900: hsl(285, 88%, 16%);
+
+  /* Secondary - Deep Rose / Magenta */
+  --color-secondary-50: hsl(330, 95%, 97%);
+  --color-secondary-100: hsl(330, 88%, 92%);
+  --color-secondary-200: hsl(330, 82%, 84%);
+  --color-secondary-500: hsl(330, 72%, 46%);
+  --color-secondary-600: hsl(330, 76%, 37%);
+  --color-secondary-700: hsl(330, 80%, 28%);
+
+  /* Accent - Warm Copper */
+  --color-accent-50: hsl(24, 100%, 96%);
+  --color-accent-100: hsl(24, 95%, 90%);
+  --color-accent-200: hsl(24, 90%, 78%);
+  --color-accent-500: hsl(24, 90%, 46%);
+  --color-accent-600: hsl(24, 94%, 37%);
+  --color-accent-700: hsl(24, 96%, 29%);
+
+  /* Semantic tints adapted to cobalt/vermilion */
+  --color-success-tint-hover: rgba(14, 116, 204, 0.12);
+  --color-success-tint-strong: rgba(14, 116, 204, 0.18);
+  --color-success-tint-border-soft: rgba(14, 116, 204, 0.3);
+  --color-success-tint-border: rgba(14, 116, 204, 0.4);
+  --shadow-pulse-success-start: 0 0 0 0 rgba(14, 116, 204, 0.65);
+  --shadow-pulse-success-end: 0 0 0 6px rgba(14, 116, 204, 0);
+
+  /* Chart tokens (Okabe-Ito colorblind-safe light) */
+  --color-chart-1: hsl(212, 92%, 40%);
+  --color-chart-2: hsl(198, 88%, 36%);
+  --color-chart-3: hsl(42, 95%, 42%);
+  --color-chart-4: hsl(285, 70%, 45%);
+  --color-chart-5: hsl(14, 90%, 44%);
+  --color-chart-6: hsl(330, 70%, 44%);
+  --color-chart-neutral: hsl(215, 16%, 45%);
 }
 
 [data-theme="dark"] {
@@ -609,6 +742,15 @@
   --color-success-900: hsl(145, 95%, 15%);
   --color-warning-300: hsl(35, 75%, 35%);
   --color-info-300: hsl(205, 80%, 35%);
+
+  /* Chart tokens (dark high contrast) */
+  --color-chart-1: hsl(215, 92%, 65%);
+  --color-chart-2: hsl(150, 68%, 55%);
+  --color-chart-3: hsl(38, 95%, 60%);
+  --color-chart-4: hsl(280, 82%, 70%);
+  --color-chart-5: hsl(355, 88%, 65%);
+  --color-chart-6: hsl(195, 88%, 58%);
+  --color-chart-neutral: hsl(210, 15%, 65%);
 }
 
 /* ========================================
@@ -773,6 +915,15 @@
   --color-success-tint-border: rgba(68, 147, 248, 0.4);
   --color-error-tint-card-dark: rgba(124, 45, 18, 0.4);
   --color-error-tint-card-border-dark: rgba(248, 81, 73, 0.35);
+
+  /* Chart tokens (Okabe-Ito colorblind-safe dark) */
+  --color-chart-1: hsl(212, 92%, 66%);
+  --color-chart-2: hsl(195, 86%, 60%);
+  --color-chart-3: hsl(42, 96%, 64%);
+  --color-chart-4: hsl(275, 82%, 70%);
+  --color-chart-5: hsl(14, 92%, 64%);
+  --color-chart-6: hsl(335, 84%, 68%);
+  --color-chart-neutral: hsl(215, 12%, 68%);
 }
 }
 
@@ -1894,18 +2045,28 @@ a {
    ======================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
   }
 
-  /* Disable all blob animations */
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Disable decorative and pulsing animations */
   .blob,
-  [class*="blob"] {
+  [class*="blob"],
+  [class*="shimmer"],
+  [class*="skeleton"],
+  [class*="pulse"] {
     animation: none !important;
   }
 
@@ -2038,7 +2199,8 @@ a {
     -webkit-backdrop-filter: none !important;
   }
 
-  :root {
+  :root,
+  [data-theme="light-colorblind"] {
     --color-surface: hsl(0, 0%, 100%);
     --color-surface-hover: hsl(210, 20%, 96%);
     --color-surface-active: hsl(210, 20%, 92%);

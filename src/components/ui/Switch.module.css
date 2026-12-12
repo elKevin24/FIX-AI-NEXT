@@ -1,0 +1,98 @@
+.wrapper {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  min-height: 2.5rem;
+  padding: var(--spacing-1) 0;
+}
+
+.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0.125rem;
+  margin-top: 0.125rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-input);
+  background: var(--color-bg-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.trackChecked {
+  background: var(--color-primary-600);
+  border-color: var(--color-primary-600);
+}
+
+@media (hover: hover) {
+  .track:hover:not(:disabled) {
+    border-color: var(--color-primary-500);
+  }
+
+  .trackChecked:hover:not(:disabled) {
+    background: var(--color-primary-700);
+    border-color: var(--color-primary-700);
+  }
+}
+
+.track:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+.track:disabled {
+  cursor: not-allowed;
+}
+
+.thumb {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: var(--radius-full);
+  background: var(--color-text-secondary);
+  box-shadow: var(--shadow-xs);
+  transform: translateX(0);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.thumbChecked {
+  background: var(--color-on-primary);
+  transform: translateX(1.25rem);
+}
+
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.disabled .textGroup {
+  cursor: not-allowed;
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  line-height: var(--line-height-tight);
+}
+
+.description {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-normal);
+}

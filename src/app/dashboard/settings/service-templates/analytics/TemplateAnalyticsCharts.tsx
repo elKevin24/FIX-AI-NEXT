@@ -30,6 +30,13 @@ interface TrendChartPoint {
   revenue: number;
 }
 
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: 'var(--color-chart-tooltip-bg)',
+  borderColor: 'var(--color-chart-tooltip-border)',
+  color: 'var(--color-chart-tooltip-text)',
+  borderRadius: 'var(--radius-base)',
+};
+
 export function TemplateCategoryPieChart({ data }: { data: CategoryChartPoint[] }) {
   return (
     <figure style={{ margin: 0, width: '100%', height: '100%' }} aria-label="Tickets por categoría de plantilla">
@@ -51,6 +58,7 @@ export function TemplateCategoryPieChart({ data }: { data: CategoryChartPoint[] 
             ))}
           </Pie>
           <Tooltip
+            contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(value: unknown, name: unknown) => {
               if (name === 'tickets') return [String(value), 'Tickets'];
               return [formatCurrency(Number(value)), 'Ingresos'];
@@ -88,11 +96,12 @@ export function TemplateMonthlyTrendChart({ data }: { data: TrendChartPoint[] })
     <figure style={{ margin: 0, width: '100%', height: '100%' }} aria-label="Tendencia mensual de tickets e ingresos">
       <ResponsiveContainer width="99%" height="100%">
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" />
-          <YAxis yAxisId="left" />
-          <YAxis yAxisId="right" orientation="right" />
+          <CartesianGrid stroke="var(--color-chart-grid)" strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
+          <YAxis yAxisId="left" stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
+          <YAxis yAxisId="right" orientation="right" stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
           <Tooltip
+            contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(value: unknown, name: unknown) => {
               if (name === 'ticketCount') return [String(value), 'Tickets'];
               return [formatCurrency(Number(value)), 'Ingresos'];
@@ -104,7 +113,7 @@ export function TemplateMonthlyTrendChart({ data }: { data: TrendChartPoint[] })
             type="monotone"
             dataKey="ticketCount"
             name="Tickets"
-            stroke="var(--color-primary-500)"
+            stroke="var(--color-chart-1)"
             strokeWidth={2}
             dot={{ r: 4 }}
           />
@@ -113,7 +122,7 @@ export function TemplateMonthlyTrendChart({ data }: { data: TrendChartPoint[] })
             type="monotone"
             dataKey="revenue"
             name="Ingresos"
-            stroke="var(--color-success-500)"
+            stroke="var(--color-chart-2)"
             strokeWidth={2}
             dot={{ r: 4 }}
           />
@@ -148,10 +157,10 @@ export function TemplateRevenueBarChart({ data }: { data: CategoryChartPoint[] }
     <figure style={{ margin: 0, width: '100%', height: '100%' }} aria-label="Ingresos por categoría de plantilla">
       <ResponsiveContainer width="99%" height="100%">
         <BarChart data={data} layout="vertical">
-          <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-          <XAxis type="number" tickFormatter={(v) => `Q${v}`} />
-          <YAxis dataKey="name" type="category" width={100} />
-          <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+          <CartesianGrid stroke="var(--color-chart-grid)" strokeDasharray="3 3" horizontal={false} />
+          <XAxis type="number" stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} tickFormatter={(v) => `Q${v}`} />
+          <YAxis dataKey="name" type="category" width={100} stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
+          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(value) => formatCurrency(Number(value))} />
           <Bar dataKey="revenue" name="Ingresos" radius={[0, 4, 4, 0]}>
             {data.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={entry.fill} />

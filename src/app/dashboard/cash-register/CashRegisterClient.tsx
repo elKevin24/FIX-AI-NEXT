@@ -146,8 +146,18 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
         }
       />
 
-{error && (
-        <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '1rem', borderRadius: '8px', marginBottom: '2rem', border: '1px solid #fecaca' }}>
+      {error && (
+        <div
+          role="alert"
+          style={{
+            backgroundColor: 'var(--color-error-50)',
+            color: 'var(--color-error-800)',
+            padding: '1rem',
+            borderRadius: 'var(--radius-base)',
+            marginBottom: '2rem',
+            border: '1px solid var(--color-error-200)',
+          }}
+        >
           {error}
         </div>
       )}
@@ -170,13 +180,13 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
                 </div>
                 <div className={styles['balanceItem']}>
                   <span className={styles['balanceLabel']}>Ventas / Ingresos</span>
-                  <span className={styles['balanceValue']} style={{ color: '#16a34a' }}>
+                  <span className={styles['balanceValue']} style={{ color: 'var(--color-success-600)' }}>
                     +{formatCurrency(openRegister.transactions.filter((t: any) => t.type === 'INCOME').reduce((s: number, t: any) => s + Number(t.amount), 0))}
                   </span>
                 </div>
                 <div className={styles['balanceItem']}>
                   <span className={styles['balanceLabel']}>Efectivo Estimado</span>
-                  <span className={styles['balanceValue']} style={{ color: 'var(--primary-color)' }}>{formatCurrency(calculateExpected())}</span>
+                  <span className={styles['balanceValue']} style={{ color: 'var(--color-primary-600)' }}>{formatCurrency(calculateExpected())}</span>
                 </div>
               </div>
             </section>
@@ -254,7 +264,7 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '4rem' }}>
           <div className={styles['card']} style={{ width: '400px' }}>
             <div className={styles['cardTitle']}>Abrir Nueva Sesión</div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
+            <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
               Define el saldo inicial de efectivo para comenzar a recibir pagos.
             </p>
             <form onSubmit={handleOpen}>

@@ -97,7 +97,7 @@ export default async function SearchPage({ searchParams }: Props) {
                 superAdmin={superAdmin}
             />
 
-            <div style={{ marginBottom: '1.5rem', color: '#666' }}>
+            <div style={{ marginBottom: '1.5rem', color: 'var(--color-text-secondary)' }}>
                 {query ? (
                     <>
                         Búsqueda: <strong>&quot;{query}&quot;</strong> - {totalResults} resultado(s) encontrado(s)
@@ -187,10 +187,10 @@ export default async function SearchPage({ searchParams }: Props) {
 
             {query.length >= 2 && totalResults === 0 && (
                 <div className={styles['tableContainer']} style={{ padding: '3rem', textAlign: 'center' }}>
-                    <p style={{ color: '#666', fontSize: '1.1rem' }}>
+                    <p style={{ color: 'var(--color-text-secondary)', fontSize: '1.1rem' }}>
                         No se encontraron resultados para &quot;{query}&quot;
                     </p>
-                    <p style={{ color: '#999', marginTop: '0.5rem' }}>
+                    <p style={{ color: 'var(--color-text-tertiary)', marginTop: '0.5rem' }}>
                         Intenta con otros términos de búsqueda
                     </p>
                 </div>

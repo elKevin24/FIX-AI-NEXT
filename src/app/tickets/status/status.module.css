@@ -52,12 +52,19 @@
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .homeLink:hover {
-    color: var(--color-primary-600);
+    color: var(--color-text-link);
   }
+}
+
+.homeLink:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .mainArea {
@@ -89,7 +96,9 @@
 .searchBox {
   width: 100%;
   max-width: 26.25rem;
-  transition: all 0.3s ease;
+  transition:
+    transform var(--transition-base),
+    opacity var(--transition-base);
 }
 
 .searchHeader {
@@ -98,10 +107,13 @@
 }
 
 .searchTitle {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin-bottom: var(--spacing-2);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .searchSubtitle {
@@ -114,15 +126,17 @@
   display: flex;
   align-items: center;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .searchContainer:focus-within {
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-focus-ring);
   border-color: var(--color-primary-600);
 }
 
@@ -147,21 +161,27 @@
   background: var(--color-primary-600);
   color: var(--color-on-primary);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-base);
   min-height: 44px;
   padding: 0.625rem 1.25rem;
   margin: 0.25rem;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
   .searchButton:hover:not(:disabled) {
     background: var(--color-primary-700);
-    transform: scale(1.02);
   }
+}
+
+.searchButton:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .searchButton:disabled {
@@ -179,22 +199,31 @@
 
 .demoButton {
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   color: var(--color-text-secondary);
-  min-height: 44px;
-  padding: 0.5rem 0.875rem;
-  border-radius: var(--radius-full);
+  min-height: 40px;
+  padding: 0.45rem 0.875rem;
+  border-radius: var(--radius-base);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .demoButton:hover {
-    background: var(--color-bg-secondary);
-    border-color: var(--color-primary-400);
-    color: var(--color-primary-600);
+    background: var(--color-surface-hover);
+    border-color: var(--color-primary-500);
+    color: var(--color-text-link);
   }
+}
+
+.demoButton:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .errorMessage {

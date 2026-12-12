@@ -10,8 +10,6 @@
 
 .filtersCard {
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-xl);
   padding: var(--spacing-5);
@@ -50,6 +48,7 @@
 
 .sectionHeading h2 {
   margin: 0;
+  font-family: var(--font-family-display);
   font-size: var(--font-size-sm);
   letter-spacing: -0.01em;
 }
@@ -105,7 +104,7 @@
 .clusterLegend {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 0 var(--spacing-2);
@@ -133,11 +132,11 @@
 }
 
 .filterBadge {
-  border-radius: var(--radius-full);
-  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-1) var(--spacing-2);
   background: var(--color-primary-50);
   color: var(--color-primary-700);
-  border: 1px solid var(--color-primary-200);
+  border: 1px solid var(--color-border-medium);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }

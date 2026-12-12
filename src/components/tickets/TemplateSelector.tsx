@@ -218,7 +218,7 @@ export default function TemplateSelector({
             }`}
             style={
               {
-                '--template-color': template.color || '#3b82f6',
+                '--template-color': template.color || 'var(--color-primary-500)',
               } as React.CSSProperties
             }
           >

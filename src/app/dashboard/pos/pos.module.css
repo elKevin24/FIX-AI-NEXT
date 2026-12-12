@@ -33,11 +33,13 @@
 }
 
 .headerContent h1 {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin: 0 0 var(--spacing-1) 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .headerContent p {
@@ -76,6 +78,7 @@
 .statsBarValue {
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== SECTION HEADINGS ========== */
@@ -88,6 +91,7 @@
 
 .sectionTitle h2 {
   margin: 0;
+  font-family: var(--font-family-display);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -98,6 +102,7 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .alert {
@@ -122,14 +127,12 @@
   }
 }
 
-/* ========== GLASS CARD SHARED ========== */
+/* ========== SURFACE CARDS ========== */
 .productsSection,
 .cartSection {
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   padding: var(--spacing-5);
@@ -178,13 +181,16 @@
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
   text-align: left;
 }
 
 @media (hover: hover) {
   .productCard:hover:not(:disabled) {
-    border-color: var(--color-primary-400);
+    border-color: var(--color-primary-500);
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
   }
@@ -215,19 +221,22 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   margin-bottom: var(--spacing-2);
+  font-family: var(--font-family-mono);
 }
 
 .productPrice {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   margin-top: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .productStock {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   margin-top: var(--spacing-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .productStock.low {
@@ -375,7 +384,7 @@
 
 @media (hover: hover) {
   .cartItem:hover {
-    border-color: var(--color-border);
+    border-color: var(--color-border-medium);
     box-shadow: var(--shadow-item-hover);
   }
 }
@@ -400,6 +409,7 @@
 .cartItemPrice {
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .cartItemActions {
@@ -418,19 +428,23 @@
   align-items: center;
   justify-content: center;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   cursor: pointer;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
-  .qtyBtn:hover {
+  .qtyBtn:hover:not(:disabled) {
     background: var(--color-primary-600);
-    color: white;
+    color: var(--color-on-primary);
     border-color: var(--color-primary-600);
   }
 }
@@ -454,6 +468,7 @@
   text-align: center;
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .cartItemTotal {
@@ -461,6 +476,7 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .removeBtn {
@@ -476,8 +492,11 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-base);
-  opacity: 0.7;
-  transition: all var(--transition-fast);
+  opacity: 0.8;
+  transition:
+    opacity var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
@@ -515,9 +534,10 @@
 }
 
 .discountSelect {
-  width: 60px;
+  width: 64px;
+  min-height: 40px;
   padding: var(--spacing-2);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   background: var(--color-surface);
   color: var(--color-text-primary);
@@ -547,15 +567,18 @@
   padding: var(--spacing-1) 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .grandTotal {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   padding-top: var(--spacing-3);
   margin-top: var(--spacing-2);
   border-top: 1px solid var(--color-border-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== CART ACTIONS ========== */
@@ -572,14 +595,8 @@
 /* ========== MODAL ========== */
 .modalOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--color-bg-primary);
-  opacity: 0.7;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  inset: 0;
+  background: var(--color-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -589,9 +606,7 @@
 
 .modal {
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-border-medium);
   border-radius: var(--radius-lg);
   width: 100%;
   max-width: 500px;
@@ -612,6 +627,7 @@
 
 .modalHeader h2 {
   margin: 0;
+  font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -630,7 +646,9 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-base);
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 @media (hover: hover) {
@@ -675,12 +693,15 @@
   display: flex;
   justify-content: space-between;
   padding: var(--spacing-1) 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .summaryTotal {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
+  font-variant-numeric: tabular-nums;
 }
 
 .remaining {
@@ -718,8 +739,9 @@
 
 .methodSelect {
   width: 140px;
+  min-height: 40px;
   padding: var(--spacing-2) var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   background: var(--color-surface);
   color: var(--color-text-primary);
@@ -757,7 +779,8 @@
 .paymentAmount {
   margin-left: auto;
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
+  font-variant-numeric: tabular-nums;
 }
 
 .removePaymentBtn {
@@ -773,7 +796,9 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-base);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
@@ -799,7 +824,7 @@
 .notesInput {
   width: 100%;
   padding: var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   background: var(--color-surface);
   color: var(--color-text-primary);
@@ -807,13 +832,9 @@
   font-size: var(--font-size-sm);
   resize: vertical;
   min-height: 80px;
-  transition: border-color var(--transition-fast);
-}
-
-.notesInput:focus {
-  outline: none;
-  border-color: var(--color-primary-600);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .notesInput:focus-visible {

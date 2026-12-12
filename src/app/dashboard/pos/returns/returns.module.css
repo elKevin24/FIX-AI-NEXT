@@ -65,13 +65,15 @@
 }
 
 .statCard .value {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .statCard.warning .value {
-  color: var(--color-warning-700);
+  color: var(--color-warning-800);
 }
 
 .statCard.error .value {
@@ -90,30 +92,29 @@
 .searchInput {
   flex: 1;
   min-width: 250px;
+  min-height: 40px;
   padding: var(--spacing-2) var(--spacing-4);
-  border: 1px solid var(--color-border-medium);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
   font-size: var(--font-size-sm);
   background: var(--color-surface);
   color: var(--color-text-primary);
-  transition: border-color var(--transition-fast);
-}
-
-.searchInput:focus {
-  outline: none;
-  border-color: var(--color-primary-600);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .searchInput:focus-visible {
   outline: 2px solid var(--color-primary-500);
   outline-offset: 2px;
+  border-color: var(--color-primary-600);
 }
 
 .filterSelect {
+  min-height: 40px;
   padding: var(--spacing-2) var(--spacing-4);
-  border: 1px solid var(--color-border-medium);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
   font-size: var(--font-size-sm);
   background: var(--color-surface);
   color: var(--color-text-primary);
@@ -183,11 +184,13 @@
 }
 
 .creditNoteNumber {
+  font-family: var(--font-family-mono);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
 }
 
 .saleNumber {
+  font-family: var(--font-family-mono);
   font-weight: var(--font-weight-medium);
 }
 
@@ -218,12 +221,16 @@
 
 .actionBtn {
   padding: var(--spacing-1) var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   background: var(--color-surface);
   font-size: var(--font-size-xs);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
   white-space: nowrap;
   min-height: 40px;
   display: inline-flex;
@@ -236,7 +243,7 @@
 @media (hover: hover) {
   .actionBtn:hover {
     background: var(--color-bg-secondary);
-    border-color: var(--color-border-dark);
+    border-color: var(--color-border-strong);
   }
 }
 
@@ -345,7 +352,8 @@
 
 .searchResultTotal {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== SALE DETAILS ========== */
@@ -418,6 +426,7 @@
   padding: var(--spacing-2) var(--spacing-3);
   font-size: var(--font-size-sm);
   border-bottom: 1px solid var(--color-border-light);
+  font-variant-numeric: tabular-nums;
 }
 
 .itemsTable tbody tr:last-child td {
@@ -425,12 +434,13 @@
 }
 
 .itemInput {
-  width: 70px;
+  width: 72px;
   padding: var(--spacing-1) var(--spacing-2);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   text-align: center;
+  font-variant-numeric: tabular-nums;
   background: var(--color-surface);
   color: var(--color-text-primary);
   transition: border-color var(--transition-fast);
@@ -476,8 +486,9 @@
 .formGroup select,
 .formGroup textarea {
   width: 100%;
+  min-height: 40px;
   padding: var(--spacing-2) var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   font-size: var(--font-size-sm);
   background: var(--color-surface);
@@ -517,15 +528,17 @@
   justify-content: space-between;
   padding: var(--spacing-1) 0;
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .totalsRow.total {
+  font-family: var(--font-family-display);
   border-top: 1px solid var(--color-error-200);
   margin-top: var(--spacing-2);
   padding-top: var(--spacing-3);
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-base);
-  color: var(--color-error-600);
+  color: var(--color-error-700);
 }
 
 /* ========== DETAIL MODAL ========== */
@@ -586,12 +599,14 @@
   flex: 1;
   min-width: 120px;
   padding: var(--spacing-4);
-  border: 2px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
   text-align: center;
   color: var(--color-text-primary);
   min-height: 44px;
@@ -599,7 +614,7 @@
 
 @media (hover: hover) {
   .refundMethodBtn:hover {
-    border-color: var(--color-primary-400);
+    border-color: var(--color-primary-500);
   }
 }
 
@@ -611,6 +626,7 @@
 .refundMethodBtn.active {
   border-color: var(--color-primary-600);
   background: var(--color-primary-tint);
+  box-shadow: 0 0 0 1px var(--color-primary-600);
 }
 
 .refundMethodBtn .icon {
@@ -619,9 +635,11 @@
 }
 
 .refundTotal {
+  font-family: var(--font-family-display);
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-lg);
   color: var(--color-error-600);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== ARIA LIVE (visually hidden) ========== */

@@ -9,6 +9,8 @@ export type { CardProps, CardHeaderProps, CardTitleProps, CardDescriptionProps, 
 
 export { Badge } from './Badge';
 export type { BadgeProps } from './Badge';
+export { StatusBadge } from './StatusBadge';
+export type { StatusBadgeProps, KnownTicketStatus } from './StatusBadge';
 
 export { Input } from './Input';
 export type { InputProps } from './Input';
@@ -18,6 +20,18 @@ export type { TextareaProps } from './Textarea';
 
 export { Select } from './Select';
 export type { SelectProps, SelectOption } from './Select';
+
+export { Checkbox } from './Checkbox';
+export type { CheckboxProps } from './Checkbox';
+export { Switch } from './Switch';
+export type { SwitchProps } from './Switch';
+
+export { Tabs } from './Tabs';
+export type { TabsProps, TabItem } from './Tabs';
+export { Tooltip } from './Tooltip';
+export type { TooltipProps } from './Tooltip';
+export { DropdownMenu } from './DropdownMenu';
+export type { DropdownMenuProps, DropdownMenuItem } from './DropdownMenu';
 
 export { Alert } from './Alert';
 export type { AlertProps } from './Alert';

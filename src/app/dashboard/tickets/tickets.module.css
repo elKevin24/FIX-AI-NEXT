@@ -34,11 +34,13 @@
 }
 
 .header h1 {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .headerContent p {
@@ -95,10 +97,12 @@
 }
 
 .sectionTitle {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 /* ========== TABLE STYLES ========== */
@@ -198,13 +202,16 @@
 .select,
 .textarea {
   width: 100%;
-  padding: var(--spacing-2);
-  border: 1px solid var(--color-border-medium);
+  min-height: 40px;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   color: var(--color-text-primary);
   background: var(--color-surface);
   font-size: var(--font-size-sm);
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .input:focus-visible,
@@ -249,9 +256,11 @@
 }
 
 .summaryValue {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== UTILITY CLASSES ========== */
@@ -306,13 +315,13 @@
 .superAdminBadge {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.75rem;
+  padding: 0.25rem 0.625rem;
   font-size: 0.75rem;
   font-weight: 600;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--color-primary-50);
   color: var(--color-primary-700);
-  border: 1px solid var(--color-primary-200);
+  border: 1px solid var(--color-border-medium);
 }
 
 .gridTwoColumns {
@@ -350,13 +359,16 @@
   justify-content: center;
   padding: var(--spacing-1-5) var(--spacing-3);
   background: var(--color-bg-secondary);
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
-  transition: all var(--transition-fast);
+  border: 1px solid var(--color-border-input);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   min-height: 40px;
 }
 
@@ -430,10 +442,11 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
   margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .ticketCustomerLink {
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
   display: -webkit-box;
@@ -456,18 +469,20 @@
 }
 
 .serviceTag {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   background-color: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   padding: var(--spacing-1) var(--spacing-2);
   border-radius: var(--radius-sm);
   text-transform: uppercase;
-  font-weight: var(--font-weight-extrabold);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
 }
 
 .logDate {
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .logContent {

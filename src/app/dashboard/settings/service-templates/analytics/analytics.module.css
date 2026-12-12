@@ -32,10 +32,16 @@
 
 .backLink {
   font-size: 0.875rem;
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   text-decoration: none;
   font-weight: 500;
   margin-bottom: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -45,16 +51,18 @@
 }
 
 .header h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .subtitle {
   font-size: 0.875rem;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   margin: 0;
 }
 
@@ -84,30 +92,38 @@
 }
 
 .input {
+  min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .input:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 2px var(--color-primary-100);
+  box-shadow: 0 0 0 3px var(--color-primary-tint-strong);
 }
 
 .updateButton {
+  min-height: 2.5rem;
   padding: 0.5rem 1rem;
   border-radius: var(--radius-base);
   border: none;
   background: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background-color 0.2s ease;
+}
+
+.updateButton:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -117,7 +133,7 @@
 }
 
 .updateButton:disabled {
-  opacity: 0.7;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -159,13 +175,20 @@
 }
 
 .summaryValue {
+  font-family: var(--font-family-display);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .summaryValue.revenue {
-  color: var(--color-success-600);
+  color: var(--color-success-700);
+}
+
+[data-theme="dark"] .summaryValue.revenue,
+[data-theme="dark-colorblind"] .summaryValue.revenue {
+  color: var(--color-success-400);
 }
 
 /* Charts Grid */
@@ -184,9 +207,10 @@
 }
 
 .cardTitle {
+  font-family: var(--font-family-display);
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
   margin-bottom: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -236,6 +260,7 @@
   color: var(--color-text-secondary);
   border-bottom: 1px solid var(--color-border-light);
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 .table tr:last-child td {
@@ -244,7 +269,7 @@
 
 @media (hover: hover) {
   .table tr:hover td {
-    background-color: var(--color-bg-secondary);
+    background-color: var(--color-surface-hover);
   }
 }
 
@@ -286,12 +311,16 @@
 }
 
 .ticketBadge {
-  background: var(--color-primary-100);
-  color: var(--color-primary-700);
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-primary-tint);
+  color: var(--color-text-link);
+  border: 1px solid var(--color-primary-tint-border);
   padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   font-weight: 600;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Activity Table */
@@ -301,11 +330,17 @@
   gap: 0.125rem;
   text-decoration: none;
   color: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.ticketLink:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
   .ticketLink:hover {
-    color: var(--color-primary-600);
+    color: var(--color-text-link);
   }
 }
 
@@ -327,41 +362,83 @@
 .statusBadge {
   display: inline-block;
   padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-base);
+  border-radius: var(--radius-sm);
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
+  border: 1px solid transparent;
 }
 
 .statusOPEN {
-  background: var(--color-info-100);
+  background: var(--color-info-50);
   color: var(--color-info-700);
+  border-color: var(--color-info-200);
 }
 
 .statusIN_PROGRESS {
-  background: var(--color-warning-100);
-  color: var(--color-warning-700);
+  background: var(--color-warning-50);
+  color: var(--color-warning-800);
+  border-color: var(--color-warning-200);
 }
 
 .statusWAITING_FOR_PARTS {
-  background: var(--color-secondary-100);
+  background: var(--color-secondary-50);
   color: var(--color-secondary-700);
+  border-color: var(--color-secondary-200);
 }
 
 .statusRESOLVED {
-  background: var(--color-success-100);
+  background: var(--color-success-50);
   color: var(--color-success-700);
+  border-color: var(--color-success-200);
 }
 
 .statusCLOSED {
-  background: var(--color-gray-100);
-  color: var(--color-gray-700);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border-medium);
 }
 
 .statusCANCELLED {
-  background: var(--color-error-100);
+  background: var(--color-error-50);
   color: var(--color-error-700);
+  border-color: var(--color-error-200);
+}
+
+[data-theme="dark"] .statusOPEN,
+[data-theme="dark-colorblind"] .statusOPEN {
+  background: var(--color-info-tint-strong);
+  color: var(--color-info-300);
+  border-color: var(--color-info-tint-border);
+}
+
+[data-theme="dark"] .statusIN_PROGRESS,
+[data-theme="dark-colorblind"] .statusIN_PROGRESS {
+  background: var(--color-warning-tint-strong);
+  color: var(--color-warning-300);
+  border-color: var(--color-warning-tint-border);
+}
+
+[data-theme="dark"] .statusWAITING_FOR_PARTS,
+[data-theme="dark-colorblind"] .statusWAITING_FOR_PARTS {
+  background: var(--color-primary-tint-strong);
+  color: var(--color-primary-300);
+  border-color: var(--color-primary-tint-border);
+}
+
+[data-theme="dark"] .statusRESOLVED,
+[data-theme="dark-colorblind"] .statusRESOLVED {
+  background: var(--color-success-tint-strong);
+  color: var(--color-success-300);
+  border-color: var(--color-success-tint-border);
+}
+
+[data-theme="dark"] .statusCANCELLED,
+[data-theme="dark-colorblind"] .statusCANCELLED {
+  background: var(--color-error-tint-strong);
+  color: var(--color-error-300);
+  border-color: var(--color-error-tint-border);
 }
 
 /* Responsive */
