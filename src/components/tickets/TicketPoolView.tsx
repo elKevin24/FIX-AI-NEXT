@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Session } from 'next-auth';
 import PageHeader from '@/components/PageHeader';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/context/ToastContext';
 import styles from './TicketPoolView.module.css';
 
@@ -47,6 +48,7 @@ export function TicketPoolView({ session }: TicketPoolViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [takingTicket, setTakingTicket] = useState<string | null>(null);
+  const [takeTargetId, setTakeTargetId] = useState<string | null>(null);
 
   const userId = session?.user?.id;
   const fetchData = useCallback(async () => {
@@ -86,9 +88,14 @@ export function TicketPoolView({ session }: TicketPoolViewProps) {
     return () => clearInterval(interval);
   }, [fetchData]);
 
-  const handleTakeTicket = async (ticketId: string) => {
-    if (!confirm('¿Deseas asignar este ticket a ti mismo?')) return;
+  const handleTakeTicket = (ticketId: string) => {
+    setTakeTargetId(ticketId);
+  };
 
+  const handleConfirmTakeTicket = async () => {
+    if (!takeTargetId) return;
+    const ticketId = takeTargetId;
+    setTakeTargetId(null);
     setTakingTicket(ticketId);
 
     try {
@@ -342,6 +349,17 @@ export function TicketPoolView({ session }: TicketPoolViewProps) {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(takeTargetId)}
+        onClose={() => setTakeTargetId(null)}
+        onConfirm={handleConfirmTakeTicket}
+        title="Tomar Ticket"
+        description="¿Deseas asignar este ticket a ti mismo?"
+        confirmLabel="Tomar Ticket"
+        variant="primary"
+        isLoading={Boolean(takeTargetId && takingTicket === takeTargetId)}
+      />
     </div>
   );
 }

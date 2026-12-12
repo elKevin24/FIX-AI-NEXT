@@ -306,8 +306,9 @@ export default function POSClient({
                     </div>
 
                     <div className={styles['searchBar']}>
+                        <label htmlFor="pos-product-search" className="sr-only">Buscar producto por nombre o SKU</label>
                         <Input
-                            aria-label="Buscar producto por nombre o SKU"
+                            id="pos-product-search"
                             placeholder="Buscar producto por nombre o SKU..."
                             value={searchProduct}
                             onChange={(e) => setSearchProduct(e.target.value)}

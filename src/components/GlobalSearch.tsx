@@ -152,7 +152,7 @@ export default function GlobalSearch() {
                     aria-label="Buscar tickets, clientes y repuestos"
                     aria-autocomplete="list"
                     aria-expanded={isOpen}
-                    aria-controls={isOpen ? listboxId : undefined}
+                    aria-controls={isOpen && results.length > 0 ? listboxId : undefined}
                     aria-activedescendant={activeOptionId}
                     className={styles['searchInput']}
                     placeholder="Buscar tickets, clientes, repuestos..."
@@ -183,6 +183,7 @@ export default function GlobalSearch() {
                                 id={`${listboxId}-option-${index}`}
                                 type="button"
                                 role="option"
+                                tabIndex={-1}
                                 aria-selected={index === activeIndex}
                                 onClick={() => handleResultClick(result)}
                                 onMouseEnter={() => setActiveIndex(index)}

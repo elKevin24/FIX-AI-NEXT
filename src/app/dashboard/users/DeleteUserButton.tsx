@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { deactivateUser, reactivateUser } from '@/lib/user-actions';
 import { useToast } from '@/context/ToastContext';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import styles from './users.module.css';
 
 interface DeleteUserButtonProps {
@@ -20,19 +21,17 @@ export default function DeleteUserButton({
   className
 }: DeleteUserButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const router = useRouter();
   const { addToast } = useToast();
 
+  const action = isActive ? 'desactivar' : 'reactivar';
+  const confirmMessage = isActive
+    ? `¿Estás seguro de desactivar a ${userName}? El usuario no podrá iniciar sesión.`
+    : `¿Estás seguro de reactivar a ${userName}? El usuario podrá volver a iniciar sesión.`;
+
   const handleToggleActive = async () => {
-    const action = isActive ? 'desactivar' : 'reactivar';
-    const confirmMessage = isActive
-      ? `¿Estás seguro de desactivar a ${userName}? El usuario no podrá iniciar sesión.`
-      : `¿Estás seguro de reactivar a ${userName}? El usuario podrá volver a iniciar sesión.`;
-
-    if (!confirm(confirmMessage)) {
-      return;
-    }
-
+    setShowConfirm(false);
     setIsLoading(true);
 
     try {
@@ -56,42 +55,53 @@ export default function DeleteUserButton({
     }
   };
 
-  if (isActive) {
-    return (
-      <button
-        onClick={handleToggleActive}
-        disabled={isLoading}
-        className={`${className || ''} ${styles['btnDelete']}`}
-        title={isLoading ? 'Procesando...' : 'Desactivar Usuario'}
-      >
-        {isLoading ? (
-          <span className={styles['spinner']} />
-        ) : (
-          <>
-            <BanIcon />
-            Desactivar
-          </>
-        )}
-      </button>
-    );
-  }
-
   return (
-    <button
-      onClick={handleToggleActive}
-      disabled={isLoading}
-      className={`${className || ''} ${styles['btnReactivate']}`}
-      title={isLoading ? 'Procesando...' : 'Reactivar Usuario'}
-    >
-      {isLoading ? (
-        <span className={styles['spinner']} />
+    <>
+      {isActive ? (
+        <button
+          onClick={() => setShowConfirm(true)}
+          disabled={isLoading}
+          className={`${className || ''} ${styles['btnDelete']}`}
+          title={isLoading ? 'Procesando...' : 'Desactivar Usuario'}
+        >
+          {isLoading ? (
+            <span className={styles['spinner']} />
+          ) : (
+            <>
+              <BanIcon />
+              Desactivar
+            </>
+          )}
+        </button>
       ) : (
-        <>
-          <CheckIcon />
-          Reactivar
-        </>
+        <button
+          onClick={() => setShowConfirm(true)}
+          disabled={isLoading}
+          className={`${className || ''} ${styles['btnReactivate']}`}
+          title={isLoading ? 'Procesando...' : 'Reactivar Usuario'}
+        >
+          {isLoading ? (
+            <span className={styles['spinner']} />
+          ) : (
+            <>
+              <CheckIcon />
+              Reactivar
+            </>
+          )}
+        </button>
       )}
-    </button>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={handleToggleActive}
+        title={isActive ? 'Desactivar Usuario' : 'Reactivar Usuario'}
+        description={confirmMessage}
+        confirmLabel={isActive ? 'Desactivar' : 'Reactivar'}
+        variant={isActive ? 'danger' : 'primary'}
+        isLoading={isLoading}
+      />
+    </>
   );
 }
 

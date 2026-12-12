@@ -5,6 +5,7 @@ import type { ServiceCategory } from '@prisma/client';
 import { toggleTemplateActiveStatus, deleteServiceTemplate, duplicateServiceTemplate } from '@/lib/service-template-actions';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/context/ToastContext';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import styles from './service-templates.module.css';
 
@@ -38,6 +39,7 @@ export function ServiceTemplateList({ templates }: { templates: Template[] }) {
   const [filter, setFilter] = useState<ServiceCategory | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const filteredTemplates = templates.filter((t) => {
     const matchesCategory = filter === 'ALL' || t.category === filter;
@@ -57,10 +59,14 @@ export function ServiceTemplateList({ templates }: { templates: Template[] }) {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`¿Estás seguro de eliminar la plantilla "${name}"?`)) {
-      return;
-    }
+  const handleDelete = (id: string, name: string) => {
+    setDeleteTarget({ id, name });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
 
     try {
       setLoading(id);
@@ -214,6 +220,17 @@ export function ServiceTemplateList({ templates }: { templates: Template[] }) {
           ))
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Eliminar Plantilla"
+        description={deleteTarget ? `¿Estás seguro de eliminar la plantilla "${deleteTarget.name}"?` : ''}
+        confirmLabel="Eliminar"
+        variant="danger"
+        isLoading={Boolean(deleteTarget && loading === deleteTarget.id)}
+      />
     </div>
   );
 }

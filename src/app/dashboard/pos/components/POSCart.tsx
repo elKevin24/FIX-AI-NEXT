@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import styles from '../pos.module.css';
 
@@ -47,6 +49,8 @@ export default function POSCart({
     onDiscountTypeChange,
     onOpenPaymentModal,
 }: POSCartProps) {
+    const [showClearConfirm, setShowClearConfirm] = useState(false);
+
     return (
         <>
             <div className={styles['cartItems']} role="region" aria-label="Lista de items en el carrito">
@@ -148,9 +152,7 @@ export default function POSCart({
                     variant="ghost"
                     onClick={() => {
                         if (cart.length === 0) return;
-                        if (confirm('¿Limpiar el carrito? Se perderán todos los items.')) {
-                            onClearCart();
-                        }
+                        setShowClearConfirm(true);
                     }}
                     disabled={cart.length === 0}
                 >
@@ -164,6 +166,19 @@ export default function POSCart({
                     Cobrar {formatCurrency(total)}
                 </Button>
             </div>
+
+            <ConfirmDialog
+                isOpen={showClearConfirm}
+                onClose={() => setShowClearConfirm(false)}
+                onConfirm={() => {
+                    setShowClearConfirm(false);
+                    onClearCart();
+                }}
+                title="Limpiar Carrito"
+                description="¿Limpiar el carrito? Se perderán todos los items."
+                confirmLabel="Limpiar"
+                variant="danger"
+            />
         </>
     );
 }

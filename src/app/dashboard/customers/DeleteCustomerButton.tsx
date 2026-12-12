@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui';
+import { Button, ConfirmDialog } from '@/components/ui';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/context/ToastContext';
@@ -12,14 +12,12 @@ interface DeleteCustomerButtonProps {
 
 export default function DeleteCustomerButton({ customerId, customerName }: DeleteCustomerButtonProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const router = useRouter();
   const { addToast } = useToast();
 
   const handleDelete = async () => {
-    if (!confirm(`¿Estás seguro de eliminar a ${customerName}? Esta acción no se puede deshacer.`)) {
-      return;
-    }
-
+    setShowConfirm(false);
     setIsDeleting(true);
 
     try {
@@ -42,14 +40,27 @@ export default function DeleteCustomerButton({ customerId, customerName }: Delet
   };
 
   return (
-    <Button
-      variant="danger"
-      size="sm"
-      onClick={handleDelete}
-      disabled={isDeleting}
-      style={{ flex: 1 }}
-    >
-      {isDeleting ? 'Deleting...' : 'Delete'}
-    </Button>
+    <>
+      <Button
+        variant="danger"
+        size="sm"
+        onClick={() => setShowConfirm(true)}
+        disabled={isDeleting}
+        style={{ flex: 1 }}
+      >
+        {isDeleting ? 'Deleting...' : 'Delete'}
+      </Button>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={handleDelete}
+        title="Eliminar Cliente"
+        description={`¿Estás seguro de eliminar a ${customerName}? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        variant="danger"
+        isLoading={isDeleting}
+      />
+    </>
   );
 }

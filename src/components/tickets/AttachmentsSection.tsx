@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/context/ToastContext';
 import styles from './AttachmentsSection.module.css';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 import Image from 'next/image';
 
@@ -32,6 +33,7 @@ interface Props {
 
 export default function AttachmentsSection({ ticketId, initialAttachments }: Props) {
     const [isUploading, setIsUploading] = useState(false);
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
     const { addToast } = useToast();
@@ -71,8 +73,14 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
         }
     };
 
-    const handleDelete = async (attachmentId: string) => {
-        if (!confirm('¿Estás seguro de eliminar este adjunto?')) return;
+    const handleDelete = (attachmentId: string) => {
+        setDeleteTargetId(attachmentId);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTargetId) return;
+        const attachmentId = deleteTargetId;
+        setDeleteTargetId(null);
 
         try {
             const res = await fetch(`/api/tickets/${ticketId}/attachments?attachmentId=${attachmentId}`, {
@@ -168,6 +176,16 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
                     No attachments yet. <br/>Upload images or documents related to this ticket.
                  </div>
             )}
+
+            <ConfirmDialog
+                isOpen={Boolean(deleteTargetId)}
+                onClose={() => setDeleteTargetId(null)}
+                onConfirm={handleConfirmDelete}
+                title="Eliminar Adjunto"
+                description="¿Estás seguro de eliminar este adjunto?"
+                confirmLabel="Eliminar"
+                variant="danger"
+            />
         </div>
     );
 }

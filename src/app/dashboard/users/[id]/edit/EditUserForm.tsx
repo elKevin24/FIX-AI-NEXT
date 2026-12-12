@@ -42,6 +42,10 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
     const [updateState, updateAction, isUpdating] = useActionState(updateUser, { success: false, message: '' });
     const [deleteState, deleteAction, isDeleting] = useActionState(deleteUser, { success: false, message: '' });
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [passwordValue, setPasswordValue] = useState('');
+    const [confirmPasswordValue, setConfirmPasswordValue] = useState('');
+    const passwordMismatch =
+        (passwordValue.length > 0 || confirmPasswordValue.length > 0) && passwordValue !== confirmPasswordValue;
 
     const isCurrentUser = user.id === currentUserId;
     const nameParts = (user.name || '').trim().split(/\s+/).filter(Boolean);
@@ -162,8 +166,23 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                             label="Nueva Contraseña (opcional)"
                             type="password"
                             minLength={PASSWORD_POLICY.minLength}
+                            value={passwordValue}
+                            onChange={(e) => setPasswordValue(e.target.value)}
                             placeholder="Dejar vacío para mantener la actual"
                             helper={`Solo completa este campo para cambiar la contraseña (mín. ${PASSWORD_POLICY.minLength} caracteres, mayúscula, minúscula, número y símbolo)`}
+                        />
+
+                        <Input
+                            id="confirmPassword"
+                            name="confirmPassword"
+                            label="Confirmar Nueva Contraseña"
+                            type="password"
+                            minLength={PASSWORD_POLICY.minLength}
+                            value={confirmPasswordValue}
+                            onChange={(e) => setConfirmPasswordValue(e.target.value)}
+                            placeholder="Repite la nueva contraseña"
+                            error={passwordMismatch ? 'Las contraseñas no coinciden' : undefined}
+                            helper="Debe coincidir con la nueva contraseña"
                         />
 
                         <Select
@@ -194,6 +213,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                                 type="submit"
                                 variant="primary"
                                 isLoading={isUpdating}
+                                disabled={isUpdating || passwordMismatch}
                             >
                                 Guardar Cambios
                             </Button>

@@ -5,7 +5,7 @@ import { updateTicket, deleteTicket, addTicketNote, deleteTicketNote } from '@/l
 import { generateInvoiceFromTicket } from '@/lib/invoice-actions';
 import styles from '../tickets.module.css';
 import PageHeader from '@/components/PageHeader';
-import { Badge, Button, Card } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog } from '@/components/ui';
 import type { BadgeProps } from '@/components/ui';
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
@@ -158,6 +158,7 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
     const [isEditing, setIsEditing] = useState(false);
     const [noteContent, setNoteContent] = useState('');
     const [isGeneratingInvoice, setIsGeneratingInvoice] = useState(false);
+    const [showInvoiceConfirm, setShowInvoiceConfirm] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
 
     // Refresh page when note is added successfully
@@ -176,6 +177,19 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
             router.refresh();
         }
     }, [deleteNoteState, router]);
+
+    const handleGenerateInvoice = async () => {
+        setShowInvoiceConfirm(false);
+        setIsGeneratingInvoice(true);
+        try {
+            await generateInvoiceFromTicket({ ticketId: ticket.id });
+            router.refresh();
+        } catch (e: any) {
+            addToast(e.message || 'Error al generar factura', 'ERROR');
+        } finally {
+            setIsGeneratingInvoice(false);
+        }
+    };
 
     return (
         <div className={styles['container']}>
@@ -487,19 +501,7 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                             ) : (
                                 (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') && isAdmin && (
                                     <Button
-                                        onClick={async () => {
-                                            if (confirm('¿Generar factura para este ticket?')) {
-                                                setIsGeneratingInvoice(true);
-                                                try {
-                                                    await generateInvoiceFromTicket({ ticketId: ticket.id });
-                                                    router.refresh();
-                                                } catch (e: any) {
-                                                    addToast(e.message || 'Error al generar factura', 'ERROR');
-                                                } finally {
-                                                    setIsGeneratingInvoice(false);
-                                                }
-                                            }
-                                        }}
+                                        onClick={() => setShowInvoiceConfirm(true)}
                                         disabled={isGeneratingInvoice}
                                         isLoading={isGeneratingInvoice}
                                         variant="warning"
@@ -740,6 +742,17 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                     </p>
                 )}
             </div>
+
+            <ConfirmDialog
+                isOpen={showInvoiceConfirm}
+                onClose={() => setShowInvoiceConfirm(false)}
+                onConfirm={handleGenerateInvoice}
+                title="Generar Factura"
+                description="¿Generar factura para este ticket?"
+                confirmLabel="Generar Factura"
+                variant="warning"
+                isLoading={isGeneratingInvoice}
+            />
         </div>
     );
 }

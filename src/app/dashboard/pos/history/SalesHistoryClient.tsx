@@ -252,14 +252,16 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
 
             {/* Filters */}
             <div className={styles['filters']}>
+                <label htmlFor="sales-search" className="sr-only">Buscar ventas por número o cliente</label>
                 <Input
-                    aria-label="Buscar ventas por número o cliente"
+                    id="sales-search"
                     placeholder="Buscar por número o cliente..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
+                <label htmlFor="sales-status-filter" className="sr-only">Filtrar ventas por estado</label>
                 <select
-                    aria-label="Filtrar ventas por estado"
+                    id="sales-status-filter"
                     value={statusFilter}
                     onChange={(e) => setParams({ status: e.target.value || null, page: null })}
                     className={styles['select']}

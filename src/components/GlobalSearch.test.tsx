@@ -99,4 +99,34 @@ describe('GlobalSearch', () => {
     expect(mockPush).toHaveBeenCalledWith('/dashboard/customers/2/edit');
     expect(input.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('exposes the active option through aria-activedescendant and closes with Escape', async () => {
+    const mockResults = {
+      results: [
+        { type: 'ticket', id: '1', title: 'First Ticket', subtitle: 'Alice', status: 'OPEN' },
+        { type: 'customer', id: '2', title: 'Second Customer', subtitle: 'bob@test.com' },
+      ],
+    };
+    (global.fetch as any).mockResolvedValue({
+      json: async () => mockResults,
+    });
+
+    render(<GlobalSearch />);
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'tes' } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('listbox')).toBeDefined();
+    });
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    const firstOption = screen.getAllByRole('option')[0]!;
+    expect(input.getAttribute('aria-activedescendant')).toBe(firstOption.id);
+    expect(firstOption.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+  });
 });

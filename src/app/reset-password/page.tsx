@@ -12,9 +12,18 @@ function ResetPasswordForm() {
   const token = searchParams.get('token');
   const email = searchParams.get('email');
   const [passwordValue, setPasswordValue] = useState('');
+  const [confirmPasswordValue, setConfirmPasswordValue] = useState('');
 
-  const [state, formAction, isPending] = useActionState(
-    async (_prevState: unknown, formData: FormData) => {
+  const [state, formAction, isPending] = useActionState<
+    { success?: string; error?: string } | undefined,
+    FormData
+  >(
+    async (_prevState, formData) => {
+      const value = formData.get('password')?.toString() ?? '';
+      const confirmation = formData.get('confirmPassword')?.toString() ?? '';
+      if (value !== confirmation) {
+        return { error: 'Las contraseñas no coinciden.' };
+      }
       return await resetPassword(formData);
     },
     undefined
@@ -40,6 +49,9 @@ function ResetPasswordForm() {
     { label: 'Al menos un número', met: /\d/.test(passwordValue) },
     { label: 'Al menos un carácter especial (!@#$%^&*...)', met: /[!@#$%^&*(),.?":{}|<>]/.test(passwordValue) },
   ];
+
+  const passwordsMatch = passwordValue === confirmPasswordValue;
+  const showMismatch = confirmPasswordValue.length > 0 && !passwordsMatch;
 
   return (
     <form action={formAction} className={`${styles['form']} ${styles['animatedItem']}`}>
@@ -95,6 +107,33 @@ function ResetPasswordForm() {
         </ul>
       </div>
 
+      <div className={styles['inputGroup']}>
+        <label htmlFor="confirmPassword" className={styles['label']}>
+          Confirmar Contraseña
+        </label>
+        <div className={styles['inputContainer']}>
+          <input
+            id="confirmPassword"
+            type="password"
+            name="confirmPassword"
+            autoComplete="new-password"
+            placeholder="Repite la contraseña"
+            required
+            minLength={PASSWORD_POLICY.minLength}
+            value={confirmPasswordValue}
+            onChange={(e) => setConfirmPasswordValue(e.target.value)}
+            aria-invalid={showMismatch}
+            aria-describedby={showMismatch ? 'confirm-password-error' : undefined}
+            className={styles['input']}
+          />
+        </div>
+        {showMismatch && (
+          <p id="confirm-password-error" role="alert" className={styles['errorMessage']}>
+            Las contraseñas no coinciden.
+          </p>
+        )}
+      </div>
+
       {state?.error && (
         <div className={styles['errorMessage']} role="alert">
           <p>{state.error}</p>
@@ -114,7 +153,7 @@ function ResetPasswordForm() {
       ) : (
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || showMismatch}
           className={styles['submitButton']}
         >
           {isPending ? 'Actualizando...' : 'Guardar Nueva Contraseña'}

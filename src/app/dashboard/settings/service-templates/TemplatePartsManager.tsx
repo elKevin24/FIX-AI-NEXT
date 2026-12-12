@@ -8,6 +8,7 @@ import {
   updateTemplateDefaultPart,
   removePartFromTemplate,
 } from '@/lib/service-template-actions';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import styles from './service-templates.module.css';
 
 type Part = {
@@ -36,6 +37,7 @@ export function TemplatePartsManager({ templateId, defaultParts }: Props) {
   const [parts, setParts] = useState<Part[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [removeTargetId, setRemoveTargetId] = useState<string | null>(null);
 
   // Add part form
   const [selectedPartId, setSelectedPartId] = useState('');
@@ -119,10 +121,14 @@ export function TemplatePartsManager({ templateId, defaultParts }: Props) {
     }
   };
 
-  const handleRemove = async (id: string) => {
-    if (!confirm('¿Estás seguro de quitar esta parte de la plantilla?')) {
-      return;
-    }
+  const handleRemove = (id: string) => {
+    setRemoveTargetId(id);
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!removeTargetId) return;
+    const id = removeTargetId;
+    setRemoveTargetId(null);
 
     setLoading(true);
     setError('');
@@ -298,6 +304,17 @@ export function TemplatePartsManager({ templateId, defaultParts }: Props) {
           </p>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(removeTargetId)}
+        onClose={() => setRemoveTargetId(null)}
+        onConfirm={handleConfirmRemove}
+        title="Quitar Parte"
+        description="¿Estás seguro de quitar esta parte de la plantilla?"
+        confirmLabel="Quitar"
+        variant="danger"
+        isLoading={loading}
+      />
     </div>
   );
 }

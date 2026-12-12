@@ -6,6 +6,7 @@ import { openCashRegister, closeCashRegister, registerCashTransaction } from '@/
 import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import { formatCurrency } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import styles from './cash-register.module.css';
 
 const TRANSACTION_TIME_FORMATTER = new Intl.DateTimeFormat('es-GT', {
@@ -32,6 +33,7 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
   const [openRegister, setOpenRegister] = useState(initialOpenRegister);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   if (initialOpenRegister !== prevInitialRegister) {
     setPrevInitialRegister(initialOpenRegister);
@@ -84,9 +86,14 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
     }
   };
 
-  const handleClose = async (e: React.FormEvent) => {
+  const handleClose = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirm('¿Estás seguro de cerrar la caja?')) return;
+    setShowCloseConfirm(true);
+  };
+
+  const confirmClose = async () => {
+    setShowCloseConfirm(false);
+    if (!openRegister) return;
     setLoading(true);
     setError(null);
     try {
@@ -227,16 +234,16 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
               <div className={styles['cardTitle']}>Nuevo Movimiento</div>
               <form onSubmit={handleTransaction}>
                 <div className={styles['formGroup']}>
-                  <label>Monto</label>
-                  <input type="number" step="0.01" required className={styles['input']} value={transAmount} onChange={(e) => setTransAmount(e.target.value)} placeholder="0.00" />
+                  <label htmlFor="trans-amount">Monto</label>
+                  <input id="trans-amount" type="number" step="0.01" required className={styles['input']} value={transAmount} onChange={(e) => setTransAmount(e.target.value)} placeholder="0.00" />
                 </div>
                 <div className={styles['formGroup']}>
-                  <label>Descripción</label>
-                  <input type="text" required className={styles['input']} value={transDesc} onChange={(e) => setTransDesc(e.target.value)} placeholder="Ej. Pago servicio luz, Insumos..." />
+                  <label htmlFor="trans-description">Descripción</label>
+                  <input id="trans-description" type="text" required className={styles['input']} value={transDesc} onChange={(e) => setTransDesc(e.target.value)} placeholder="Ej. Pago servicio luz, Insumos..." />
                 </div>
                 <div className={styles['formGroup']}>
-                  <label>Tipo</label>
-                  <select className={styles['select']} value={transType} onChange={(e) => setTransType(e.target.value as any)}>
+                  <label htmlFor="trans-type">Tipo</label>
+                  <select id="trans-type" className={styles['select']} value={transType} onChange={(e) => setTransType(e.target.value as any)}>
                     <option value="INCOME">Ingreso</option>
                     <option value="EXPENSE">Gasto (Egreso)</option>
                     <option value="WITHDRAWAL">Retiro de Efectivo</option>
@@ -252,8 +259,8 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
               <div className={styles['cardTitle']}>Cierre de Arqueo</div>
               <form onSubmit={handleClose}>
                 <div className={styles['formGroup']}>
-                  <label>Saldo Final Real (Efectivo)</label>
-                  <input type="number" step="0.01" required className={styles['input']} value={closingBalance} onChange={(e) => setClosingBalance(e.target.value)} placeholder="0.00" />
+                  <label htmlFor="closing-balance">Saldo Final Real (Efectivo)</label>
+                  <input id="closing-balance" type="number" step="0.01" required className={styles['input']} value={closingBalance} onChange={(e) => setClosingBalance(e.target.value)} placeholder="0.00" />
                 </div>
                 <button type="submit" disabled={loading} className={`${styles['btn']} ${styles['btnDanger']}`}>
                   Cerrar Caja
@@ -271,8 +278,8 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
             </p>
             <form onSubmit={handleOpen}>
               <div className={styles['formGroup']}>
-                <label>Saldo Inicial (Efectivo)</label>
-                <input type="number" step="0.01" required className={styles['input']} value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" />
+                <label htmlFor="opening-balance">Saldo Inicial (Efectivo)</label>
+                <input id="opening-balance" type="number" step="0.01" required className={styles['input']} value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" />
               </div>
               <button type="submit" disabled={loading} className={`${styles['btn']} ${styles['btnPrimary']}`}>
                 {loading ? 'Abriendo...' : 'Abrir Caja'}
@@ -281,6 +288,17 @@ export default function CashRegisterClient({ initialOpenRegister }: CashRegister
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={showCloseConfirm}
+        onClose={() => setShowCloseConfirm(false)}
+        onConfirm={confirmClose}
+        title="Cerrar Caja"
+        description="¿Estás seguro de cerrar la caja?"
+        confirmLabel="Cerrar Caja"
+        variant="danger"
+        isLoading={loading}
+      />
     </div>
   );
 }
