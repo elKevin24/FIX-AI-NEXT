@@ -102,6 +102,33 @@ describe('UserManagementUseCases (Unit Testing)', () => {
         expect(res.newUser.id).toBe('user-new');
     });
 
+    it('should map a P2002 unique constraint race to a generic email field error (#118)', async () => {
+        const mockUserRepo = {
+            findById: vi.fn(),
+            findByEmail: vi.fn().mockResolvedValueOnce(null),
+            findMany: vi.fn(),
+            create: vi.fn().mockRejectedValueOnce(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' })),
+            update: vi.fn(),
+            updateStatus: vi.fn(),
+            delete: vi.fn(),
+            count: vi.fn(),
+        };
+
+        await expect(
+            CreateManagedUserUseCase.execute(
+                { email: 'race@example.com', password: 'Password123!', role: 'TECHNICIAN' },
+                'user-1',
+                'ADMIN',
+                'tenant-1',
+                mockDb,
+                mockUserRepo
+            )
+        ).rejects.toMatchObject({
+            message: 'El usuario ya existe',
+            fieldErrors: { email: ['Email ya registrado'] },
+        });
+    });
+
     it('should prevent self-deletion', async () => {
         await expect(
             DeleteUserUseCase.execute('user-1', 'tenant-1', 'user-1', 'ADMIN', mockDb)
