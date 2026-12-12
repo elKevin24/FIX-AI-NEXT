@@ -380,6 +380,10 @@ describe('POS schemas', () => {
     expectInvalid(POSPaymentItemSchema, { amount: 10, paymentMethod: 'BITCOIN' }, 'Método de pago inválido');
   });
 
+  it('POSPaymentItemSchema acepta CHECK (cheque), ofrecido por la UI del POS (#69)', () => {
+    expectValid(POSPaymentItemSchema, { amount: 10, paymentMethod: 'CHECK' });
+  });
+
   it('CreatePOSSaleSchema rechaza sin items', () => {
     expectInvalid(CreatePOSSaleSchema, { items: [], payments: [{ amount: 10, paymentMethod: 'CASH' }] }, 'Debe agregar al menos un producto');
   });

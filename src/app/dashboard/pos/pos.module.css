@@ -734,10 +734,13 @@
 
 .paymentFormRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--spacing-3);
 }
 
 .methodSelect {
+  flex: 0 0 140px;
   width: 140px;
   min-height: 40px;
   padding: var(--spacing-2) var(--spacing-3);

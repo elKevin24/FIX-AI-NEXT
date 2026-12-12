@@ -6,6 +6,7 @@ import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
 import { getPartsForPOS, getCustomersForPOS } from '@/lib/pos-actions';
 import { getTenantSettings } from '@/lib/tenant-settings-actions';
+import { getOpenCashRegister } from '@/lib/cash-register-actions';
 import POSClient from './POSClient';
 import { serializeDecimal } from '@/lib/utils';
 
@@ -48,19 +49,26 @@ export default async function POSPage() {
     }
 
     // Fetch initial data
-    const [parts, customers, settings] = await Promise.all([
+    const [parts, customers, settings, openCashRegister] = await Promise.all([
         getPartsForPOS(),
         getCustomersForPOS(),
         getTenantSettings(),
+        getOpenCashRegister(),
     ]);
 
     const serializedSettings = serializeDecimal(settings);
+    const serializedRegister = serializeDecimal(openCashRegister);
 
     return (
         <POSClient
             initialParts={parts}
             initialCustomers={customers}
             taxRate={serializedSettings?.taxRate ?? 12}
+            initialOpenCashRegister={
+                serializedRegister?.isOpen
+                    ? { id: serializedRegister.id, name: serializedRegister.name }
+                    : null
+            }
         />
     );
 }

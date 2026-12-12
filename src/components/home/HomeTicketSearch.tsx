@@ -29,7 +29,7 @@ export default function HomeTicketSearch() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ingresa tu código de ticket o teléfono (ej. TK-101)..."
+          placeholder="Ingresa tu código de ticket o teléfono (ej. SAT-2026-00001 o 90287b37)..."
           className={styles['searchInput']}
           aria-label="Código de ticket o número de teléfono"
         />

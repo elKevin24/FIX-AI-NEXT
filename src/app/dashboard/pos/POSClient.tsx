@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import type { PaymentMethod } from '@prisma/client';
 import { createPOSSale, getPartsForPOS } from '@/lib/pos-actions';
 import { formatCurrency } from '@/lib/utils';
@@ -33,10 +34,16 @@ interface Customer {
     phone: string | null;
 }
 
+interface OpenCashRegister {
+    id: string;
+    name: string;
+}
+
 interface POSClientProps {
     initialParts: Part[];
     initialCustomers: Customer[];
     taxRate: number;
+    initialOpenCashRegister: OpenCashRegister | null;
 }
 
 // ============================================================================
@@ -47,11 +54,12 @@ export default function POSClient({
     initialParts,
     initialCustomers,
     taxRate,
-
+    initialOpenCashRegister,
 }: POSClientProps) {
     const router = useRouter();
 
     // State
+    const [openCashRegister] = useState<OpenCashRegister | null>(initialOpenCashRegister);
     const [parts, setParts] = useState<Part[]>(initialParts);
     const [customers] = useState<Customer[]>(initialCustomers);
     const [cart, setCart] = useState<CartItem[]>([]);
@@ -274,6 +282,12 @@ export default function POSClient({
                 )}
             </div>
 
+            {!openCashRegister && (
+                <Alert variant="warning" className={styles['alert']}>
+                    Caja cerrada: las ventas en efectivo requieren una caja abierta.{' '}
+                    <Link href="/dashboard/cash-register">Abrir caja</Link>
+                </Alert>
+            )}
             {error && <Alert variant="error" className={styles['alert']}>{error}</Alert>}
             {success && <Alert variant="success" className={styles['alert']}>{success}</Alert>}
 
@@ -385,7 +399,10 @@ export default function POSClient({
                         onClearCart={clearCart}
                         onDiscountChange={setDiscount}
                         onDiscountTypeChange={setDiscountType}
-                        onOpenPaymentModal={() => setShowPaymentModal(true)}
+                        onOpenPaymentModal={() => {
+                            setError(null);
+                            setShowPaymentModal(true);
+                        }}
                     />
                 </div>
             </div>
@@ -399,6 +416,8 @@ export default function POSClient({
                 change={change}
                 payments={payments}
                 notes={notes}
+                error={error}
+                hasOpenCashRegister={Boolean(openCashRegister)}
                 isSubmitting={isSubmitting}
                 onClose={() => setShowPaymentModal(false)}
                 onAddPayment={addPayment}

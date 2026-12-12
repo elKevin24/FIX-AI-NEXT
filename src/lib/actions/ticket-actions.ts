@@ -40,7 +40,7 @@ import { AddServiceToTicketUseCase } from '@/use-cases/tickets/AddServiceToTicke
 import { RemoveServiceFromTicketUseCase } from '@/use-cases/tickets/RemoveServiceFromTicketUseCase';
 import { PublicCustomerApprovalUseCase } from '@/use-cases/tickets/PublicCustomerApprovalUseCase';
 import { AuthorizationError, hasPermission, type UserRole } from '@/lib/auth-utils';
-import { checkActionRateLimit } from '@/lib/rate-limit';
+import { checkActionRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 
 async function getPublicClientIp(): Promise<string> {
@@ -59,7 +59,7 @@ export async function getTicketById(rawId: string) {
     const ip = await getPublicClientIp();
     const rateLimit = await checkActionRateLimit(ip, 'public-ticket-view', 30, 60);
     if (!rateLimit.success) {
-        throw new Error('Demasiadas solicitudes. Intenta nuevamente en unos minutos.');
+        throw new RateLimitExceededError(rateLimit.retryAfter);
     }
 
     const ticket = await TicketRepository.findPublicByIdOrNumber(rawId);

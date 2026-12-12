@@ -81,6 +81,7 @@ export async function GET(
 
         const ticketData: Ticket80mmData = {
             id: ticket.id,
+            publicAccessToken: ticket.publicAccessToken,
             ticketNumber: ticket.ticketNumber,
             title: ticket.title,
             description: ticket.description,
@@ -142,7 +143,9 @@ export async function GET(
         let qrDataUrl: string | null = null;
         if (showQR) {
             const origin = resolveSafeOrigin(request.url);
-            const statusUrl = new URL(`/tickets/status/${encodeURIComponent(ticket.id)}`, origin).toString();
+            // Prefer the opaque public access token so the QR never leaks the internal ticket id.
+            const publicIdentifier = ticket.publicAccessToken || ticket.id;
+            const statusUrl = new URL(`/tickets/status/${encodeURIComponent(publicIdentifier)}`, origin).toString();
             qrDataUrl = await QRCode.toDataURL(statusUrl, {
                 width: 140,
                 margin: 1,

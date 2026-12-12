@@ -87,6 +87,90 @@ describe('POS Actions', () => {
         expect(revalidatePath).toHaveBeenCalledWith('/dashboard/pos');
     });
 
+    it('rechaza una venta en EFECTIVO si no hay caja abierta (#69)', async () => {
+        const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+        mockDb.part.findMany.mockResolvedValue([
+            { id: validPartId, name: 'Item 1', quantity: 10, price: 100 }
+        ]);
+        mockDb.cashRegister.findFirst.mockResolvedValue(null);
+
+        await expect(
+            createPOSSale({
+                items: [{ partId: validPartId, quantity: 1 }],
+                payments: [{ amount: 112, paymentMethod: 'CASH' as any }],
+            })
+        ).rejects.toThrow('No hay una caja abierta');
+
+        expect(mockDb.pOSSale.create).not.toHaveBeenCalled();
+    });
+
+    it('completa una venta con TRANSFERENCIA aunque no haya caja abierta (#69)', async () => {
+        const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+        mockDb.part.findMany.mockResolvedValue([
+            { id: validPartId, name: 'Item 1', quantity: 10, price: 100 }
+        ]);
+        mockDb.cashRegister.findFirst.mockResolvedValue(null);
+        mockDb.pOSSale.create.mockResolvedValue({ id: 'sale-124', saleNumber: 'POS-0003' });
+
+        const sale = await createPOSSale({
+            items: [{ partId: validPartId, quantity: 1 }],
+            payments: [{ amount: 112, paymentMethod: 'TRANSFER' as any, transactionRef: 'T-1' }],
+        });
+
+        expect(sale).toEqual({ id: 'sale-124', saleNumber: 'POS-0003' });
+        expect(mockDb.pOSSale.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ cashRegisterId: null }),
+            })
+        );
+        expect(mockDb.cashTransaction.create).not.toHaveBeenCalled();
+    });
+
+    it('acepta un pago con CHEQUE, que la UI del POS ofrece (#69)', async () => {
+        const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+        mockDb.part.findMany.mockResolvedValue([
+            { id: validPartId, name: 'Item 1', quantity: 10, price: 100 }
+        ]);
+        mockDb.cashRegister.findFirst.mockResolvedValue(null);
+        mockDb.pOSSale.create.mockResolvedValue({ id: 'sale-125', saleNumber: 'POS-0004' });
+
+        await expect(
+            createPOSSale({
+                items: [{ partId: validPartId, quantity: 1 }],
+                payments: [{ amount: 112, paymentMethod: 'CHECK' as any }],
+            })
+        ).resolves.toEqual({ id: 'sale-125', saleNumber: 'POS-0004' });
+    });
+
+    it('registra el ingreso en caja cuando hay caja abierta y pago en efectivo (#69)', async () => {
+        const validPartId = '123e4567-e89b-12d3-a456-426614174000';
+        mockDb.part.findMany.mockResolvedValue([
+            { id: validPartId, name: 'Item 1', quantity: 10, price: 100 }
+        ]);
+        mockDb.cashRegister.findFirst.mockResolvedValue({ id: 'cr-1', isOpen: true });
+        mockDb.pOSSale.create.mockResolvedValue({ id: 'sale-126', saleNumber: 'POS-0005' });
+
+        await createPOSSale({
+            items: [{ partId: validPartId, quantity: 1 }],
+            payments: [{ amount: 112, paymentMethod: 'CASH' as any }],
+        });
+
+        expect(mockDb.pOSSale.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ cashRegisterId: 'cr-1' }),
+            })
+        );
+        expect(mockDb.cashTransaction.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    type: 'INCOME',
+                    cashRegisterId: 'cr-1',
+                    tenantId: 'tenant-1',
+                }),
+            })
+        );
+    });
+
     it('should fail if insuficient stock', async () => {
         const validPartId = '123e4567-e89b-12d3-a456-426614174000';
         mockDb.part.findMany.mockResolvedValue([

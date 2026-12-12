@@ -98,6 +98,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Efectivo',
   CARD: 'Tarjeta',
   TRANSFER: 'Transferencia',
+  CHECK: 'Cheque',
   CREDIT_NOTE: 'Nota de Crédito',
   OTHER: 'Otro',
 };

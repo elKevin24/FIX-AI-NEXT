@@ -53,6 +53,20 @@ function pruneMemoryStore(now: number): void {
 }
 
 /**
+ * Error thrown when a caller exceeds a rate limit and wants upper layers to
+ * render a friendly retry state instead of a generic 500.
+ */
+export class RateLimitExceededError extends Error {
+  readonly retryAfter?: number;
+
+  constructor(retryAfter?: number) {
+    super('Demasiadas solicitudes. Intenta nuevamente en unos minutos.');
+    this.name = 'RateLimitExceededError';
+    this.retryAfter = retryAfter;
+  }
+}
+
+/**
  * Universal rate-limiting helper with Upstash Redis and bounded in-memory fallback.
  */
 export async function checkActionRateLimit(

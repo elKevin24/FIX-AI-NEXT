@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { PaymentMethod } from '@prisma/client';
 import { formatCurrency, PAYMENT_METHOD_LABELS } from '@/lib/utils';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../pos.module.css';
@@ -22,6 +23,8 @@ interface POSPaymentModalProps {
     change: number;
     payments: PaymentItem[];
     notes: string;
+    error?: string | null;
+    hasOpenCashRegister: boolean;
     isSubmitting: boolean;
     onClose: () => void;
     onAddPayment: (method: PaymentMethod, amount: number, ref?: string) => void;
@@ -38,6 +41,8 @@ export default function POSPaymentModal({
     change,
     payments,
     notes,
+    error,
+    hasOpenCashRegister,
     isSubmitting,
     onClose,
     onAddPayment,
@@ -62,6 +67,12 @@ export default function POSPaymentModal({
                 </div>
 
                 <div className={styles['modalBody']}>
+                    {error && (
+                        <Alert variant="error">
+                            {error}
+                        </Alert>
+                    )}
+
                     {/* Payment Summary */}
                     <div className={styles['paymentSummary']}>
                         <div className={styles['summaryRow']}>
@@ -91,6 +102,7 @@ export default function POSPaymentModal({
                         <h3>Agregar Pago</h3>
                         <PaymentForm
                             remainingAmount={remaining > 0 ? remaining : 0}
+                            hasOpenCashRegister={hasOpenCashRegister}
                             onAdd={onAddPayment}
                         />
                     </div>
@@ -154,16 +166,19 @@ export default function POSPaymentModal({
 
 interface PaymentFormProps {
     remainingAmount: number;
+    hasOpenCashRegister: boolean;
     onAdd: (method: PaymentMethod, amount: number, ref?: string) => void;
 }
 
-function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
-    const [method, setMethod] = useState<PaymentMethod>('CASH');
+function PaymentForm({ remainingAmount, hasOpenCashRegister, onAdd }: PaymentFormProps) {
+    const [method, setMethod] = useState<PaymentMethod>(hasOpenCashRegister ? 'CASH' : 'CARD');
     const [amount, setAmount] = useState(remainingAmount);
     const [transactionRef, setTransactionRef] = useState('');
 
+    const cashBlocked = method === 'CASH' && !hasOpenCashRegister;
+
     const handleAdd = () => {
-        if (amount <= 0) return;
+        if (amount <= 0 || cashBlocked) return;
         onAdd(method, amount, transactionRef || undefined);
         setAmount(remainingAmount - amount > 0 ? remainingAmount - amount : 0);
         setTransactionRef('');
@@ -193,8 +208,15 @@ function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
                     value={amount}
                     onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
                     placeholder="Monto"
+                    aria-label="Monto del pago"
                 />
             </div>
+            {cashBlocked && (
+                <Alert variant="warning">
+                    No hay una caja abierta. Abre una caja o elige otro método de pago (tarjeta,
+                    transferencia o cheque) para completar la venta.
+                </Alert>
+            )}
             {needsRef && (
                 <Input
                     placeholder="Referencia de transacción"
@@ -205,7 +227,7 @@ function PaymentForm({ remainingAmount, onAdd }: PaymentFormProps) {
             <Button
                 variant="secondary"
                 onClick={handleAdd}
-                disabled={amount <= 0}
+                disabled={amount <= 0 || cashBlocked}
             >
                 Agregar Pago
             </Button>

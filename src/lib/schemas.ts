@@ -385,7 +385,7 @@ export const POSCartItemSchema = z.object({
 
 export const POSPaymentItemSchema = z.object({
   amount: z.number().positive('El monto debe ser positivo'),
-  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER'], { error: 'Método de pago inválido' }),
+  paymentMethod: z.enum(['CASH', 'CARD', 'TRANSFER', 'CHECK', 'OTHER'], { error: 'Método de pago inválido' }),
   transactionRef: z.string().max(100).optional().nullable(),
 });
 

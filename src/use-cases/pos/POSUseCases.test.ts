@@ -32,4 +32,20 @@ describe('GetCustomersForPOSUseCase', () => {
     });
     expect(result).toEqual([customer]);
   });
+
+  it('sin búsqueda mantiene la ventana de 20 clientes e incluye el email (#106)', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const db = {
+      customer: { findMany },
+    } as unknown as Parameters<typeof GetCustomersForPOSUseCase.execute>[2];
+
+    await GetCustomersForPOSUseCase.execute(undefined, 'tenant-1', db);
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant-1' },
+      select: { id: true, name: true, email: true, nit: true, phone: true },
+      orderBy: { name: 'asc' },
+      take: 20,
+    });
+  });
 });
