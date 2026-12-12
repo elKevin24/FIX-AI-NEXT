@@ -8,7 +8,11 @@ import { Card, CardHeader, CardTitle, CardDescription, CardBody, Button, Input, 
 import { ArrowLeft, PackagePlus } from 'lucide-react';
 import formStyles from '@/components/ui/Form.module.css';
 
-export default function CreatePartForm() {
+interface Props {
+    currency: string;
+}
+
+export default function CreatePartForm({ currency }: Props) {
     const [state, formAction, isPending] = useActionState(createPart, null);
 
     return (
@@ -113,7 +117,7 @@ export default function CreatePartForm() {
                             <Input
                                 id="cost"
                                 name="cost"
-                                label="Costo (USD) *"
+                                label={`Costo (${currency}) *`}
                                 type="number"
                                 required
                                 min="0"
@@ -126,7 +130,7 @@ export default function CreatePartForm() {
                         <Input
                             id="price"
                             name="price"
-                            label="Precio Venta (USD) *"
+                            label={`Precio Venta (${currency}) *`}
                             type="number"
                             required
                             min="0"

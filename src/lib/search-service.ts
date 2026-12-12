@@ -107,6 +107,7 @@ export async function globalSmartSearch(
     FROM tickets
     WHERE "tenantId" = ${tenantId}::uuid
       ${ticketAccessFilter}
+    AND status <> 'DELETED'
     AND (
       title % ${sanitizedQuery} OR 
       title ILIKE ${'%' + sanitizedQuery + '%'} OR

@@ -6,6 +6,7 @@ import type { UserRole } from '@prisma/client';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardBody, Button } from '@/components/ui';
+import { getCachedTenantSettings } from '@/lib/cached-tenant-data';
 import PartEditForm from './PartEditForm';
 
 export const metadata = {
@@ -76,12 +77,14 @@ export default async function EditPartPage({ params }: Props) {
     }
 
     const isAdmin = checkIsAdmin(session.user.role);
+    const settings = await getCachedTenantSettings(part.tenantId);
 
     return (
         <PartEditForm
             part={part}
             isAdmin={isAdmin}
             hasUsageRecords={part.usages.length > 0}
+            currency={settings?.currency ?? 'GTQ'}
         />
     );
 }

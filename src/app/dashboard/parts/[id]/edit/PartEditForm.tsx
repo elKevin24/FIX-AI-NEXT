@@ -28,9 +28,10 @@ interface Props {
     part: Part;
     isAdmin: boolean;
     hasUsageRecords: boolean;
+    currency: string;
 }
 
-export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) {
+export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency }: Props) {
     const [updateState, updateAction, isUpdating] = useActionState(updatePart, null);
     const [deleteState, deleteAction, isDeleting] = useActionState(deletePart, null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -138,7 +139,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                                 <Input
                                     id="cost"
                                     name="cost"
-                                    label="Costo (USD) *"
+                                    label={`Costo (${currency}) *`}
                                     type="number"
                                     required
                                     min="0"
@@ -150,7 +151,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords }: Props) 
                             <Input
                                 id="price"
                                 name="price"
-                                label="Precio Venta (USD) *"
+                                label={`Precio Venta (${currency}) *`}
                                 type="number"
                                 required
                                 min="0"
