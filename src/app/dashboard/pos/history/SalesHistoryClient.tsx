@@ -147,7 +147,7 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
         {
             accessorKey: 'saleNumber',
             header: 'Número',
-            cell: ({ row }) => <span className="font-bold text-gray-800">{row.original.saleNumber}</span>,
+            cell: ({ row }) => <span className={styles['saleNumberStrong']}>{row.original.saleNumber}</span>,
         },
         {
             accessorKey: 'createdAt',
@@ -158,10 +158,10 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
             accessorKey: 'customerName',
             header: 'Cliente',
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">{row.original.customerName}</span>
+                <div className={styles['customerCell']}>
+                    <span className={styles['customerName']}>{row.original.customerName}</span>
                     {row.original.customerNIT && row.original.customerNIT !== 'C/F' && (
-                        <span className="text-xs text-gray-500">NIT: {row.original.customerNIT}</span>
+                        <span className={styles['customerNit']}>NIT: {row.original.customerNIT}</span>
                     )}
                 </div>
             ),
@@ -174,7 +174,7 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
         {
             accessorKey: 'total',
             header: 'Total',
-            cell: ({ row }) => <span className="font-bold">{formatCurrency(row.original.total)}</span>,
+            cell: ({ row }) => <span className={styles['totalAmount']}>{formatCurrency(row.original.total)}</span>,
         },
         {
             accessorKey: 'status',
@@ -185,7 +185,7 @@ export default function SalesHistoryClient({ sales, pagination, stats }: SalesHi
             id: 'actions',
             header: 'Acciones',
             cell: ({ row }) => (
-                <div className="flex gap-2">
+                <div className={styles['actions']}>
                     <Button
                         variant="ghost"
                         size="sm"

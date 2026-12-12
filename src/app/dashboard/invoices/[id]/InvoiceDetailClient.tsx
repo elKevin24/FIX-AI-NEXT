@@ -19,9 +19,14 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 
 interface InvoiceDetailClientProps {
   invoice: any;
+  tenantSettings?: {
+    businessName?: string | null;
+    taxName?: string | null;
+    invoiceFooter?: string | null;
+  } | null;
 }
 
-export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProps) {
+export default function InvoiceDetailClient({ invoice, tenantSettings }: InvoiceDetailClientProps) {
   const router = useRouter();
   const amountId = useId();
   const methodId = useId();
@@ -94,7 +99,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
       <div className={styles['invoicePaper']}>
         <div className={styles['invoiceHeader']}>
           <div className={styles['brand']}>
-            <h2>FIX-AI</h2>
+            <h2>{tenantSettings?.businessName || 'FIX Workshop'}</h2>
             <p>Servicio Técnico Profesional</p>
           </div>
           <div className={styles['invoiceTitle']}>
@@ -142,12 +147,15 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
                   <td style={{ textAlign: 'right' }}>{formatCurrency(Number(invoice.laborCost))}</td>
                 </tr>
               )}
-              {invoice.ticket?.partsUsed?.map((usage: any) => (
-                <tr key={usage.id}>
-                  <td>{usage.part.name} (x{usage.quantity})</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(Number(usage.part.price) * usage.quantity)}</td>
-                </tr>
-              ))}
+              {invoice.ticket?.partsUsed?.map((usage: any) => {
+                const unitPrice = Number(usage.priceAtProposal ?? usage.part.price);
+                return (
+                  <tr key={usage.id}>
+                    <td>{usage.part.name} (x{usage.quantity})</td>
+                    <td style={{ textAlign: 'right' }}>{formatCurrency(unitPrice * usage.quantity)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -159,7 +167,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
               <span>{formatCurrency(Number(invoice.subtotal))}</span>
             </div>
             <div className={styles['summaryRow']}>
-              <span>IVA ({Number(invoice.taxRate)}%)</span>
+              <span>{tenantSettings?.taxName || 'IVA'} ({Number(invoice.taxRate)}%)</span>
               <span>{formatCurrency(Number(invoice.taxAmount))}</span>
             </div>
             {Number(invoice.discountAmount) > 0 && (
@@ -177,7 +185,7 @@ export default function InvoiceDetailClient({ invoice }: InvoiceDetailClientProp
 
         <div className={styles['footer']}>
           <h3>Notas</h3>
-          <p>{invoice.notes || 'Gracias por su preferencia. Este documento respalda la garantía del servicio realizado.'}</p>
+          <p>{invoice.notes || tenantSettings?.invoiceFooter || 'Gracias por su preferencia. Este documento respalda la garantía del servicio realizado.'}</p>
         </div>
       </div>
 

@@ -286,6 +286,57 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ========== TABLE CELLS ========== */
+
+.partCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.partName {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.partSku {
+  font-size: 0.75rem;
+  font-family: var(--font-family-mono);
+  color: var(--color-text-tertiary);
+}
+
+.stockCell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stockValue {
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stockValueLow {
+  color: var(--color-error-600);
+}
+
+.marginPositive {
+  font-weight: 500;
+  color: var(--color-success-600);
+  font-variant-numeric: tabular-nums;
+}
+
+.marginNegative {
+  font-weight: 500;
+  color: var(--color-error-600);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionsCell {
+  display: flex;
+  gap: 0.5rem;
+}
+
 /* ========== DARK THEME ========== */
 
 [data-theme="dark"] .statCard,

@@ -164,6 +164,23 @@
   color: var(--color-text-link);
 }
 
+.saleNumberStrong {
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.customerName {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.totalAmount {
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .customerCell {
   display: flex;
   flex-direction: column;

@@ -5,6 +5,7 @@ import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
 import { getInvoiceById } from '@/lib/invoice-actions';
+import { getTenantSettingsForDocuments } from '@/lib/tenant-settings-actions';
 import InvoiceDetailClient from './InvoiceDetailClient';
 import { serializeDecimal } from '@/lib/utils';
 
@@ -57,11 +58,19 @@ export default async function InvoiceDetailPage({ params }: PageProps) {
     );
   }
 
-  const invoice = await getInvoiceById(id);
+  const [invoice, tenantSettings] = await Promise.all([
+    getInvoiceById(id),
+    getTenantSettingsForDocuments(),
+  ]);
 
   if (!invoice) {
     notFound();
   }
 
-  return <InvoiceDetailClient invoice={serializeDecimal(invoice)} />;
+  return (
+    <InvoiceDetailClient
+      invoice={serializeDecimal(invoice)}
+      tenantSettings={tenantSettings}
+    />
+  );
 }

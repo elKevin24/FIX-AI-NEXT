@@ -7,6 +7,7 @@ import { isAdmin, isManager } from "@/lib/auth-utils";
 import { AuditAction } from "@prisma/client";
 import ActiveSessionsSection from "./ActiveSessionsSection";
 import styles from "./audit-logs.module.css";
+import { buildAuditLogsPageHref, DEFAULT_AUDIT_LOGS_LIMIT } from "./auditLogsPagination";
 
 export const metadata = {
     title: "Registros de Auditoría",
@@ -44,7 +45,7 @@ export default async function AuditLogsPage(props: {
         : NaN;
     const limit = Number.isFinite(rawLimit)
         ? Math.min(Math.max(1, Math.trunc(rawLimit)), 100)
-        : 50;
+        : DEFAULT_AUDIT_LOGS_LIMIT;
 
     const rawOffset = typeof searchParams['offset'] === 'string' && searchParams['offset'].trim() !== ''
         ? Number(searchParams['offset'])
@@ -66,13 +67,12 @@ export default async function AuditLogsPage(props: {
         getActiveSessionsAndPresence(),
     ]);
 
-    const buildPageHref = (nextOffset: number) => {
-        const params = new URLSearchParams();
-        params.set('offset', String(nextOffset));
-        if (limit !== 50) params.set('limit', String(limit));
-        if (actionParam) params.set('action', actionParam);
-        return `/dashboard/admin/audit-logs?${params.toString()}`;
-    };
+    const buildPageHref = (nextOffset: number) =>
+        buildAuditLogsPageHref({
+            offset: nextOffset,
+            limit,
+            action: actionParam,
+        });
 
     return (
         <div className={styles['container']}>

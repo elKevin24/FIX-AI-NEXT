@@ -7,6 +7,7 @@ import PageHeader from '@/components/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody, Button, Input, Alert } from '@/components/ui';
 import { ArrowLeft, Package, AlertTriangle, Trash2, Info } from 'lucide-react';
 import formStyles from '@/components/ui/Form.module.css';
+import styles from './PartEditForm.module.css';
 
 interface Part {
     id: string;
@@ -37,7 +38,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     return (
-        <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className={styles['page']}>
             <PageHeader
                 title="Editar Repuesto"
                 subtitle={`Repuesto #${part.id.slice(0, 8)} - ${part.name}`}
@@ -48,23 +49,12 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
                 }
             />
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
+            <div className={styles['layoutGrid']}>
                 {/* Main Form */}
                 <Card>
                     <CardHeader>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <div style={{
-                                width: '2.25rem',
-                                height: '2.25rem',
-                                borderRadius: 'var(--radius-lg, 0.75rem)',
-                                background: 'var(--color-primary-50)',
-                                border: '1px solid var(--color-primary-200)',
-                                color: 'var(--color-primary-600)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0
-                            }}>
+                        <div className={styles['cardHeaderRow']}>
+                            <div className={styles['headerIcon']}>
                                 <Package size={18} aria-hidden="true" />
                             </div>
                             <div>
@@ -186,46 +176,35 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
                 </Card>
 
                 {/* Sidebar */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                <div className={styles['sidebarColumn']}>
                     {/* Status Card */}
                     <Card>
                         <CardHeader>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <div style={{
-                                    width: '2rem',
-                                    height: '2rem',
-                                    borderRadius: 'var(--radius-md, 0.5rem)',
-                                    background: 'var(--color-primary-50)',
-                                    border: '1px solid var(--color-primary-200)',
-                                    color: 'var(--color-primary-600)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    flexShrink: 0
-                                }}>
+                            <div className={styles['cardHeaderRow']}>
+                                <div className={styles['infoIcon']}>
                                     <Info size={16} aria-hidden="true" />
                                 </div>
-                                <CardTitle style={{ fontSize: '1rem' }}>Resumen</CardTitle>
+                                <CardTitle className={styles['cardTitleSmall']}>Resumen</CardTitle>
                             </div>
                         </CardHeader>
                         <CardBody>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ color: 'var(--color-text-secondary)' }}>ID:</span>
-                                    <code style={{ fontSize: '0.8rem', background: 'var(--color-bg-secondary, rgba(0,0,0,0.04))', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>{part.id.slice(0, 8)}</code>
+                            <div className={styles['summaryList']}>
+                                <div className={styles['summaryRow']}>
+                                    <span className={styles['summaryLabel']}>ID:</span>
+                                    <code className={styles['summaryCode']}>{part.id.slice(0, 8)}</code>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ color: 'var(--color-text-secondary)' }}>Tenant:</span>
+                                <div className={styles['summaryRow']}>
+                                    <span className={styles['summaryLabel']}>Tenant:</span>
                                     <strong>{part.tenant.name}</strong>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ color: 'var(--color-text-secondary)' }}>Estado Stock:</span>
+                                <div className={styles['summaryRow']}>
+                                    <span className={styles['summaryLabel']}>Estado Stock:</span>
                                     {part.quantity === 0 ? (
-                                        <span style={{ color: 'var(--color-error-600)', fontWeight: 700 }}>Agotado</span>
+                                        <span className={styles['stockOut']}>Agotado</span>
                                     ) : part.quantity <= (part.minStock ?? 5) ? (
-                                        <span style={{ color: 'var(--color-warning-600)', fontWeight: 700 }}>Stock Bajo ({part.quantity})</span>
+                                        <span className={styles['stockLow']}>Stock Bajo ({part.quantity})</span>
                                     ) : (
-                                        <span style={{ color: 'var(--color-success-600)', fontWeight: 700 }}>En Stock ({part.quantity})</span>
+                                        <span className={styles['stockOk']}>En Stock ({part.quantity})</span>
                                     )}
                                 </div>
                             </div>
@@ -234,24 +213,13 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
 
                     {/* Delete Section */}
                     {isAdmin && (
-                        <Card style={{ borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+                        <Card className={styles['dangerCard']}>
                             <CardHeader>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{
-                                        width: '2rem',
-                                        height: '2rem',
-                                        borderRadius: 'var(--radius-md, 0.5rem)',
-                                        background: 'rgba(239, 68, 68, 0.1)',
-                                        border: '1px solid rgba(239, 68, 68, 0.25)',
-                                        color: 'var(--color-error-600)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        flexShrink: 0
-                                    }}>
+                                <div className={styles['cardHeaderRow']}>
+                                    <div className={styles['dangerIcon']}>
                                         <AlertTriangle size={16} aria-hidden="true" />
                                     </div>
-                                    <CardTitle style={{ color: 'var(--color-error-600)', fontSize: '1rem' }}>Zona de Peligro</CardTitle>
+                                    <CardTitle className={styles['dangerTitle']}>Zona de Peligro</CardTitle>
                                 </div>
                             </CardHeader>
                             <CardBody>
@@ -272,8 +240,8 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
                                         Eliminar Repuesto
                                     </Button>
                                 ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                        <p style={{ color: 'var(--color-error-600)', fontSize: '0.875rem', margin: 0 }}>
+                                    <div className={styles['deleteConfirm']}>
+                                        <p className={styles['dangerText']}>
                                             ¿Eliminar este repuesto? Esta acción no se puede deshacer.
                                         </p>
 
@@ -284,7 +252,7 @@ export default function PartEditForm({ part, isAdmin, hasUsageRecords, currency 
                                                 <Alert variant="error">{deleteState.message}</Alert>
                                             )}
 
-                                            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                                            <div className={styles['confirmActions']}>
                                                 <Button
                                                     type="submit"
                                                     variant="danger"

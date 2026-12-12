@@ -5,6 +5,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge, Button } from '@/components/ui';
 import Link from 'next/link';
+import styles from './parts.module.css';
 
 interface PartData {
     id: string;
@@ -22,9 +23,9 @@ export default function PartsClient({ data }: { data: PartData[] }) {
             accessorKey: 'name',
             header: 'Repuesto',
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-bold text-gray-800">{row.original.name}</span>
-                    {row.original.sku && <span className="text-xs text-gray-500 font-mono">SKU: {row.original.sku}</span>}
+                <div className={styles['partCell']}>
+                    <span className={styles['partName']}>{row.original.name}</span>
+                    {row.original.sku && <span className={styles['partSku']}>SKU: {row.original.sku}</span>}
                 </div>
             ),
         },
@@ -34,8 +35,8 @@ export default function PartsClient({ data }: { data: PartData[] }) {
             cell: ({ row }) => {
                 const isLow = row.original.quantity <= row.original.minStock;
                 return (
-                    <div className="flex items-center gap-2">
-                        <span className={`font-bold ${isLow ? 'text-red-600' : 'text-gray-800'}`}>
+                    <div className={styles['stockCell']}>
+                        <span className={`${styles['stockValue']} ${isLow ? styles['stockValueLow'] : ''}`}>
                             {row.original.quantity}
                         </span>
                         {isLow && <Badge variant="error">Bajo</Badge>}
@@ -55,7 +56,7 @@ export default function PartsClient({ data }: { data: PartData[] }) {
                 const margin = Number(row.original.price) - Number(row.original.cost);
                 const percent = row.original.price > 0 ? (margin / Number(row.original.price)) * 100 : 0;
                 return (
-                    <span className={margin >= 0 ? 'text-green-600 font-medium' : 'text-red-600 font-medium'}>
+                    <span className={margin >= 0 ? styles['marginPositive'] : styles['marginNegative']}>
                         {percent.toFixed(0)}%
                     </span>
                 );
@@ -65,7 +66,7 @@ export default function PartsClient({ data }: { data: PartData[] }) {
             id: 'actions',
             header: 'Acciones',
             cell: ({ row }) => (
-                <div className="flex gap-2">
+                <div className={styles['actionsCell']}>
                     <Button as={Link} href={`/dashboard/parts/${row.original.id}/edit`} variant="ghost" size="sm">
                         Editar
                     </Button>

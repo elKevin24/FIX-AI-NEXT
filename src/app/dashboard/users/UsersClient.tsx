@@ -6,7 +6,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Badge, Button, PaginationControls } from '@/components/ui';
 import Link from 'next/link';
 import DeleteUserButton from './DeleteUserButton';
-import { ROLE_LABELS, ROLE_COLORS, hasPermission, canModifyUser } from '@/lib/auth-utils';
+import { ROLE_LABELS, hasPermission, canModifyUser } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { useUrlTableState, useUrlPagination } from '@/hooks/useUrlTableState';
 import styles from './users.module.css';
@@ -79,7 +79,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                             {initials}
                         </div>
                         <div className={styles['tableUserInfo']}>
-                            <div className="flex items-center gap-2">
+                            <div className={styles['tableUserBadges']}>
                                 <span className={user.isActive ? styles['tableUserName'] : styles['tableUserNameInactive']}>
                                     {displayName}
                                 </span>
@@ -101,11 +101,10 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
             header: 'Rol',
             cell: ({ row }) => {
                 const role = row.original.role;
-                const colors = ROLE_COLORS[role] || ROLE_COLORS.VIEWER;
                 const label = ROLE_LABELS[role] || role;
 
                 return (
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}>
+                    <span className={`${styles['roleBadge']} ${styles[`roleBadge${role}`] ?? ''}`}>
                         {label}
                     </span>
                 );
@@ -130,7 +129,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
             cell: ({ row }) => {
                 const count = row.original._count?.assignedTickets || 0;
                 return (
-                    <span className={`font-medium ${count > 0 ? 'text-primary' : 'text-muted'}`}>
+                    <span className={`${styles['ticketCount']} ${count > 0 ? '' : styles['ticketCountMuted']}`}>
                         {count}
                     </span>
                 );
@@ -142,7 +141,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
             cell: ({ row }) => {
                 const lastLogin = row.original.lastLoginAt;
                 if (!lastLogin) {
-                    return <span className="text-muted text-sm">Nunca</span>;
+                    return <span className={styles['neverText']}>Nunca</span>;
                 }
                 const date = new Date(lastLogin);
                 const now = new Date();
@@ -159,7 +158,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                     timeAgo = date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
                 }
 
-                return <span className="text-sm text-secondary">{timeAgo}</span>;
+                return <span className={styles['timeAgo']}>{timeAgo}</span>;
             },
         },
         {
@@ -171,7 +170,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                 const canModify = isSelf || canModifyUser(currentUserRole, user.role, isSelf);
 
                 return (
-                    <div className="flex gap-2 items-center">
+                    <div className={styles['rowActions']}>
                         {canEdit && canModify && (
                             <Button as={Link} href={`/dashboard/users/${user.id}/edit`} variant="ghost" size="sm">
                                 Editar
@@ -193,7 +192,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
     const inactiveCount = data.filter(u => !u.isActive).length;
 
     return (
-        <div className="space-y-4">
+        <div className={styles['tableSection']}>
             {/* Filters */}
             <div className={styles['filterBar']}>
                 <div className={styles['filterGroup']}>

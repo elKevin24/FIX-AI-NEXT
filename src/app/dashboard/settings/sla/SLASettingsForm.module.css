@@ -1,0 +1,19 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.notificationsGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkboxGroup {
+  margin: 0.5rem 0;
+}
+
+.submitRow {
+  margin-top: 1.5rem;
+}

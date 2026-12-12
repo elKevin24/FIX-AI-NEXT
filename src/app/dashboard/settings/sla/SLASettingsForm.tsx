@@ -3,7 +3,8 @@
 import { useActionState } from 'react';
 import { updateSLASettings } from '@/lib/settings-actions';
 import { Button, Input, Alert } from '@/components/ui';
-import styles from '@/components/ui/Form.module.css';
+import formStyles from '@/components/ui/Form.module.css';
+import styles from './SLASettingsForm.module.css';
 
 interface Settings {
     slaWarningPercent: number;
@@ -16,7 +17,7 @@ export default function SLASettingsForm({ initialSettings }: { initialSettings: 
     const [state, action, isPending] = useActionState(updateSLASettings, null);
 
     return (
-        <form action={action} className="space-y-4">
+        <form action={action} className={styles['form']}>
             {state?.message && (
                 <Alert variant={state.success ? 'success' : 'error'}>
                     {state.message}
@@ -24,54 +25,54 @@ export default function SLASettingsForm({ initialSettings }: { initialSettings: 
             )}
 
             <Input 
-                label="Warning Threshold (%)"
+                label="Umbral de advertencia (%)"
                 type="number" 
                 name="slaWarningPercent" 
                 defaultValue={initialSettings.slaWarningPercent}
                 min="1" 
                 max="100"
-                helper="Alert when time used exceeds this %"
+                helper="Genera una alerta cuando el tiempo consumido supere este porcentaje."
             />
 
             <Input 
-                label="Critical Threshold (%)"
+                label="Umbral crítico (%)"
                 type="number" 
                 name="slaCriticalPercent" 
                 defaultValue={initialSettings.slaCriticalPercent}
                 min="1" 
                 max="100"
-                helper="Vital alert when time used exceeds this %"
+                helper="Genera una alerta crítica cuando el tiempo consumido supere este porcentaje."
             />
 
-            <div className="space-y-2">
-                <div className={styles['checkboxGroup']} style={{ margin: '0.5rem 0' }}>
-                    <label className={styles['checkboxLabel']}>
+            <div className={styles['notificationsGroup']}>
+                <div className={`${formStyles['checkboxGroup']} ${styles['checkboxGroup']}`}>
+                    <label className={formStyles['checkboxLabel']}>
                         <input 
                             type="checkbox" 
                             name="slaEmailEnabled" 
                             id="slaEmailEnabled"
                             defaultChecked={initialSettings.slaEmailEnabled}
-                            className={styles['checkboxInput']}
+                            className={formStyles['checkboxInput']}
                         />
-                        <span>Enable Email Notifications</span>
+                        <span>Habilitar notificaciones por correo</span>
                     </label>
                 </div>
 
-                <div className={styles['checkboxGroup']} style={{ margin: '0.5rem 0' }}>
-                    <label className={styles['checkboxLabel']}>
+                <div className={`${formStyles['checkboxGroup']} ${styles['checkboxGroup']}`}>
+                    <label className={formStyles['checkboxLabel']}>
                         <input 
                             type="checkbox" 
                             name="slaInAppEnabled" 
                             id="slaInAppEnabled"
                             defaultChecked={initialSettings.slaInAppEnabled}
-                            className={styles['checkboxInput']}
+                            className={formStyles['checkboxInput']}
                         />
-                        <span>Enable In-App Notifications</span>
+                        <span>Habilitar notificaciones en la aplicación</span>
                     </label>
                 </div>
             </div>
 
-            <div style={{ marginTop: '1.5rem' }}>
+            <div className={styles['submitRow']}>
                 <Button 
                     type="submit" 
                     variant="primary"

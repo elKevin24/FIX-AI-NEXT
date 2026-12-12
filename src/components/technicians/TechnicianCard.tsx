@@ -87,6 +87,16 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
     return labels[status] || status.replace(/_/g, ' ');
   };
 
+  const formatPriority = (priority: string) => {
+    const labels: Record<string, string> = {
+      URGENT: 'Urgente',
+      HIGH: 'Alta',
+      MEDIUM: 'Media',
+      LOW: 'Baja',
+    };
+    return labels[priority] || priority;
+  };
+
   return (
     <div className={styles['card']}>
       <div className={styles['header']}>
@@ -191,21 +201,19 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
         )}
       </div>
 
-      <div className={styles['actions']} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div className={styles['actions']}>
         <button
           type="button"
           onClick={() => setShowTickets(!showTickets)}
           className={styles['actionButton']}
           aria-expanded={showTickets}
           aria-controls={`technician-tickets-${technician.id}`}
-          style={{ flex: 1 }}
         >
           {showTickets ? '▲ Ocultar Tickets' : `▼ Ver Tickets (${technician.tickets.length})`}
         </button>
         <Link
           href={`/dashboard/technicians/${technician.id}/availability`}
-          className={styles['actionButton']}
-          style={{ textAlign: 'center', textDecoration: 'none', flex: 1 }}
+          className={`${styles['actionButton']} ${styles['actionLink']}`}
         >
           Disponibilidad
         </Link>
@@ -222,7 +230,7 @@ export function TechnicianCard({ technician, onRefresh }: TechnicianCardProps) {
               <div className={styles['ticketHeader']}>
                 <span className={styles['ticketId']}>#{ticket.id.slice(0, 8)}</span>
                 <span className={`${styles['ticketPriority']} ${styles[`priority${ticket.priority}`]}`}>
-                  {ticket.priority}
+                  {formatPriority(ticket.priority)}
                 </span>
               </div>
               <div className={styles['ticketTitle']}>{ticket.title}</div>

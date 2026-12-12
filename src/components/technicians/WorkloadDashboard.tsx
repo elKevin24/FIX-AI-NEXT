@@ -73,11 +73,11 @@ export function WorkloadDashboard() {
     try {
       setLoading(true);
       const res = await fetch('/api/technicians/workload');
-      if (!res.ok) throw new Error('Failed to fetch workload data');
+      if (!res.ok) throw new Error('No se pudieron cargar los datos de carga de trabajo');
       const workloadData = await res.json();
       setData(workloadData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,7 @@ export function WorkloadDashboard() {
     let ignore = false;
     fetch('/api/technicians/workload')
       .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch workload data');
+        if (!res.ok) throw new Error('No se pudieron cargar los datos de carga de trabajo');
         return res.json();
       })
       .then((workloadData) => {
@@ -98,7 +98,7 @@ export function WorkloadDashboard() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err instanceof Error ? err.message : 'An error occurred');
+          setError(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
           setLoading(false);
         }
       });

@@ -399,10 +399,19 @@
 
 .actions {
   margin-top: 0.25rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.actionLink {
+  text-align: center;
+  text-decoration: none;
 }
 
 .actionButton {
   width: 100%;
+  flex: 1;
   min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
   background: var(--color-surface);

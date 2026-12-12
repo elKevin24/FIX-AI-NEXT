@@ -35,6 +35,25 @@ interface SidebarProps {
     userRole?: string;
 }
 
+const NAV_PATHS = [
+    '/dashboard',
+    '/dashboard/tickets',
+    '/dashboard/tickets/pool',
+    '/dashboard/parts',
+    '/dashboard/technicians/workload',
+    '/dashboard/settings/service-templates',
+    '/dashboard/customers',
+    '/dashboard/pos',
+    '/dashboard/cash-register',
+    '/dashboard/invoices',
+    '/dashboard/pos/quotations',
+    '/dashboard/pos/returns',
+    '/dashboard/reports',
+    '/dashboard/users',
+    '/dashboard/admin/audit-logs',
+    '/dashboard/settings',
+];
+
 export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -109,18 +128,18 @@ export default function Sidebar({ logoutButton, userRole }: SidebarProps) {
         };
     }, [isOpen]);
 
-    const isActive = (path: string) => {
-        if (path === '/dashboard') {
-            return pathname === '/dashboard';
-        }
-        if (path === '/dashboard/tickets') {
-            return (
-                pathname === '/dashboard/tickets' ||
-                (pathname?.startsWith('/dashboard/tickets/') && !pathname.startsWith('/dashboard/tickets/pool'))
-            );
-        }
-        return pathname?.startsWith(path);
+    const matchesNavPath = (path: string) => {
+        if (!pathname) return false;
+        // /dashboard solo debe activarse en la raíz, no en todas sus subrutas.
+        if (path === '/dashboard') return pathname === '/dashboard';
+        return pathname === path || pathname.startsWith(`${path}/`);
     };
+
+    // El prefijo más específico gana: evita que /dashboard/pos y
+    // /dashboard/pos/quotations se iluminen a la vez.
+    const activeNavPath = NAV_PATHS.filter(matchesNavPath).sort((a, b) => b.length - a.length)[0];
+
+    const isActive = (path: string) => activeNavPath === path;
 
     const getLinkClass = (path: string) => {
         return `${styles['navLink']} ${isActive(path) ? styles['active'] : ''}`;

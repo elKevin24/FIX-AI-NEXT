@@ -1,17 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import Sidebar from './Sidebar';
 
-// Mock usePathname
+// Mock usePathname con ruta mutable por test
+const mockPathname = vi.hoisted(() => ({ current: '/dashboard' }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/dashboard',
+  usePathname: () => mockPathname.current,
 }));
 
 // Mock Link to avoid Next.js routing issues in test
 vi.mock('next/link', () => {
   return {
-    default: ({ children, href, className }: { children: React.ReactNode, href: string, className?: string }) => (
-      <a href={href} className={className}>{children}</a>
+    default: ({ children, href, className, ...rest }: {
+      children: ReactNode;
+      href: string;
+      className?: string;
+    } & AnchorHTMLAttributes<HTMLAnchorElement>) => (
+      <a href={href} className={className} {...rest}>{children}</a>
     ),
   };
 });
@@ -74,6 +80,27 @@ describe('Sidebar Component', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('marks only the most specific nav item as active', () => {
+    mockPathname.current = '/dashboard/pos/quotations';
+    const { rerender } = render(<Sidebar logoutButton={logoutButton} userRole="ADMIN" />);
+
+    expect(screen.getByRole('link', { name: 'Cotizaciones' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Punto de Venta' }).getAttribute('aria-current')).toBeNull();
+
+    mockPathname.current = '/dashboard/settings/service-templates';
+    rerender(<Sidebar logoutButton={logoutButton} userRole="ADMIN" />);
+
+    expect(screen.getByRole('link', { name: 'Plantillas' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Configuración' }).getAttribute('aria-current')).toBeNull();
+
+    mockPathname.current = '/dashboard';
+  });
+
+  it('shows the templates link to SUPER_ADMIN', () => {
+    render(<Sidebar logoutButton={logoutButton} userRole="SUPER_ADMIN" />);
+    expect(screen.getByText('Plantillas')).toBeDefined();
   });
 
   it('hides restricted links for TECHNICIAN and shows authorized links for MANAGER/ADMIN', () => {

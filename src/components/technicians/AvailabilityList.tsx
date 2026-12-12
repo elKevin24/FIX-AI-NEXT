@@ -5,26 +5,7 @@ import { useActionState } from 'react';
 import { deleteUnavailability } from '@/lib/technician-actions';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-
-const styles = {
-    container: { overflowX: 'auto' as const },
-    table: { width: '100%', borderCollapse: 'collapse' as const, fontSize: 'var(--font-size-sm)' },
-    th: {
-        textAlign: 'left' as const,
-        padding: '0.75rem',
-        backgroundColor: 'var(--color-bg-secondary)',
-        borderBottom: '1px solid var(--color-border-medium)',
-        color: 'var(--color-text-secondary)',
-        fontWeight: 600,
-    },
-    td: {
-        padding: '0.75rem',
-        borderBottom: '1px solid var(--color-border-light)',
-        color: 'var(--color-text-primary)',
-        fontVariantNumeric: 'tabular-nums' as const,
-    },
-    actions: { display: 'flex', gap: '0.5rem' },
-};
+import styles from './AvailabilityList.module.css';
 
 const REASON_BADGE_VARIANT: Record<string, NonNullable<BadgeProps['variant']>> = {
     ON_VACATION: 'info',
@@ -61,24 +42,24 @@ export default function AvailabilityList({ absences, canEdit }: AvailabilityList
 
     if (absences.length === 0) {
         return (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+            <div className={styles['emptyState']}>
                 No hay ausencias registradas.
             </div>
         );
     }
 
     return (
-        <div style={styles['container']}>
-            <table style={styles['table']}>
+        <div className={styles['container']}>
+            <table className={styles['table']}>
                 <caption className="sr-only">Disponibilidad de técnicos</caption>
                 <thead>
                     <tr>
-                        <th scope="col" style={styles['th']}>Motivo</th>
-                        <th scope="col" style={styles['th']}>Desde</th>
-                        <th scope="col" style={styles['th']}>Hasta</th>
-                        <th scope="col" style={styles['th']}>Notas</th>
-                        <th scope="col" style={styles['th']}>Estado</th>
-                        {canEdit && <th scope="col" style={styles['th']}>Acciones</th>}
+                        <th scope="col" className={styles['th']}>Motivo</th>
+                        <th scope="col" className={styles['th']}>Desde</th>
+                        <th scope="col" className={styles['th']}>Hasta</th>
+                        <th scope="col" className={styles['th']}>Notas</th>
+                        <th scope="col" className={styles['th']}>Estado</th>
+                        {canEdit && <th scope="col" className={styles['th']}>Acciones</th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -88,16 +69,16 @@ export default function AvailabilityList({ absences, canEdit }: AvailabilityList
                         const isPast = absence.endDate < now;
 
                         return (
-                            <tr key={absence.id} style={{ opacity: isPast ? 0.65 : 1 }}>
-                                <td style={styles['td']}>
+                            <tr key={absence.id} className={isPast ? styles['rowPast'] : undefined}>
+                                <td className={styles['td']}>
                                     <Badge variant={REASON_BADGE_VARIANT[absence.reason] || 'gray'} size="sm">
                                         {absence.reason.replace(/_/g, ' ')}
                                     </Badge>
                                 </td>
-                                <td style={styles['td']}>{absence.startDate.toLocaleDateString()}</td>
-                                <td style={styles['td']}>{absence.endDate.toLocaleDateString()}</td>
-                                <td style={styles['td']}>{absence.notes || '-'}</td>
-                                <td style={styles['td']}>
+                                <td className={styles['td']}>{absence.startDate.toLocaleDateString()}</td>
+                                <td className={styles['td']}>{absence.endDate.toLocaleDateString()}</td>
+                                <td className={styles['td']}>{absence.notes || '-'}</td>
+                                <td className={styles['td']}>
                                     {isActive ? (
                                         <Badge variant="success" size="sm" hasDot>
                                             Activo
@@ -113,7 +94,7 @@ export default function AvailabilityList({ absences, canEdit }: AvailabilityList
                                     )}
                                 </td>
                                 {canEdit && (
-                                    <td style={styles['td']}>
+                                    <td className={styles['td']}>
                                         {!isPast && <DeleteButton id={absence.id} />}
                                     </td>
                                 )}

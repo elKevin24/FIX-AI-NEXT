@@ -286,3 +286,86 @@
   margin-top: 0.5rem;
 }
 
+/* ========== TABLE CONTENT ========== */
+
+.tableSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.tableUserBadges {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.roleBadgeSUPER_ADMIN {
+  background: var(--color-warning-50);
+  color: var(--color-warning-800);
+  border-color: var(--color-warning-200);
+}
+
+.roleBadgeADMIN {
+  background: var(--color-error-50);
+  color: var(--color-error-700);
+  border-color: var(--color-error-200);
+}
+
+.roleBadgeMANAGER {
+  background: var(--color-secondary-50);
+  color: var(--color-secondary-700);
+  border-color: var(--color-secondary-200);
+}
+
+.roleBadgeTECHNICIAN {
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  border-color: var(--color-primary-200);
+}
+
+.roleBadgeVIEWER {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border-medium);
+}
+
+.ticketCount {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-link);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticketCountMuted {
+  color: var(--color-text-tertiary);
+}
+
+.neverText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+}
+
+.timeAgo {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
