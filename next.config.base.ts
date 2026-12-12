@@ -96,6 +96,8 @@ function buildSecurityHeaders() {
   // Pragmatic CSP (per Next.js docs "Without Nonces"):
   // allows the inline scripts/styles Next.js emits while blocking objects,
   // base-uri redirection, clickjacking and mixed content in production.
+  // Issue #122: además, src/proxy.ts añade una segunda política por request con
+  // script-src 'nonce-...' 'strict-dynamic' (el navegador aplica la intersección).
   const cspHeader = [
     "default-src 'self'",
     isProduction

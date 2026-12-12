@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { LocaleProvider } from "@/contexts/LocaleContext";
 import { THEME_SCRIPT } from "@/components/ThemeInit";
+import { CSP_NONCE_HEADER } from "@/lib/csp";
 import { PWAProvider } from "@/components/PWAProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
@@ -106,11 +108,14 @@ export const viewport: Viewport = {
     maximumScale: 5,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    // Nonce de la CSP por request (issue #122), generado en src/proxy.ts.
+    // Los scripts inline propios deben llevarlo; Next.js aplica el suyo solo.
+    const nonce = (await headers()).get(CSP_NONCE_HEADER) ?? undefined;
     return (
         <html
             lang="es"
@@ -118,7 +123,7 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <head>
-                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
             </head>
             <body>
                 <a
@@ -129,6 +134,7 @@ export default function RootLayout({
                 </a>
                 <script
                     type="application/ld+json"
+                    nonce={nonce}
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify({
                             "@context": "https://schema.org",

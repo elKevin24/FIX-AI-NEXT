@@ -13,6 +13,7 @@ import { auth } from '@/auth';
 
 import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
+import { CSP_NONCE_HEADER, buildNonceCspHeader, generateNonce } from '@/lib/csp';
 
 // --- CONFIGURATION ---
 const DASHBOARD_PATH = '/dashboard';
@@ -105,6 +106,20 @@ function hasPathPrefix(path: string, prefix: string): boolean {
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
+
+  // CSP con nonce por request (issue #122): el nonce viaja en la request para
+  // que Next.js y RootLayout lo apliquen a sus scripts inline, y la política
+  // se devuelve en la respuesta. Se suma a la CSP estática (intersección).
+  const nonce = generateNonce();
+  const cspHeader = buildNonceCspHeader(nonce, process.env.NODE_ENV === 'production');
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(CSP_NONCE_HEADER, nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
+  const passThrough = () => {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set('Content-Security-Policy', cspHeader);
+    return response;
+  };
   
   // Normalización estricta para comparaciones
   const lowerPathname = pathname.toLowerCase();
@@ -149,7 +164,7 @@ export async function proxy(request: NextRequest) {
   const requiresAuthCheck = isLogin || isDashboard || (isApi && !isPublicApi);
 
   if (!requiresAuthCheck) {
-    return NextResponse.next();
+    return passThrough();
   }
 
   // 3. Obtener sesión de forma segura solo para rutas que requieren autenticación
@@ -164,7 +179,7 @@ export async function proxy(request: NextRequest) {
         : new URL(DASHBOARD_PATH, request.url);
       return NextResponse.redirect(redirectUrl);
     }
-    return NextResponse.next();
+    return passThrough();
   }
 
   // 5. Protección de Rutas (Dashboard y API interna)
@@ -198,7 +213,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return passThrough();
 }
 
 export const config = {
