@@ -59,7 +59,7 @@ The production Content-Security-Policy in `next.config.base.ts` (`buildSecurityH
 
 ### Dependency surface notes (issue #126)
 
-`exceljs` is used only in `src/app/api/export/[type]/route.ts` (authenticated, tenant-scoped, `canExportData`-gated) and only to **write** workbooks (`workbook.xlsx.writeBuffer()` / `workbook.csv.writeBuffer()`); the unzip/read path is never exercised by application code. The transitive `unzipper` dependency is pinned to `^0.12.5` via `overrides` in `package.json`, and `npm audit --audit-level=high` must stay at zero high/critical findings (enforced in CI, issue #127).
+`exceljs` is used only in `src/app/api/export/[type]/route.ts` (authenticated, tenant-scoped, `canExportData`-gated) and only to **write** workbooks (`workbook.xlsx.writeBuffer()` / `workbook.csv.writeBuffer()`); the unzip/read path is never exercised by application code. The transitive `unzipper` dependency is pinned to `^0.12.5` via `overrides` in `package.json`, and `npm audit --audit-level=high` must stay at zero high/critical findings (enforced in CI, issue #127). The remaining moderate advisories in the `exceljs → archiver → glob` chain are accepted: no non-breaking fix exists (only an `exceljs` downgrade), and they affect only the authenticated export path; `minimatch` and `uuid` are pinned to patched versions via `overrides`.
 
 ### Out of Scope
 
