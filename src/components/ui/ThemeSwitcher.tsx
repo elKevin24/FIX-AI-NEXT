@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { SunMedium, Sun, Moon, Eye, ChevronDown, Check } from 'lucide-react';
+import { SunMedium, Sun, Contrast, Moon, Eye, ChevronDown, Check } from 'lucide-react';
 import { useTheme, type Theme } from '@/contexts/ThemeContext';
 import styles from './ThemeSwitcher.module.css';
 
 const themes: { value: Theme; label: string; Icon: React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }> }[] = [
     { value: 'auto', label: 'Auto (Sistema)', Icon: SunMedium },
     { value: 'light', label: 'Light', Icon: Sun },
+    { value: 'light-colorblind', label: 'Light Colorblind', Icon: Contrast },
     { value: 'dark', label: 'Dark', Icon: Moon },
     { value: 'dark-colorblind', label: 'Dark Colorblind', Icon: Eye },
 ];

@@ -410,16 +410,10 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                                 }) || '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                variant="primary"
+                                variant="success"
                                 size="sm"
                                 fullWidth
                                 leftIcon={<MessageSquare size={15} aria-hidden="true" />}
-                                style={{
-                                    backgroundColor: '#22c55e',
-                                    borderColor: '#16a34a',
-                                    color: '#ffffff',
-                                    fontWeight: 600,
-                                }}
                             >
                                 Enviar WhatsApp ({ticket.customer.phone})
                             </Button>

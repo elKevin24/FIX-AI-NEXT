@@ -22,12 +22,16 @@
 .textarea,
 .select {
   width: 100%;
+  min-height: 2.5rem;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   font-size: 0.875rem;
   background: var(--color-surface);
   color: var(--color-text-primary);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .input:focus,
@@ -35,7 +39,7 @@
 .select:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+  box-shadow: 0 0 0 3px var(--color-primary-tint-strong);
 }
 
 .textarea {
@@ -62,12 +66,20 @@
 
 .categoryBtn {
   padding: 1rem;
-  border: 2px solid var(--color-border-light);
+  border: 2px solid var(--color-border-input);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
   text-align: center;
+}
+
+.categoryBtn:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -78,7 +90,7 @@
 
 .categoryBtn.active {
   border-color: var(--color-primary-500);
-  background-color: var(--color-primary-50);
+  background-color: var(--color-primary-tint);
 }
 
 .categoryIcon {
@@ -89,6 +101,7 @@
 .categoryLabel {
   font-size: 0.875rem;
   font-weight: 500;
+  color: var(--color-text-primary);
 }
 
 .gridTwo {
@@ -107,6 +120,7 @@
   width: 1.25rem;
   height: 1.25rem;
   cursor: pointer;
+  accent-color: var(--color-primary-600);
 }
 
 .previewCard {
@@ -120,6 +134,7 @@
   background-color: var(--color-surface);
   padding: 1rem;
   border-radius: var(--radius-base);
+  border: 1px solid var(--color-border-light);
   border-left-width: 4px;
   border-left-style: solid;
 }
@@ -136,11 +151,12 @@
 
 .previewTitle {
   font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .previewSubtitle {
   font-size: 0.875rem;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .actions {
@@ -151,14 +167,20 @@
 
 .submitBtn {
   flex: 1;
+  min-height: 2.75rem;
   background-color: var(--color-primary-600);
-  color: white;
+  color: var(--color-on-primary);
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-lg);
-  font-weight: 500;
+  font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s ease;
+}
+
+.submitBtn:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -179,4 +201,11 @@
   padding: 0.75rem 1rem;
   border-radius: var(--radius-base);
   margin-bottom: 1.5rem;
+}
+
+[data-theme="dark"] .errorMessage,
+[data-theme="dark-colorblind"] .errorMessage {
+  background-color: var(--color-error-tint);
+  border-color: var(--color-error-tint-border);
+  color: var(--color-error-300);
 }

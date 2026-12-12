@@ -69,7 +69,16 @@ export default function TicketStatusCard({ ticket, approvalToken }: TicketStatus
 
     if (!ticket) {
         return (
-            <div style={{ padding: '16px', color: '#b91c1c', backgroundColor: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca' }}>
+            <div
+                role="alert"
+                style={{
+                    padding: '16px',
+                    color: 'var(--color-error-800)',
+                    backgroundColor: 'var(--color-error-50)',
+                    borderRadius: 'var(--radius-base)',
+                    border: '1px solid var(--color-error-200)',
+                }}
+            >
                 Error: No se recibió información del ticket
             </div>
         );

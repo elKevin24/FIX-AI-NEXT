@@ -106,9 +106,9 @@ export default function PartsSection({ ticketId, partsUsed, availableParts, tick
             {/* Pending Approval Banner */}
             {hasPendingParts && (
                 <div style={{
-                    backgroundColor: 'var(--color-warning-50, #fffbeb)',
-                    border: '1px solid var(--color-warning-300, #fcd34d)',
-                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-warning-50)',
+                    border: '1px solid var(--color-warning-300)',
+                    borderRadius: 'var(--radius-base)',
                     padding: '1rem 1.25rem',
                     marginBottom: '1rem',
                 }}>
@@ -287,7 +287,7 @@ export default function PartsSection({ ticketId, partsUsed, availableParts, tick
                                                 {usage.approved ? (
                                                     <span className={styles['textSuccess']} style={{ fontSize: '0.75rem', fontWeight: 600 }}>✓ Aprobado</span>
                                                 ) : (
-                                                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-warning-600, #b45309)' }}>⏳ Pendiente</span>
+                                                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-warning-800)' }}>⏳ Pendiente</span>
                                                 )}
                                             </td>
                                             <td style={{ textAlign: 'center' }}>

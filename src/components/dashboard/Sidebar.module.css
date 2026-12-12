@@ -10,10 +10,7 @@
 
   /* Wider on mobile for comfortable touch area */
 
-  /* Liquid Glass Effect for Mobile - Theme aware */
   background-color: var(--color-surface);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
   border-right: 1px solid var(--color-border-light);
   display: flex;
   flex-direction: column;
@@ -23,17 +20,10 @@
   transform: translateX(-100%);
 
   /* Hidden by default */
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 50;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-}
-
-@supports not ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
-  .sidebar,
-  .mobileToggle {
-    background-color: var(--color-surface);
-  }
 }
 
 .sidebar::-webkit-scrollbar {
@@ -56,20 +46,15 @@
 .logo {
   margin-bottom: 2rem;
   margin-top: 0.25rem;
-
-  /* Fine-tune alignment */
+  font-family: var(--font-family-display);
   font-weight: 800;
   font-size: 1.5rem;
-
-  /* Larger text for mobile */
   color: var(--color-text-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   height: 3.5rem;
-
-  /* Align height area */
 }
 
 .logoBrand {
@@ -145,50 +130,47 @@
 
 .navLink {
   /* Touch Target Optimization: Min 44px height */
-  padding: 0.875rem 1rem;
-  border-radius: 1rem;
-
-  /* Softer corners */
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
   color: var(--color-text-secondary);
   text-decoration: none;
-  font-size: 1rem;
-
-  /* 16px is better for reading on mobile */
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
   gap: 0.75rem;
-
-  /* Space between icon and text */
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
   border: 1px solid transparent;
-
-  /* Prevent text selection during touch */
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .navLink:active {
   background-color: var(--color-surface-active);
-  transform: scale(0.98);
 }
 
 @media (hover: hover) {
   .navLink:hover {
-    /* Hover is mostly for desktop, but active state handles touch feedback */
     background: var(--color-surface-hover);
     border-color: var(--color-border-light);
     color: var(--color-primary-600);
-    box-shadow: var(--shadow-sm);
   }
+}
+
+.navLink:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
 }
 
 /* Active State */
 .navLink.active {
   background: var(--color-primary-50);
   border: 1px solid var(--color-border-medium);
-  color: var(--color-primary-600);
-  box-shadow: var(--shadow-sm);
+  color: var(--color-primary-700);
 }
 
 .navIcon {
@@ -218,35 +200,34 @@
   top: 1rem;
   left: 0.75rem;
   z-index: 60;
-  padding: 0.75rem;
-
-  /* Liquid Glass Button - Theme aware */
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.625rem;
   background: var(--color-surface);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid var(--color-border-medium);
-  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
   color: var(--color-text-primary);
   cursor: pointer;
-  box-shadow: var(--shadow-base);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.1s ease;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
+.mobileToggle:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+}
+
 .mobileToggle:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
   background: var(--color-surface-active);
-
-  /* More opaque glass on active */
-  border-color: var(--color-border-strong);
-
-  /* Darken border slightly */
-  box-shadow: var(--shadow-md);
-
-  /* Slightly more pronounced shadow */
+  border-color: var(--color-primary-600);
 }
 
 /* State when sidebar is open: Merge with Logo Icon */
@@ -254,12 +235,7 @@
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  color: white;
-
-  /* Contrast against blue logo icon */
-  opacity: 0.9;
-
-  /* Optional: If we want to hide it completely and just show logo, opacity: 0 */
+  color: var(--color-on-primary);
 }
 
 .overlay {
@@ -360,21 +336,29 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-secondary);
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-base);
+    border: 1px solid var(--color-border-input);
+    background: var(--color-surface);
     color: var(--color-text-secondary);
     cursor: pointer;
     flex-shrink: 0;
-    transition: all var(--transition-fast);
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
   }
 
   .desktopToggle:hover {
     background: var(--color-surface-hover);
-    border-color: var(--color-border-medium);
+    border-color: var(--color-primary-600);
     color: var(--color-text-primary);
+  }
+
+  .desktopToggle:focus-visible {
+    outline: 2px solid var(--color-primary-600);
+    outline-offset: 2px;
   }
 
   .sidebar.collapsed {

@@ -32,11 +32,13 @@
 }
 
 .headerContent h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .headerContent p {
@@ -57,16 +59,19 @@
 
 .btnAction {
   flex: 1;
-  height: 2.75rem;
+  min-height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-text-secondary);
@@ -77,22 +82,32 @@
   .btnAction:hover {
     background: var(--color-bg-secondary);
     border-color: var(--color-primary-500);
-    color: var(--color-primary-600);
+    color: var(--color-text-link);
   }
+}
+
+.btnAction:focus-visible,
+.btnDelete:focus-visible,
+.btnReactivate:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .btnDelete {
   flex: 1;
-  height: 2.75rem;
+  min-height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-text-secondary);
@@ -114,7 +129,7 @@
 
 .btnReactivate {
   flex: 1;
-  height: 2.75rem;
+  min-height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +138,10 @@
   border: 1px solid var(--color-success-300);
   background: var(--color-success-50);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-success-700);
@@ -189,6 +207,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .filterCheckbox {
@@ -223,8 +242,9 @@
 }
 
 .tableAvatarInactive {
-  background: var(--color-gray-200);
-  color: var(--color-gray-500);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-tertiary);
+  border: 1px solid var(--color-border-medium);
 }
 
 .tableUserInfo {
@@ -255,8 +275,9 @@
 }
 
 .accessDeniedTitle {
+  font-family: var(--font-family-display);
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 

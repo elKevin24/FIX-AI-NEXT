@@ -20,10 +20,8 @@
 .inventoryFilterSection {
   padding: 1.25rem;
   border: 1px solid var(--color-border-light);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--shadow-sm);
 }
 
@@ -39,6 +37,7 @@
 
 .filterHeading h2 {
   margin: 0;
+  font-family: var(--font-family-display);
   font-size: 0.95rem;
   letter-spacing: -0.01em;
 }
@@ -97,12 +96,9 @@
 .inventoryAdvancedFilters {
   padding: 1rem 1.25rem;
   border: 1px solid var(--color-border-light);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--shadow-sm);
-  border-top: 1px solid var(--color-border-light);
 }
 
 .inventoryAdvancedFilters summary {
@@ -141,11 +137,11 @@
 }
 
 .activeFilterBadge {
-  border-radius: 999px;
-  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.5rem;
   background: var(--color-primary-50);
   color: var(--color-primary-700);
-  border: 1px solid var(--color-primary-200);
+  border: 1px solid var(--color-border-medium);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -170,11 +166,13 @@
 }
 
 .headerContent h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0 0 0.375rem;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .lowStockWarning {
@@ -184,7 +182,7 @@
   font-size: 0.875rem;
 }
 
-/* ========== STATS GRID - GLASSMORPHISM ========== */
+/* ========== STATS GRID ========== */
 
 .statsGrid {
   display: grid;
@@ -195,20 +193,22 @@
 
 .statCard {
   position: relative;
-  background: var(--color-glass-surface);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--color-glass-border);
-  border-radius: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-glass-card);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .statCard:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-glass-card-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-border-medium);
   }
 }
 
@@ -225,11 +225,13 @@
 }
 
 .statValue {
+  font-family: var(--font-family-display);
   font-size: 2rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .statCard.lowStock .statLabel {
@@ -240,16 +242,14 @@
   color: var(--color-error-600);
 }
 
-/* ========== TABLE - MINIMALISTA ========== */
+/* ========== TABLE ========== */
 
 .tableContainer {
-  background: var(--color-glass-surface);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--color-glass-border);
-  border-radius: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-glass-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .table {
@@ -260,22 +260,22 @@
 .table thead th {
   padding: 1rem 1.25rem;
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: transparent;
+  background: var(--color-bg-secondary);
 }
 
 .table tbody tr {
-  border-top: 1px solid var(--color-border-hairline);
-  transition: background 0.15s ease;
+  border-top: 1px solid var(--color-border-light);
+  transition: background-color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .table tbody tr:hover {
-    background: var(--color-surface-hover-tint);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -283,6 +283,7 @@
   padding: 1rem 1.25rem;
   font-size: 0.875rem;
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== DARK THEME ========== */

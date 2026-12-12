@@ -2,8 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type Theme = 'light' | 'dark' | 'dark-colorblind' | 'auto';
-type ResolvedTheme = 'light' | 'dark' | 'dark-colorblind';
+export type Theme = 'light' | 'light-colorblind' | 'dark' | 'dark-colorblind' | 'auto';
+type ResolvedTheme = 'light' | 'light-colorblind' | 'dark' | 'dark-colorblind';
 
 interface ThemeContextType {
     theme: Theme;
@@ -11,7 +11,7 @@ interface ThemeContextType {
     resolvedTheme: ResolvedTheme;
 }
 
-const VALID_THEMES: Theme[] = ['light', 'dark', 'dark-colorblind', 'auto'];
+const VALID_THEMES: Theme[] = ['light', 'light-colorblind', 'dark', 'dark-colorblind', 'auto'];
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const getSystemTheme = (): 'light' | 'dark' => {
@@ -63,7 +63,8 @@ function persistThemeCookie(newTheme: Theme) {
 function applyThemeToDom(resolved: ResolvedTheme) {
     if (typeof document === 'undefined') return;
     document.documentElement.setAttribute('data-theme', resolved);
-    document.documentElement.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+    document.documentElement.style.colorScheme =
+        resolved === 'light' || resolved === 'light-colorblind' ? 'light' : 'dark';
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

@@ -3,6 +3,8 @@
 import React, { useId, useState } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
+import { Textarea } from './Textarea';
+import styles from './ConfirmDialog.module.css';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -76,36 +78,20 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p style={{ margin: 0, color: 'var(--color-text-secondary)', fontSize: '0.9375rem', lineHeight: 1.5 }}>
+      <p className={styles['description']}>
         {description}
       </p>
 
       {inputLabel && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
-          <label
-            htmlFor={inputId}
-            style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
-          >
-            {inputLabel}
-            {inputRequired ? ' *' : ''}
-          </label>
-          <textarea
+        <div className={styles['fieldWrapper']}>
+          <Textarea
             id={inputId}
+            label={inputRequired ? `${inputLabel} *` : inputLabel}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={inputPlaceholder}
             required={inputRequired}
             rows={3}
-            style={{
-              width: '100%',
-              padding: '0.625rem 0.75rem',
-              borderRadius: 'var(--radius-base, 0.5rem)',
-              border: '1px solid var(--color-border-medium)',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--color-text-primary)',
-              fontSize: '0.875rem',
-              resize: 'vertical',
-            }}
           />
         </div>
       )}

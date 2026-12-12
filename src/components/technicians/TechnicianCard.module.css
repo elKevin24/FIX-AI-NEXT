@@ -5,13 +5,14 @@
 
 .card {
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-light);
   padding: 1.25rem;
   box-shadow: var(--shadow-sm);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -60,6 +61,7 @@
 }
 
 .name {
+  font-family: var(--font-family-display);
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--color-text-primary);
@@ -80,12 +82,12 @@
 }
 
 .statusBadge {
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
   font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -98,19 +100,19 @@
 .statusVacation {
   background: var(--color-primary-50);
   color: var(--color-primary-700);
-  border: 1px solid var(--color-primary-200);
+  border: 1px solid var(--color-border-medium);
 }
 
 .statusLeave {
   background: var(--color-warning-50);
-  color: var(--color-warning-700);
+  color: var(--color-warning-800);
   border: 1px solid var(--color-warning-200);
 }
 
 .statusTraining {
   background: var(--color-secondary-50);
   color: var(--color-secondary-700);
-  border: 1px solid var(--color-secondary-100);
+  border: 1px solid var(--color-secondary-200);
 }
 
 .statusSick {
@@ -122,7 +124,7 @@
 .statusUnavailable {
   background: var(--color-surface-hover);
   color: var(--color-text-tertiary);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-border-medium);
 }
 
 .statusReason {
@@ -143,8 +145,9 @@
 
 .returnDate {
   margin-left: auto;
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .workload {
@@ -169,6 +172,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .progressBar {
@@ -218,11 +222,13 @@
 .utilizationText {
   color: var(--color-text-tertiary);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .slotsText {
-  color: var(--color-primary-600);
+  color: var(--color-text-link);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .specializations {
@@ -298,20 +304,20 @@
 .badgeOpen {
   background: var(--color-primary-50);
   color: var(--color-primary-700);
-  border: 1px solid var(--color-primary-200);
+  border: 1px solid var(--color-border-medium);
 }
 
 .badgeInProgress,
 .badgeProgress {
   background: var(--color-warning-50);
-  color: var(--color-warning-700);
+  color: var(--color-warning-800);
   border: 1px solid var(--color-warning-200);
 }
 
 .badgeWaiting {
   background: var(--color-secondary-50);
   color: var(--color-secondary-700);
-  border: 1px solid var(--color-secondary-100);
+  border: 1px solid var(--color-secondary-200);
 }
 
 .ticketsList {
@@ -328,15 +334,18 @@
   padding: 0.5rem 0.75rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border-light);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-base);
   text-decoration: none;
-  transition: all 0.2s;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 @media (hover: hover) {
   .ticketItem:hover {
     background: var(--color-surface-hover);
-    border-color: var(--color-primary-300);
+    border-color: var(--color-primary-500);
     transform: translateX(2px);
   }
 }
@@ -350,7 +359,7 @@
 
 .ticketPriority {
   padding: 0.15rem 0.35rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -363,7 +372,7 @@
 
 .priorityHIGH {
   background: var(--color-warning-50);
-  color: var(--color-warning-700);
+  color: var(--color-warning-800);
 }
 
 .priorityMEDIUM {
@@ -397,26 +406,31 @@
   min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-medium);
-  border-radius: 0.625rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
   color: var(--color-text-secondary);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 @media (hover: hover) {
   .actionButton:hover {
     background: var(--color-surface-hover);
+    border-color: var(--color-border-strong);
     color: var(--color-text-primary);
   }
 }
 
 .actionButton:focus-visible,
 .ticketItem:focus-visible {
-  outline: 3px solid var(--color-primary-500);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .priorityAlert {
@@ -432,7 +446,7 @@
 }
 
 .priorityHigh {
-  color: var(--color-warning-700);
+  color: var(--color-warning-800);
 }
 
 .ticketHeader {

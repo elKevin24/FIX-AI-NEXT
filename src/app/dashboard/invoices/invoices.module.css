@@ -32,11 +32,13 @@
 }
 
 .headerContent h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .headerContent p {
@@ -45,7 +47,7 @@
   margin-top: 0.25rem;
 }
 
-/* ========== STATS GRID (Glass Cards) ========== */
+/* ========== STATS GRID ========== */
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -54,34 +56,19 @@
 
 .statCard {
   background: var(--color-surface);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border-light);
   padding: 1.5rem;
-  border-radius: 1.25rem;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   box-shadow: var(--shadow-sm);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
   position: relative;
   overflow: hidden;
-}
-
-.statCard::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-border-medium),
-    transparent
-  );
-  opacity: 0.5;
 }
 
 @media (hover: hover) {
@@ -97,13 +84,15 @@
   font-weight: 700;
   color: var(--color-text-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .statValue {
+  font-family: var(--font-family-display);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .valuePaid {
@@ -111,14 +100,15 @@
 }
 
 .valuePending {
-  color: var(--color-warning-600);
+  color: var(--color-warning-800);
 }
 
 /* ========== FILTERS ========== */
 .filters {
-  background: var(--color-glass-tint-subtle);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
   padding: 1rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -142,29 +132,31 @@
 
 .input,
 .select {
-  padding: 0.625rem 1rem;
+  min-height: 40px;
+  padding: 0.5rem 0.875rem;
   border-radius: var(--radius-base);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: 0.875rem;
-  transition: all 0.2s;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-.input:focus,
-.select:focus {
-  outline: none;
-  border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+  border-color: var(--color-primary-600);
 }
 
-/* ========== TABLE WRAPPER (Glass) ========== */
+/* ========== TABLE WRAPPER ========== */
 .tableWrapper {
   background: var(--color-surface);
-  backdrop-filter: blur(16px);
   border: 1px solid var(--color-border-light);
-  border-radius: 1.25rem;
-  overflow: hidden;
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
   box-shadow: var(--shadow-sm);
 }
 
@@ -204,32 +196,38 @@
 
 /* ========== BADGES & UI ========== */
 .statusBadge {
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+  padding: 0.2rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   font-size: 0.6875rem;
   font-weight: 700;
   display: inline-flex;
   text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .status_PAID {
-  background: var(--color-success-100);
+  background: var(--color-success-50);
   color: var(--color-success-700);
+  border-color: var(--color-success-200);
 }
 
 .status_PENDING {
-  background: var(--color-warning-100);
-  color: var(--color-warning-700);
+  background: var(--color-warning-50);
+  color: var(--color-warning-800);
+  border-color: var(--color-warning-200);
 }
 
 .status_CANCELLED {
-  background: var(--color-error-100);
+  background: var(--color-error-50);
   color: var(--color-error-700);
+  border-color: var(--color-error-200);
 }
 
 .status_OVERDUE {
-  background: var(--color-accent-100);
-  color: var(--color-accent-700);
+  background: var(--color-error-50);
+  color: var(--color-error-700);
+  border-color: var(--color-error-300);
 }
 
 .ticketInfo {
@@ -240,7 +238,8 @@
 
 .amount {
   font-weight: 700;
-  color: var(--color-gray-800);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -249,14 +248,19 @@
 }
 
 .viewButton {
+  min-width: 40px;
+  min-height: 40px;
   padding: 0.5rem;
-  border-radius: 0.5rem;
-  color: var(--color-primary-600);
+  border-radius: var(--radius-base);
+  color: var(--color-text-link);
   background: var(--color-primary-50);
-  border: 1px solid var(--color-primary-100);
+  border: 1px solid var(--color-border-medium);
   cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
@@ -264,9 +268,14 @@
 @media (hover: hover) {
   .viewButton:hover {
     background: var(--color-primary-600);
-    color: white;
-    transform: scale(1.1);
+    border-color: var(--color-primary-600);
+    color: var(--color-on-primary);
   }
+}
+
+.viewButton:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .emptyState {
@@ -297,6 +306,7 @@
 
 /* ========== TABLE CELL STYLES ========== */
 .invoiceNumberCell {
+  font-family: var(--font-family-mono);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }

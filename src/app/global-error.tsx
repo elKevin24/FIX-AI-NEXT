@@ -19,9 +19,9 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          background: '#0f172a',
-          color: '#f8fafc',
+          fontFamily: 'var(--font-family-base, system-ui, -apple-system, sans-serif)',
+          background: 'var(--color-bg-primary)',
+          color: 'var(--color-text-primary)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -31,10 +31,16 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: '28rem' }}>
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>
+          <h1
+            style={{
+              fontFamily: 'var(--font-family-display, system-ui, sans-serif)',
+              fontSize: '1.5rem',
+              marginBottom: '0.75rem',
+            }}
+          >
             Error crítico en la aplicación
           </h1>
-          <p style={{ color: '#cbd5e1', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+          <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
             Ocurrió un fallo inesperado. Nuestro equipo técnico ya fue notificado.
             {error?.digest ? ` (Ref: ${error.digest})` : ''}
           </p>
@@ -43,10 +49,10 @@ export default function GlobalError({
             onClick={() => reset()}
             style={{
               padding: '0.65rem 1.25rem',
-              borderRadius: '0.5rem',
+              borderRadius: 'var(--radius-base)',
               border: 'none',
-              background: '#3b82f6',
-              color: '#ffffff',
+              background: 'var(--color-primary-600)',
+              color: 'var(--color-on-primary)',
               fontWeight: 600,
               cursor: 'pointer',
             }}

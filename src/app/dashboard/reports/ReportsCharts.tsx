@@ -6,7 +6,21 @@ import {
 } from 'recharts';
 import { formatCurrency, formatDayMonth, formatLongDate } from '@/lib/utils';
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6366f1'];
+const COLORS = [
+  'var(--color-chart-1)',
+  'var(--color-chart-2)',
+  'var(--color-chart-3)',
+  'var(--color-chart-5)',
+  'var(--color-chart-4)',
+  'var(--color-chart-6)',
+];
+
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: 'var(--color-chart-tooltip-bg)',
+  borderColor: 'var(--color-chart-tooltip-border)',
+  color: 'var(--color-chart-tooltip-text)',
+  borderRadius: 'var(--radius-base)',
+};
 
 interface FinancePoint {
   date: string;
@@ -24,19 +38,22 @@ export function FinanceHistoryChart({ history }: { history: FinancePoint[] }) {
     <figure style={{ margin: 0, width: '100%', height: '100%' }} aria-label="Evolución histórica de facturación y ventas POS">
       <ResponsiveContainer width="99%" height="100%">
         <LineChart data={history}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--color-chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
               dataKey="date"
+              stroke="var(--color-chart-axis)"
+              tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }}
               tickFormatter={(date) => formatDayMonth(date)}
           />
-          <YAxis />
+          <YAxis stroke="var(--color-chart-axis)" tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
           <Tooltip
+              contentStyle={CHART_TOOLTIP_STYLE}
               formatter={(value: unknown) => formatCurrency(Number(value))}
               labelFormatter={(date: unknown) => (date ? formatLongDate(String(date)) : '')}
           />
           <Legend />
-          <Line type="monotone" dataKey="invoice" name="Facturación" stroke="var(--color-primary-500)" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="pos" name="Ventas POS" stroke="var(--color-secondary-500)" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="invoice" name="Facturación" stroke="var(--color-chart-1)" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="pos" name="Ventas POS" stroke="var(--color-chart-4)" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
       <figcaption className="sr-only">
@@ -83,7 +100,7 @@ export function TicketsByStatusChart({ statusData }: { statusData: StatusPoint[]
               <Cell key={`cell-${entry.name}-${index}`} fill={COLORS[index % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip />
+          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
           <Legend verticalAlign="bottom" height={36} />
         </PieChart>
       </ResponsiveContainer>

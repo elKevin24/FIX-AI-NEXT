@@ -1,5 +1,5 @@
 .container {
-  padding: 0; /* Eliminado padding redundante */
+  padding: 0;
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
@@ -9,7 +9,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-top: -1.5rem; /* Zero Waste Alignment */
+  margin-top: -1.5rem;
   margin-bottom: 1rem;
   position: relative;
   z-index: 10;
@@ -21,14 +21,17 @@
 }
 
 .header h1 {
+  font-family: var(--font-family-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .subtitle {
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
 }
@@ -52,9 +55,9 @@
 }
 
 .statCard {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
@@ -62,14 +65,17 @@
 }
 
 .statLabel {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .statValue {
+  font-family: var(--font-family-display);
   font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Filters */
@@ -77,6 +83,7 @@
   display: flex;
   gap: 1rem;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
 .filters input {
@@ -85,21 +92,29 @@
 }
 
 .select {
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text-primary);
-  font-size: 0.9375rem;
+  min-height: 40px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
   min-width: 180px;
+  transition: border-color var(--transition-fast);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+  border-color: var(--color-primary-600);
 }
 
 /* Table */
 .tableWrapper {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
 }
 
 .table {
@@ -109,20 +124,22 @@
 
 .table th {
   text-align: left;
-  padding: 1rem;
+  padding: 0.875rem 1rem;
   font-weight: 600;
   font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .table td {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-color);
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--color-border-light);
   font-size: 0.875rem;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .table tr:last-child td {
@@ -131,19 +148,20 @@
 
 @media (hover: hover) {
   .table tbody tr:hover {
-    background: var(--bg-secondary);
+    background: var(--color-bg-secondary);
   }
 }
 
 .emptyRow {
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   padding: 2rem !important;
 }
 
 .saleNumber {
+  font-family: var(--font-family-mono);
   font-weight: 600;
-  color: var(--primary);
+  color: var(--color-text-link);
 }
 
 .customerCell {
@@ -153,7 +171,8 @@
 
 .customerNit {
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -164,21 +183,20 @@
 /* Modal */
 .modalOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background: var(--color-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal-backdrop);
   padding: 1rem;
 }
 
 .modal {
-  background: var(--card-bg);
-  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 600px;
   max-height: 90vh;
@@ -192,21 +210,44 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .modalHeader h2 {
+  font-family: var(--font-family-display);
   margin: 0;
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 .modalClose {
   background: none;
-  border: none;
+  border: 1px solid transparent;
   font-size: 1.5rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-base);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .modalClose:hover {
+    color: var(--color-text-primary);
+    background: var(--color-bg-secondary);
+  }
+}
+
+.modalClose:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
 }
 
 .modalBody {
@@ -220,7 +261,7 @@
   gap: 0.75rem;
   justify-content: flex-end;
   padding: 1.25rem 1.5rem;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border-light);
 }
 
 /* Detail Sections */
@@ -232,8 +273,8 @@
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
   margin: 0 0 0.75rem;
 }
 
@@ -251,7 +292,7 @@
 
 .detailLabel {
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 /* Items Table */
@@ -264,14 +305,15 @@
 .itemsTable th {
   text-align: left;
   padding: 0.5rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-color);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .itemsTable td {
   padding: 0.5rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--color-border-light);
+  font-variant-numeric: tabular-nums;
 }
 
 .itemsTable tr:last-child td {
@@ -289,12 +331,14 @@
   display: flex;
   justify-content: space-between;
   padding: 0.375rem 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .totalsGrid .totalRow {
-  font-weight: 600;
+  font-family: var(--font-family-display);
+  font-weight: 700;
   font-size: 1.125rem;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border-medium);
   padding-top: 0.75rem;
   margin-top: 0.25rem;
 }
@@ -309,37 +353,41 @@
 .paymentRow {
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem;
-  background: var(--bg-secondary);
-  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-base);
+  font-variant-numeric: tabular-nums;
 }
 
 .changeRow {
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem;
-  color: var(--success);
-  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-success-600);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Notes */
 .notes {
-  background: var(--bg-secondary);
+  background: var(--color-bg-secondary);
   padding: 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-base);
   margin: 0;
   white-space: pre-wrap;
   font-size: 0.875rem;
+  color: var(--color-text-primary);
 }
 
 /* Void Modal */
 .voidWarning {
-  background: var(--color-error-tint);
-  border: 1px solid var(--danger);
-  border-radius: 8px;
+  background: var(--color-error-50);
+  border: 1px solid var(--color-error-200);
+  border-radius: var(--radius-base);
   padding: 1rem;
   margin-bottom: 1rem;
-  color: var(--danger);
+  color: var(--color-error-700);
+  font-size: 0.875rem;
 }
 
 .voidField {
@@ -349,24 +397,28 @@
 }
 
 .voidField label {
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.875rem;
+  color: var(--color-text-primary);
 }
 
 .voidTextarea {
   padding: 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text-primary);
-  font-size: 0.9375rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-base);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
   resize: vertical;
   min-height: 100px;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-.voidTextarea:focus {
-  outline: 2px solid transparent;
+.voidTextarea:focus-visible {
+  outline: 2px solid var(--color-primary-500);
   outline-offset: 2px;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
+  border-color: var(--color-primary-600);
 }

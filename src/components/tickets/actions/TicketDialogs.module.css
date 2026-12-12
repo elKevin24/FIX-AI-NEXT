@@ -21,55 +21,77 @@
   width: 100%;
   min-height: 100px;
   padding: var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
   font-family: inherit;
   font-size: var(--font-size-sm);
   resize: vertical;
   z-index: 1060;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .select {
   width: 100%;
-  padding: var(--spacing-3);
-  border: 1px solid var(--color-border-medium);
+  min-height: 2.75rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
   font-family: inherit;
   font-size: var(--font-size-sm);
   background-color: var(--color-surface);
+  color: var(--color-text-primary);
   z-index: 1060;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.textarea:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--color-primary-600);
+  box-shadow: var(--shadow-focus-ring);
 }
 
 /* Ensure dropdowns inside modals render above modal content */
 .modal .select,
 [data-theme="dark"] .select,
-:global([data-theme="dark"]) .select {
+:global([data-theme="dark"]) .select,
+[data-theme="dark-colorblind"] .select,
+:global([data-theme="dark-colorblind"]) .select {
   z-index: 1070;
 }
 
 .modal .textarea,
 [data-theme="dark"] .textarea,
-:global([data-theme="dark"]) .textarea {
+:global([data-theme="dark"]) .textarea,
+[data-theme="dark-colorblind"] .textarea,
+:global([data-theme="dark-colorblind"]) .textarea {
   z-index: 1070;
 }
 
-/* Dark mode fixes for form elements inside modals */
+/* Dark & Dark-Colorblind fixes for form elements inside modals */
 [data-theme="dark"] .modal .select,
-:global([data-theme="dark"]) .modal .select {
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
-  border-color: var(--color-border-medium);
-}
-
+:global([data-theme="dark"]) .modal .select,
+[data-theme="dark-colorblind"] .modal .select,
+:global([data-theme="dark-colorblind"]) .modal .select,
 [data-theme="dark"] .modal .textarea,
-:global([data-theme="dark"]) .modal .textarea {
+:global([data-theme="dark"]) .modal .textarea,
+[data-theme="dark-colorblind"] .modal .textarea,
+:global([data-theme="dark-colorblind"]) .modal .textarea {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
-  border-color: var(--color-border-medium);
+  border-color: var(--color-border-input);
 }
 
 [data-theme="dark"] .modal option,
-:global([data-theme="dark"]) .modal option {
+:global([data-theme="dark"]) .modal option,
+[data-theme="dark-colorblind"] .modal option,
+:global([data-theme="dark-colorblind"]) .modal option {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
 }
@@ -77,7 +99,6 @@
 .warningBox {
   background-color: var(--color-warning-50);
   border: 1px solid var(--color-warning-200);
-  border-left: 4px solid var(--color-warning-500);
   padding: var(--spacing-3);
   border-radius: var(--radius-base);
   margin-bottom: var(--spacing-4);
@@ -91,6 +112,7 @@
 
 .errorBox {
   background-color: var(--color-error-50);
+  border: 1px solid var(--color-error-200);
   color: var(--color-error-700);
   padding: var(--spacing-3);
   border-radius: var(--radius-base);

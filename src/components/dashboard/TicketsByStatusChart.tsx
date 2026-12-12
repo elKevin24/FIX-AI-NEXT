@@ -12,15 +12,22 @@ interface Props {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-    'OPEN': '#3b82f6',
-    'IN_PROGRESS': '#f59e0b',
-    'WAITING_FOR_PARTS': '#8b5cf6',
-    'RESOLVED': '#10b981',
-    'CLOSED': '#6b7280',
-    'WAITING_APPROVAL': '#f97316',
-    'CANCELLED': '#ef4444',
-    'REJECTED': '#dc2626',
-    'DELETED': '#374151',
+    'OPEN': 'var(--color-chart-1)',
+    'IN_PROGRESS': 'var(--color-chart-3)',
+    'WAITING_FOR_PARTS': 'var(--color-chart-4)',
+    'RESOLVED': 'var(--color-chart-2)',
+    'CLOSED': 'var(--color-chart-neutral)',
+    'WAITING_APPROVAL': 'var(--color-accent-500)',
+    'CANCELLED': 'var(--color-chart-5)',
+    'REJECTED': 'var(--color-error-600)',
+    'DELETED': 'var(--color-gray-600)',
+};
+
+const CHART_TOOLTIP_STYLE = {
+    backgroundColor: 'var(--color-chart-tooltip-bg)',
+    borderColor: 'var(--color-chart-tooltip-border)',
+    color: 'var(--color-chart-tooltip-text)',
+    borderRadius: 'var(--radius-base)',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -39,7 +46,7 @@ export default function TicketsByStatusChart({ data }: Props) {
     const chartData = data.map(item => ({
         name: STATUS_LABELS[item.status] || item.status,
         value: item.count,
-        color: STATUS_COLORS[item.status] || '#6b7280',
+        color: STATUS_COLORS[item.status] || 'var(--color-chart-neutral)',
     }));
 
     const totalTickets = data.reduce((sum, item) => sum + item.count, 0);
@@ -71,14 +78,14 @@ export default function TicketsByStatusChart({ data }: Props) {
                             labelLine={false}
                             label={(entry) => `${entry.name}: ${entry.value}`}
                             outerRadius={80}
-                            fill="#3b82f6"
+                            fill="var(--color-chart-1)"
                             dataKey="value"
                         >
                             {chartData.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.color} />
                             ))}
                         </Pie>
-                        <Tooltip />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                         <Legend />
                     </PieChart>
                 </ResponsiveContainer>

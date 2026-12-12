@@ -1,86 +1,97 @@
 /* ========================================
-   URGENT TICKETS WIDGET - Liquid Glass Premium
+   URGENT TICKETS WIDGET - Design System
    ======================================== */
 
 .container {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
 }
 
 .ticketList {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
 }
 
 .emptyState {
-  padding: 3rem 2rem;
+  padding: var(--spacing-10) var(--spacing-6);
   text-align: center;
   color: var(--color-text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: var(--spacing-3);
   background: var(--color-surface);
-  border-radius: 1rem;
-  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-border-medium);
 }
 
 .emptyIcon {
-  font-size: 3rem;
-  opacity: 0.3;
+  font-size: 2.5rem;
+  color: var(--color-text-tertiary);
 }
 
 .emptyText {
-  font-weight: 600;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .emptySubtext {
-  font-size: 0.875rem;
-  color: var(--color-text-tertiary);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
   margin: 0;
 }
 
 .ticketCard {
-  padding: 1rem;
+  padding: var(--spacing-4);
   background: var(--color-surface);
-
-  /* backdrop-filter: blur(12px); Removed inside cards usually, kept if context allows */
-  border: 1px solid var(--color-border-light);
-  border-radius: 0.875rem;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
   text-decoration: none;
 }
 
 @media (hover: hover) {
   .ticketCard:hover {
     background: var(--color-surface-hover);
-    border-color: var(--color-border-medium);
-    transform: translateY(-2px);
+    border-color: var(--color-primary-500);
+    transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
   }
+}
+
+.ticketCard:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
 }
 
 .ticketHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
 }
 
 .ticketInfo {
   flex: 1;
+  min-width: 0;
 }
 
 .ticketTitle {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0 0 0.25rem;
   line-height: 1.4;
@@ -90,63 +101,64 @@
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
   margin: 0;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
-/* Priority Badges - Using System Variables */
+/* Priority Badges - Theme-adaptive WCAG AA/AAA semantic tags */
 .priorityBadge {
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.625rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: white; /* WCAG Check: Ensure background colors are dark enough */
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-base);
+  border: 1px solid transparent;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
   flex-shrink: 0;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .priorityUrgent {
-  background-color: var(--color-error-600);
-  box-shadow: var(--shadow-priority-urgent);
+  background-color: var(--color-error-50);
+  color: var(--color-error-700);
+  border-color: var(--color-error-200);
 }
 
 .priorityHigh {
-  background-color: var(
-    --color-warning-600
-  ); /* Ensure this is readable or switch to black text if yellow */
-
-  /* If warning-600 is amber/orange, white text is okay-ish. If yellow, need black. 
-       Globals says warning-600 is hsl(30, 95%, 35%) which is a dark orange/brown. White text passes AA. */
-  box-shadow: var(--shadow-priority-high);
+  background-color: var(--color-warning-50);
+  color: var(--color-warning-800);
+  border-color: var(--color-warning-200);
 }
 
 .priorityMedium {
-  background-color: var(--color-primary-600);
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-700);
+  border-color: var(--color-border-medium);
 }
 
 .priorityLow {
-  background-color: var(--color-gray-500);
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border-medium);
 }
 
 .ticketFooter {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 0.75rem;
+  padding-top: var(--spacing-3);
   border-top: 1px solid var(--color-border-light);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .ticketStatus {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
   background: var(--color-bg-secondary);
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
 }
 
 .ticketAge {
   color: var(--color-text-tertiary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
 }

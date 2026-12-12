@@ -8,24 +8,35 @@ export interface BreadcrumbItem {
 }
 
 export interface PageHeaderProps {
-  title: string;
-  description?: string;
-  meta?: string;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  meta?: React.ReactNode;
+  badge?: React.ReactNode;
   breadcrumbs?: BreadcrumbItem[];
   actions?: React.ReactNode;
+  variant?: 'default' | 'compact';
   className?: string;
 }
 
 export function PageHeader({
   title,
   description,
+  subtitle,
   meta,
+  badge,
   breadcrumbs,
   actions,
+  variant = 'default',
   className = '',
 }: PageHeaderProps) {
+  const supportingText = description ?? subtitle;
+  const isCompact = variant === 'compact';
+
   return (
-    <header className={`${styles['header']} ${className}`.trim()}>
+    <header
+      className={`${styles['header']} ${isCompact ? styles['headerCompact'] : ''} ${className}`.trim()}
+    >
       <div className={styles['content']}>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav className={styles['breadcrumbs']} aria-label="Breadcrumb">
@@ -59,9 +70,16 @@ export function PageHeader({
         <div className={styles['titleRow']}>
           <h1 className={styles['title']}>{title}</h1>
           {meta && <span className={styles['meta']}>{meta}</span>}
+          {badge && <span className={styles['badgeSlot']}>{badge}</span>}
         </div>
 
-        {description && <p className={styles['description']}>{description}</p>}
+        {supportingText && (
+          typeof supportingText === 'string' ? (
+            <p className={styles['description']}>{supportingText}</p>
+          ) : (
+            <div className={styles['description']}>{supportingText}</div>
+          )
+        )}
       </div>
 
       {actions && <div className={styles['actions']}>{actions}</div>}
