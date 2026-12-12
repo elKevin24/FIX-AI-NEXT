@@ -226,4 +226,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return token;
         },
     },
+    events: {
+        // SessionLog tracking (#108): record login/logout in the audit trail.
+        // Dynamic imports avoid a circular dependency between auth and audit-service.
+        async signIn({ user }: { user: { id?: string; tenantId?: string } }) {
+            if (!user?.id || !user.tenantId) return;
+            try {
+                const { createSession } = await import('@/lib/audit-service');
+                await createSession(user.id, user.tenantId);
+            } catch (error) {
+                console.error('Failed to log session start:', error);
+            }
+        },
+        async signOut() {
+            try {
+                const { endSession } = await import('@/lib/audit-service');
+                await endSession();
+            } catch (error) {
+                console.error('Failed to log session end:', error);
+            }
+        },
+    },
 });

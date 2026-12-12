@@ -8,6 +8,7 @@ import type { SelectOption } from '@/components/ui';
 import styles from '@/components/ui/Form.module.css';
 import { createUser } from '@/lib/user-actions';
 import { PASSWORD_POLICY } from '@/lib/password-policy';
+import { SPECIALIZATION_VALUES } from '@/lib/schemas';
 import { ROLE_LABELS, ROLE_DESCRIPTIONS, getSelectableRoles } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 
@@ -127,6 +128,25 @@ export default function CreateUserForm({ currentUserRole = 'ADMIN' }: CreateUser
         options={roleOptions}
         helper="Define los permisos del usuario"
       />
+
+      <fieldset className={styles['checkboxGroup']} style={{ border: 'none', padding: 0, margin: 0 }}>
+        <legend className={styles['checkboxLabel']} style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
+          Especializaciones (solo aplica al rol Técnico)
+        </legend>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+          {SPECIALIZATION_VALUES.map((spec) => (
+            <label key={spec} className={styles['checkboxLabel']}>
+              <input
+                type="checkbox"
+                name="specializations"
+                value={spec}
+                className={styles['checkboxInput']}
+              />
+              <span>{spec}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className={styles['infoCard']}>
         <p className={styles['infoCardTitle']}>Descripción de roles:</p>

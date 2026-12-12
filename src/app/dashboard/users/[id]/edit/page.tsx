@@ -59,6 +59,11 @@ export default async function EditUserPage({ params }: Props) {
         redirect('/dashboard/users');
     }
 
+    const specializationRows = await prisma.technicianSpecialization.findMany({
+        where: { userId: id },
+        select: { specialization: true },
+    });
+
     if (!canModifyUser(currentUserRole, user.role, user.id === session.user.id)) {
         return (
             <div style={{ maxWidth: '560px', margin: '3rem auto', width: '100%' }}>
@@ -83,7 +88,7 @@ export default async function EditUserPage({ params }: Props) {
 
     return (
         <EditUserForm
-            user={user}
+            user={{ ...user, specializations: specializationRows.map((row) => row.specialization) }}
             currentUserId={session.user.id}
             isSuperAdmin={isSuperAdminUser}
         />

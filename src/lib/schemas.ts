@@ -160,6 +160,18 @@ export const RemoveServiceFromTicketSchema = z.object({
 // USER SCHEMAS
 // ============================================================================
 
+export const SPECIALIZATION_VALUES = [
+  'LAPTOPS',
+  'DESKTOPS',
+  'PRINTERS',
+  'NETWORKING',
+  'MOBILE_DEVICES',
+  'SERVERS',
+  'PERIPHERALS',
+  'SOFTWARE',
+  'GENERAL',
+] as const;
+
 export const CreateUserSchema = z.object({
   email: z.string().email('Formato de email inválido'),
   role: z.enum(['ADMIN', 'MANAGER', 'TECHNICIAN', 'VIEWER'], {
@@ -169,6 +181,7 @@ export const CreateUserSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   password: z.union([passwordSchema, z.literal('')]).optional(),
+  specializations: z.array(z.enum(SPECIALIZATION_VALUES)).optional(),
 }).superRefine((data, ctx) => {
   const hasName = typeof data.name === 'string' && data.name.trim().length > 0;
   const hasFirst = typeof data.firstName === 'string' && data.firstName.trim().length > 0;
@@ -191,6 +204,7 @@ export const CreateUserSchema = z.object({
     firstName,
     lastName,
     password: data.password || '',
+    specializations: data.specializations ?? [],
   };
 });
 
@@ -560,18 +574,6 @@ export const UpdatePurchaseOrderStatusSchema = z.object({
     error: 'Estado de orden inválido',
   }),
 });
-
-export const SPECIALIZATION_VALUES = [
-  'LAPTOPS',
-  'DESKTOPS',
-  'PRINTERS',
-  'NETWORKING',
-  'MOBILE_DEVICES',
-  'SERVERS',
-  'PERIPHERALS',
-  'SOFTWARE',
-  'GENERAL',
-] as const;
 
 export const ToggleTechnicianSpecializationSchema = z.object({
   userId: uuidField('ID de técnico inválido'),

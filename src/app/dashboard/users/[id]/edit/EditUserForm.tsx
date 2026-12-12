@@ -1,17 +1,20 @@
 'use client';
 
-import { useActionState, useState, useEffect } from 'react';
+import { useActionState, useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateUser, deleteUser } from '@/lib/user-actions';
+import { toggleTechnicianSpecialization } from '@/lib/technician-actions';
+import { SPECIALIZATION_VALUES } from '@/lib/schemas';
 import { useToast } from '@/context/ToastContext';
+import { useLocale } from '@/contexts/LocaleContext';
 import PageHeader from '@/components/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody, Button, Input, Select, Alert } from '@/components/ui';
 import Link from 'next/link';
-import { ArrowLeft, User, AlertTriangle, Trash2 } from 'lucide-react';
+import { ArrowLeft, User, AlertTriangle, Trash2, Wrench } from 'lucide-react';
 import formStyles from '@/components/ui/Form.module.css';
 import { ROLE_LABELS, getSelectableRoles } from '@/lib/auth-utils';
 import { PASSWORD_POLICY } from '@/lib/password-policy';
-import type { UserRole } from '@prisma/client';
+import type { UserRole, Specialization } from '@prisma/client';
 
 interface UserData {
     id: string;
@@ -24,6 +27,7 @@ interface UserData {
     tenant: {
         name: string;
     };
+    specializations?: Specialization[];
 }
 
 interface Props {
@@ -198,6 +202,14 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                 </CardBody>
             </Card>
 
+            {/* Technician specializations (issue 108) */}
+            {user.role === 'TECHNICIAN' && (
+                <SpecializationsEditor
+                    userId={user.id}
+                    initial={user.specializations ?? []}
+                />
+            )}
+
             {/* Delete Section */}
             {!isCurrentUser && (
                 <Card style={{ borderColor: 'rgba(239, 68, 68, 0.3)' }}>
@@ -270,5 +282,81 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                 </Card>
             )}
         </div>
+    );
+}
+
+function SpecializationsEditor({ userId, initial }: { userId: string; initial: Specialization[] }) {
+    const { addToast } = useToast();
+    const { t } = useLocale();
+    const [selected, setSelected] = useState<Set<Specialization>>(() => new Set(initial));
+    const [isPending, startTransition] = useTransition();
+
+    const handleToggle = (spec: Specialization) => {
+        if (isPending) return;
+        startTransition(async () => {
+            const res = await toggleTechnicianSpecialization(userId, spec);
+            if (res.success) {
+                setSelected((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(spec)) {
+                        next.delete(spec);
+                    } else {
+                        next.add(spec);
+                    }
+                    return next;
+                });
+                addToast(res.message || 'Especialización actualizada', 'SUCCESS');
+            } else {
+                addToast(res.message || 'No se pudo actualizar la especialización', 'ERROR');
+            }
+        });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{
+                        width: '2rem',
+                        height: '2rem',
+                        borderRadius: 'var(--radius-md, 0.5rem)',
+                        background: 'var(--color-primary-50)',
+                        border: '1px solid var(--color-primary-200)',
+                        color: 'var(--color-primary-600)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                    }}>
+                        <Wrench size={16} aria-hidden="true" />
+                    </div>
+                    <div>
+                        <CardTitle>Especializaciones ({selected.size})</CardTitle>
+                        <CardDescription>Áreas técnicas que domina este técnico; se usan para asignar tickets del pool</CardDescription>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardBody>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    {SPECIALIZATION_VALUES.map((spec) => {
+                        const isActive = selected.has(spec);
+                        return (
+                            <Button
+                                key={spec}
+                                type="button"
+                                size="sm"
+                                variant={isActive ? 'primary' : 'secondary'}
+                                aria-pressed={isActive}
+                                disabled={isPending}
+                                onClick={() => handleToggle(spec)}
+                            >
+                                {isActive ? '✓ ' : '+ '}
+                                {t(`tech.spec.${spec}`)}
+                            </Button>
+                        );
+                    })}
+                </div>
+            </CardBody>
+        </Card>
     );
 }

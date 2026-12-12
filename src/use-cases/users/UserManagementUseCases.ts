@@ -1,6 +1,6 @@
 import 'server-only';
 import bcryptjs from 'bcryptjs';
-import type { UserRole, Prisma } from '@prisma/client';
+import type { UserRole, Prisma, Specialization } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import {
   AuthorizationError,
@@ -34,6 +34,7 @@ export interface CreateManagedUserInput {
   name?: string | null;
   role: UserRole;
   password?: string | null;
+  specializations?: Specialization[];
 }
 
 export class CreateManagedUserUseCase {
@@ -98,6 +99,17 @@ export class CreateManagedUserUseCase {
         updatedById: creatorId,
       },
     });
+
+    // Specializations only apply to technicians (#108)
+    if (input.role === 'TECHNICIAN' && input.specializations && input.specializations.length > 0) {
+      await db.technicianSpecialization.createMany({
+        data: input.specializations.map((specialization) => ({
+          userId: newUser.id,
+          specialization,
+        })),
+        skipDuplicates: true,
+      });
+    }
 
     await db.auditLog.create({
       data: {

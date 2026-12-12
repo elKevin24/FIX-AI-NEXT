@@ -73,6 +73,7 @@ export async function createUser(
       name: formData.get('name') || undefined,
       role: formData.get('role') || undefined,
       password: formData.get('password') || undefined,
+      specializations: formData.getAll('specializations').filter((value): value is string => typeof value === 'string'),
     };
 
     const validatedFields = CreateUserSchema.safeParse(rawData);

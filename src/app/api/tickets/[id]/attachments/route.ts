@@ -239,6 +239,24 @@ export async function DELETE(
     }
     const ticketId = parsedTicketId.data;
 
+    const rateLimit = await checkActionRateLimit(
+      `${session.user.tenantId}:${session.user.id}`,
+      'ticket-attachments-delete',
+      20,
+      60
+    );
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        {
+          status: 429,
+          headers: rateLimit.retryAfter
+            ? { 'Retry-After': String(rateLimit.retryAfter) }
+            : undefined,
+        }
+      );
+    }
+
     const queryAttachmentId = request.nextUrl?.searchParams?.get('attachmentId');
     let bodyAttachmentId: unknown;
     if (!queryAttachmentId) {
