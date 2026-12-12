@@ -4,16 +4,16 @@ import { signIn } from '@/auth';
 import { AuthError } from 'next-auth';
 import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sendEmail } from '@/lib/email-service';
-import { ResetPasswordEmail } from '@/emails/ResetPasswordEmail';
-import { hash, compare } from 'bcryptjs';
-import crypto from 'crypto';
-import { isAdmin } from '@/lib/auth-utils';
+import { hash } from 'bcryptjs';
 import { validatePassword } from '@/lib/password-utils';
 import { RegisterWorkshopSchema } from '@/lib/schemas';
 import { checkActionRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import {
+  RequestPasswordResetUseCase,
+  ResetPasswordUseCase,
+} from '@/use-cases/auth';
 
 const ForgotPasswordRequestSchema = z.object({
   email: z.string().trim().email('Ingresa un correo electrónico válido'),
@@ -92,37 +92,7 @@ export async function requestPasswordReset(formData: FormData) {
     // Se usa next/server after() para garantizar ejecución en Vercel Serverless tras enviar la respuesta.
     const processReset = async () => {
       try {
-        const user = await prisma.user.findFirst({
-          where: { email },
-          orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
-        });
-
-        if (user && user.isActive && isAdmin(user.role)) {
-          const rawToken = crypto.randomBytes(32).toString('hex');
-          const hashedToken = await hash(rawToken, 10);
-          const expires = new Date(Date.now() + 3600000); // 1 hora
-
-          await prisma.passwordResetToken.create({
-            data: {
-              email,
-              token: hashedToken,
-              expires
-            }
-          });
-
-          const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || process.env['NEXTAUTH_URL'] || 'https://fix-ai-next.vercel.app';
-          const resetUrl = `${appUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
-
-          const emailRes = await sendEmail({
-            to: email,
-            subject: 'Restablecer contraseña - FIX Workshop',
-            react: ResetPasswordEmail({ resetLink: resetUrl, userEmail: email })
-          });
-
-          if (!emailRes.success) {
-            console.error('Failed to deliver password reset email:', emailRes);
-          }
-        }
+        await RequestPasswordResetUseCase.execute(email, { db: prisma });
       } catch (err) {
         console.error('Background error processing password reset:', err);
       }
@@ -171,53 +141,20 @@ export async function resetPassword(formData: FormData) {
       return { error: passwordValidation.errors[0] || 'La contraseña no cumple los requisitos.' };
     }
 
-    // Buscamos los tokens válidos para este correo
-    const resetTokens = await prisma.passwordResetToken.findMany({
-      where: { 
+    const result = await ResetPasswordUseCase.execute(
+      {
         email,
-        expires: { gt: new Date() } // Solo tokens no expirados
-      }
-    });
+        token: rawToken,
+        password,
+      },
+      { db: prisma }
+    );
 
-    if (!resetTokens || resetTokens.length === 0) {
-      return { error: 'El enlace de recuperación es inválido o ha expirado.' };
+    if ('error' in result) {
+      return { error: result.error };
     }
 
-    // Comparar hashes usando bcrypt
-    let validTokenId = null;
-    
-    for (const rt of resetTokens) {
-      const isValid = await compare(rawToken, rt.token);
-      if (isValid) {
-        validTokenId = rt.id;
-        break;
-      }
-    }
-
-    if (!validTokenId) {
-      return { error: 'El enlace de recuperación es inválido o ha expirado.' };
-    }
-
-    const hashedPassword = await hash(password, 12);
-
-    // Actualizar usuario, limpiar bloqueo y eliminar tokens atómicamente
-    await prisma.$transaction(async (tx) => {
-      await tx.user.updateMany({
-        where: { email },
-        data: {
-          password: hashedPassword,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          passwordMustChange: false,
-        }
-      });
-
-      await tx.passwordResetToken.deleteMany({
-        where: { email }
-      });
-    });
-
-    return { success: 'Contraseña actualizada exitosamente. Ya puedes iniciar sesión.' };
+    return { success: result.success };
   } catch (error) {
     console.error('Reset password error:', error);
     return { error: 'Ocurrió un error al restablecer la contraseña.' };

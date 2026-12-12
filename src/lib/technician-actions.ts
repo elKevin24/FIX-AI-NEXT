@@ -1,16 +1,20 @@
 'use server';
 
 import { auth } from '@/auth';
-import { getTenantPrisma } from '@/lib/tenant-prisma';
 import {
   CreateUnavailabilitySchema,
   ToggleTechnicianSpecializationSchema,
 } from '@/lib/schemas';
 import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import type { ActionResponse, ActionState } from '@/lib/types';
-import { Prisma, Specialization, TechnicianStatus } from '@prisma/client';
+import { Specialization, TechnicianStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import {
+  CreateUnavailabilityUseCase,
+  DeleteUnavailabilityUseCase,
+  ToggleTechnicianSpecializationUseCase,
+} from '@/use-cases/technicians/TechnicianUseCases';
 
 const DeleteUnavailabilitySchema = z.object({
   id: z.string().trim().min(1, 'ID requerido'),
@@ -80,72 +84,24 @@ export async function createUnavailability(
   }
 
   const targetUserId = userId || session.user.id;
-  const tenantId = session.user.tenantId;
   const statusValue: TechnicianStatus = reason;
 
   try {
-    const tenantDb = getTenantPrisma(tenantId, session.user.id);
-
-    const txResult = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
-      const targetUser = await tx.user.findFirst({
-        where: { id: targetUserId, tenantId },
-        select: { id: true },
-      });
-
-      if (!targetUser) {
-        return { success: false as const, message: 'Usuario no encontrado en tu organización' };
-      }
-
-      // Check for overlaps scoped to tenant
-      const overlaps = await tx.technicianUnavailability.findFirst({
-        where: {
-          userId: targetUserId,
-          user: { tenantId },
-          isActive: true,
-          startDate: { lte: endDate },
-          endDate: { gte: startDate },
-        },
-      });
-
-      if (overlaps) {
-        return {
-          success: false as const,
-          message: 'El rango de fechas seleccionado entra en conflicto con una ausencia existente.',
-        };
-      }
-
-      await tx.technicianUnavailability.create({
-        data: {
-          userId: targetUserId,
-          tenantId,
-          startDate,
-          endDate,
-          reason: statusValue,
-          notes,
-          isActive: true,
-        },
-      });
-
-      // If the absence starts today, update the user's main status
-      const now = new Date();
-      if (startDate <= now && endDate >= now) {
-        await tx.user.updateMany({
-          where: { id: targetUserId, tenantId },
-          data: {
-            status: statusValue,
-            statusReason: notes ?? null,
-          },
-        });
-      }
-
-      return { success: true as const, message: 'Ausencia registrada correctamente' };
+    const result = await CreateUnavailabilityUseCase.execute({
+      tenantId: session.user.tenantId,
+      actorId: session.user.id,
+      userId: targetUserId,
+      startDate,
+      endDate,
+      reason: statusValue,
+      notes,
     });
 
-    if (txResult.success) {
+    if (result.success) {
       revalidatePath(`/dashboard/technicians/${targetUserId}/availability`);
     }
 
-    return txResult;
+    return result;
   } catch (error) {
     console.error('Error creating unavailability:', error);
     return { success: false, message: 'Error al registrar ausencia' };
@@ -176,64 +132,19 @@ export async function deleteUnavailability(
     return { success: false, message: 'ID requerido' };
   }
 
-  const { id } = parsedId.data;
-  const tenantId = session.user.tenantId;
-
   try {
-    const tenantDb = getTenantPrisma(tenantId, session.user.id);
-
-    const txResult = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Check tenant ownership via user relation
-      const record = await tx.technicianUnavailability.findFirst({
-        where: {
-          id,
-          user: { tenantId },
-        },
-      });
-
-      if (!record) {
-        return { success: false as const, message: 'Registro no encontrado', userId: null };
-      }
-
-      if (
-        record.userId !== session.user.id &&
-        !isAdmin(session.user.role) &&
-        !isManager(session.user.role)
-      ) {
-        return { success: false as const, message: 'No autorizado', userId: null };
-      }
-
-      const deleted = await tx.technicianUnavailability.deleteMany({
-        where: {
-          id,
-          user: { tenantId },
-        },
-      });
-
-      if (deleted.count === 0) {
-        return { success: false as const, message: 'Registro no encontrado', userId: null };
-      }
-
-      // If this was the ACTIVE one (happening now), reset user status to AVAILABLE
-      const now = new Date();
-      if (record.startDate <= now && record.endDate >= now) {
-        await tx.user.updateMany({
-          where: { id: record.userId, tenantId },
-          data: {
-            status: 'AVAILABLE',
-            statusReason: null,
-          },
-        });
-      }
-
-      return { success: true as const, message: 'Registro eliminado', userId: record.userId };
+    const result = await DeleteUnavailabilityUseCase.execute({
+      tenantId: session.user.tenantId,
+      actorId: session.user.id,
+      actorRole: session.user.role,
+      unavailabilityId: parsedId.data.id,
     });
 
-    if (txResult.success && txResult.userId) {
-      revalidatePath(`/dashboard/technicians/${txResult.userId}/availability`);
+    if (result.success && result.userId) {
+      revalidatePath(`/dashboard/technicians/${result.userId}/availability`);
     }
 
-    return { success: txResult.success, message: txResult.message };
+    return { success: result.success, message: result.message };
   } catch (error) {
     console.error('Error deleting unavailability:', error);
     return { success: false, message: 'Error al eliminar registro' };
@@ -278,55 +189,12 @@ export async function toggleTechnicianSpecialization(
     };
   }
 
-  const tenantId = session.user.tenantId;
-  const tenantDb = getTenantPrisma(tenantId, session.user.id);
-
   try {
-    const result = await tenantDb.$transaction(async (tx: Prisma.TransactionClient) => {
-      const targetUser = await tx.user.findFirst({
-        where: { id: parsed.data.userId, tenantId },
-        select: { id: true },
-      });
-
-      if (!targetUser) {
-        return {
-          success: false as const,
-          message: 'Técnico no encontrado en tu organización.',
-        };
-      }
-
-      const existing = await tx.technicianSpecialization.findFirst({
-        where: {
-          userId: parsed.data.userId,
-          specialization: parsed.data.specialization,
-          user: { tenantId },
-        },
-      });
-
-      if (existing) {
-        await tx.technicianSpecialization.deleteMany({
-          where: {
-            id: existing.id,
-            user: { tenantId },
-          },
-        });
-        return {
-          success: true as const,
-          message: 'Especialización removida.',
-        };
-      }
-
-      await tx.technicianSpecialization.create({
-        data: {
-          userId: parsed.data.userId,
-          specialization: parsed.data.specialization,
-        },
-      });
-
-      return {
-        success: true as const,
-        message: 'Especialización agregada.',
-      };
+    const result = await ToggleTechnicianSpecializationUseCase.execute({
+      tenantId: session.user.tenantId,
+      actorId: session.user.id,
+      userId: parsed.data.userId,
+      specialization: parsed.data.specialization,
     });
 
     if (result.success) {
