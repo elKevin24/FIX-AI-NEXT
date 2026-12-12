@@ -115,11 +115,11 @@ test.describe('Full Ticket Lifecycle', () => {
     await expect(page.locator('button:has-text("Entregar y Cerrar")')).toBeVisible({ timeout: 15000 });
 
     // ── 8. Generate Invoice ──
-    page.once('dialog', (dialog) => {
-      expect(dialog.message()).toContain('Generar factura');
-      dialog.accept();
-    });
+    // El confirm nativo se migró a ConfirmDialog accesible (#112): hay que confirmar en el diálogo.
     await page.locator('button:has-text("Generar Factura")').click();
+    const invoiceDialog = page.getByRole('dialog').filter({ hasText: 'Generar factura' });
+    await expect(invoiceDialog).toBeVisible({ timeout: 10000 });
+    await invoiceDialog.getByRole('button', { name: 'Generar Factura' }).click();
     await expect(page.locator('a:has-text("Ver Factura")')).toBeVisible({ timeout: 15000 });
 
     // ── 9. View Invoice ──
