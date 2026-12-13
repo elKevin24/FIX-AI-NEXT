@@ -14,12 +14,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: -1.5rem;
+  margin-top: 0;
   margin-bottom: 0.25rem;
   gap: 1rem;
   position: relative;
   z-index: 10;
   pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .header {
+    margin-top: -1.5rem;
+  }
 }
 
 .header > * {
@@ -316,7 +322,7 @@
 /* Tickets List */
 .ticketsList {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 1rem;
 }
 
@@ -491,7 +497,7 @@
 
 .viewButton {
   flex: 1;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -523,7 +529,7 @@
 
 .takeButton {
   flex: 1;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   background: var(--color-primary-600);
   color: var(--color-on-primary);
@@ -598,6 +604,10 @@
 
   .priorityFilters {
     flex-direction: column;
+  }
+
+  .ticketsList {
+    grid-template-columns: 1fr;
   }
 
   .ticketActions {

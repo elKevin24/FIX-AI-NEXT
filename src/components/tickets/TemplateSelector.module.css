@@ -23,7 +23,7 @@
 
 .searchInput {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.55rem 0.875rem;
   font-size: 0.875rem;
   border: 1px solid var(--color-border-input);
@@ -388,6 +388,10 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+  .searchInput {
+    font-size: 1rem;
+  }
+
   .grid {
     grid-template-columns: 1fr;
   }
@@ -396,6 +400,11 @@
     overflow-x: auto;
     flex-wrap: nowrap;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .categoryChip {
+    min-height: 44px;
+    flex-shrink: 0;
   }
 
   .previewRow {

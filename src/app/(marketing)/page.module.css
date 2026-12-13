@@ -1,5 +1,5 @@
 .container {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--color-bg-primary);
@@ -10,6 +10,7 @@
 /* Header */
 .header {
   width: 100%;
+  padding-top: env(safe-area-inset-top, 0);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border-medium);
   position: sticky;
@@ -143,8 +144,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-base);
   border: 1px solid var(--color-border-input);
   background: var(--color-surface);
@@ -170,8 +171,10 @@
 }
 
 .mobileDrawerLink {
-  display: block;
-  padding: 0.75rem 0.5rem;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.625rem 0.5rem;
   border-radius: 8px;
   color: var(--color-text-primary);
   text-decoration: none;
@@ -208,6 +211,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 44px;
   padding: 0.75rem 1rem;
   border-radius: 8px;
   background: var(--color-primary-600);
@@ -412,7 +416,7 @@
 /* Stats Bar */
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 1.5rem;
   max-width: 1000px;
   margin: 0 auto;
@@ -799,7 +803,7 @@
 .footer {
   background: var(--color-hero-bg-start);
   color: var(--color-hero-text-secondary);
-  padding: 3.5rem 1.5rem 2rem;
+  padding: 3.5rem 1.5rem calc(2rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-hero-footer-border);
 }
 
@@ -893,10 +897,29 @@
 }
 
 @media (max-width: 768px) {
+  .hero {
+    padding: 3rem 1rem 3.5rem;
+  }
+
+  .servicesSection,
+  .featuresSection,
+  .workflowSection,
+  .rolesSection {
+    padding: 3.5rem 1rem;
+  }
+
+  .portalBanner {
+    padding: 2.5rem 1rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+  }
+
   .bannerCard {
     flex-direction: column;
     text-align: center;
-    padding: 2rem 1.5rem;
+    padding: 2rem 1.25rem;
   }
 
   .bannerBtn {
@@ -916,7 +939,24 @@
     flex-direction: column;
   }
 
+  .searchInput {
+    min-width: 0;
+    width: 100%;
+    font-size: 1rem;
+  }
+
   .searchBtn {
+    width: 100%;
+  }
+
+  .ctaGroup {
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .primaryHeroBtn,
+  .secondaryHeroBtn {
     width: 100%;
   }
 }
@@ -926,7 +966,11 @@
     display: none;
   }
 
-  .header {
-    padding: 0 1rem;
+  .navContainer {
+    padding: 0.75rem 1rem;
+  }
+
+  .mobileDrawer {
+    padding: 0.875rem 1rem 1.25rem;
   }
 }

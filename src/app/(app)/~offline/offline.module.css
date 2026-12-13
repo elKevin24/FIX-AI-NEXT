@@ -1,11 +1,11 @@
 .container {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--color-background);
-  padding: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-4) calc(var(--spacing-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .card {
@@ -60,7 +60,7 @@
 
 .actionButton {
   margin-top: var(--spacing-6);
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

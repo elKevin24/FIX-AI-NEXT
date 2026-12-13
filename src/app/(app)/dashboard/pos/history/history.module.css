@@ -9,11 +9,17 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-top: -1.5rem;
+  margin-top: 0;
   margin-bottom: 1rem;
   position: relative;
   z-index: 10;
   pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .header {
+    margin-top: -1.5rem;
+  }
 }
 
 .header > * {
@@ -216,7 +222,7 @@
   box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 600px;
-  max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -438,4 +444,10 @@
   outline: 2px solid var(--color-primary-500);
   outline-offset: 2px;
   border-color: var(--color-primary-600);
+}
+
+@media (max-width: 640px) {
+  .voidTextarea {
+    font-size: 1rem;
+  }
 }

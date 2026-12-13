@@ -1,7 +1,7 @@
 /* Estilos para Vista Imprimible Media Carta (Statement / 5.5" x 8.5") */
 
 .pageWrapper {
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--color-bg-secondary);
   padding: 1.5rem 1rem;
   display: flex;

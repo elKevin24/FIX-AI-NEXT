@@ -25,7 +25,7 @@ export async function GET() {
     }
 
     // 2. Probe database connectivity unconditionally (fail-closed)
-    await (prisma as any).$queryRaw`SELECT 1`;
+    await prisma.$queryRaw`SELECT 1`;
 
     return NextResponse.json(
       {
@@ -36,7 +36,12 @@ export async function GET() {
       { status: 200 }
     );
   } catch (error) {
-    console.error('[Readiness Check] Database connection check failed:', error);
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[Readiness Check] Database connection check failed:', error);
+    } else {
+      const reason = error instanceof Error ? error.message.split('\n')[0] : 'Unknown error';
+      console.warn(`[Readiness Check] Database unreachable in ${process.env.NODE_ENV || 'dev'}: ${reason}`);
+    }
     return NextResponse.json(
       {
         status: 'not_ready',

@@ -77,6 +77,7 @@ export default function POSClient({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [mobileTab, setMobileTab] = useState<'products' | 'cart'>('products');
 
     // Filtered parts
     const filteredParts = useMemo(() => {
@@ -109,6 +110,7 @@ export default function POSClient({
     const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
     const remaining = total - totalPaid;
     const change = totalPaid > total ? totalPaid - total : 0;
+    const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
 
     // Add to cart
@@ -297,9 +299,31 @@ export default function POSClient({
             {error && <Alert variant="error" className={styles['alert']}>{error}</Alert>}
             {success && <Alert variant="success" className={styles['alert']}>{success}</Alert>}
 
+            {/* Mobile Tab Switcher (<= 1024px) */}
+            <div className={styles['mobileTabs']} role="tablist" aria-label="Vistas del Punto de Venta">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'products'}
+                    className={`${styles['mobileTab']} ${mobileTab === 'products' ? styles['mobileTabActive'] : ''}`}
+                    onClick={() => setMobileTab('products')}
+                >
+                    Productos ({filteredParts.length})
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'cart'}
+                    className={`${styles['mobileTab']} ${mobileTab === 'cart' ? styles['mobileTabActive'] : ''}`}
+                    onClick={() => setMobileTab('cart')}
+                >
+                    Carrito ({totalCartItems}){cart.length > 0 ? ` · ${formatCurrency(total)}` : ''}
+                </button>
+            </div>
+
             <div className={styles['posLayout']}>
                 {/* Products Grid */}
-                <div className={styles['productsSection']}>
+                <div className={`${styles['productsSection']} ${mobileTab !== 'products' ? styles['mobileHidden'] : ''}`}>
                     <div className={styles['sectionTitle']}>
                         <h2>Productos</h2>
                         <span>{filteredParts.length} disponible{filteredParts.length !== 1 ? 's' : ''}</span>
@@ -346,10 +370,10 @@ export default function POSClient({
                 </div>
 
                 {/* Cart Section */}
-                <div className={styles['cartSection']}>
+                <div className={`${styles['cartSection']} ${mobileTab !== 'cart' ? styles['mobileHidden'] : ''}`}>
                     <div className={styles['sectionTitle']}>
                         <h2>Carrito</h2>
-                        {cart.length > 0 && <span>{cart.reduce((s, i) => s + i.quantity, 0)} item{cart.reduce((s, i) => s + i.quantity, 0) !== 1 ? 's' : ''}</span>}
+                        {cart.length > 0 && <span>{totalCartItems} item{totalCartItems !== 1 ? 's' : ''}</span>}
                     </div>
                     <div className={styles['customerSection']}>
                         <label htmlFor="pos-customer-search" className={styles['label']}>Cliente</label>
@@ -413,6 +437,24 @@ export default function POSClient({
                     />
                 </div>
             </div>
+
+            {/* Mobile Sticky Cart Summary Bar */}
+            {mobileTab === 'products' && cart.length > 0 && (
+                <div className={styles['mobileCartBar']}>
+                    <div className={styles['mobileCartSummary']}>
+                        <span className={styles['mobileCartCount']}>
+                            {totalCartItems} artículo{totalCartItems !== 1 ? 's' : ''}
+                        </span>
+                        <span className={styles['mobileCartTotal']}>{formatCurrency(total)}</span>
+                    </div>
+                    <Button
+                        variant="primary"
+                        onClick={() => setMobileTab('cart')}
+                    >
+                        Ver carrito
+                    </Button>
+                </div>
+            )}
 
             {/* Payment Modal */}
             <POSPaymentModal

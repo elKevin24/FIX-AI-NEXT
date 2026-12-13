@@ -5,10 +5,10 @@
 
 .container {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-bg-primary);
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   flex-direction: column;
 }
 
@@ -42,23 +42,23 @@
 /* Main Content Area - Liquid Glass */
 .mainContent {
   flex: 1;
-  padding: 0 1rem 1rem; /* Eliminado padding superior */
+  padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
   position: relative;
   z-index: 1;
-  overflow-y: auto;
+  min-width: 0;
 }
 
 /* Desktop Styles */
 @media (min-width: 768px) {
   .container {
     flex-direction: row;
-    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
   }
 
   .mainContent {
     padding: 0 2rem 2rem; /* Eliminado padding superior */
-    height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
   }
 }

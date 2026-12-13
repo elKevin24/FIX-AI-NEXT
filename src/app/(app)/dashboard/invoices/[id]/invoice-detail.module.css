@@ -31,10 +31,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: -1.5rem; /* Zero Waste Alignment */
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0;
   position: relative;
   z-index: 10;
   pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .backButtonContainer {
+    margin-top: -1.5rem; /* Zero Waste Alignment */
+  }
 }
 
 .btnPrint {
@@ -43,7 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.5rem 1.25rem;
   border-radius: var(--radius-base);
   text-decoration: none;
@@ -149,6 +157,8 @@
 
 .itemsSection {
   padding: 2rem 3rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .itemTable {
@@ -415,29 +425,41 @@
 
 @media (max-width: 640px) {
   .invoiceHeader {
-    padding: 2rem;
+    padding: 1.25rem;
     flex-direction: column;
     text-align: left;
   }
 
   .invoiceTitle {
     text-align: left;
-    margin-top: 1.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .invoiceTitle h1 {
+    font-size: 1.75rem;
   }
 
   .infoGrid {
     grid-template-columns: 1fr;
-    padding: 2rem;
-    gap: 1.5rem;
+    padding: 1.25rem;
+    gap: 1.25rem;
   }
 
   .itemsSection,
   .summarySection,
   .footer {
-    padding: 2rem;
+    padding: 1.25rem;
+  }
+
+  .itemTable {
+    min-width: 440px;
   }
 
   .summaryTable {
     min-width: 100%;
+  }
+
+  .buttonGroup {
+    flex-direction: column;
   }
 }
