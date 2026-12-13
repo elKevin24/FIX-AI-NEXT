@@ -7,7 +7,7 @@
 | Pieza | Ruta / servicio | Tests / issues relacionados |
 |---|---|---|
 | Auth (NextAuth v5 beta, pin exacto) | `package.json` (`next-auth@5.0.0-beta.32`), `src/auth.ts`, `src/proxy.ts` | #128 (política beta), #104/#82 abiertos |
-| Aislamiento multi-tenant | `src/lib/tenant-prisma.ts` (`getTenantPrisma`), triggers en `prisma/migrations/` | `tests/unit/tenant-prisma*.test.ts`, #88 RLS físico abierto |
+| Aislamiento multi-tenant | `src/lib/tenant-prisma.ts` (`getTenantPrisma`), triggers en `prisma/migrations/` | `tests/unit/tenant-prisma*.test.ts`, `tests/integration/physical-rls.integration.test.ts` (#88 cerrado) |
 | Casos de uso (Clean Architecture parcial) | `src/use-cases/**`, `src/lib/actions/**`, `src/lib/repositories/**` | #114 migración incompleta abierto |
 | Billing / POS / cotizaciones / notas de crédito | `src/use-cases/{invoices,pos,quotations,credit-notes}/**` | `tests/unit/cash-cut.test.ts`, umbrales #129 en `vitest.config.ts` |
 | Export XLSX | `src/app/api/export/[type]/route.ts` (único uso de exceljs, solo escritura) | #126 cerrado en código (ver `SECURITY.md`) |
