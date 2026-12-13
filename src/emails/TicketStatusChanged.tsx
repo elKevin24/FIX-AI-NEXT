@@ -1,6 +1,7 @@
 import { Button, Section, Text } from '@react-email/components';
 import * as React from 'react';
 import { EmailLayout } from './components/EmailLayout';
+import { getEmailTranslator, translateEmailStatus, type EmailLocale } from './i18n';
 
 interface TicketStatusChangedEmailProps {
   customerName: string;
@@ -11,24 +12,8 @@ interface TicketStatusChangedEmailProps {
   newStatus: string;
   ticketLink: string;
   note?: string;
+  locale?: EmailLocale;
 }
-
-// Helper to translate status (if simple strings passed)
-// Real translation happens in controller usually, but fallback here
-const translate = (status: string) => {
-    const map: Record<string, string> = {
-        'OPEN': 'Abierto',
-        'WAITING_APPROVAL': 'Esperando Aprobación',
-        'IN_PROGRESS': 'En Progreso',
-        'WAITING_FOR_PARTS': 'Esperando Repuestos',
-        'RESOLVED': 'Resuelto',
-        'CLOSED': 'Cerrado',
-        'CANCELLED': 'Cancelado',
-        'REJECTED': 'Rechazado',
-        'DELETED': 'Eliminado'
-    };
-    return map[status] || status;
-};
 
 const getStatusColor = (status: string) => {
     switch(status) {
@@ -49,46 +34,49 @@ export const TicketStatusChangedEmail = ({
   ticketKey = undefined,
   ticketNumber = 'TICK-0000',
   ticketTitle = 'Reparación General',
-  oldStatus = 'Abierto',
-  newStatus = 'En Progreso',
+  oldStatus = 'OPEN',
+  newStatus = 'IN_PROGRESS',
   ticketLink = '#',
   note,
+  locale = 'es',
 }: TicketStatusChangedEmailProps) => {
-  const statusLabel = translate(newStatus);
+  const tr = getEmailTranslator(locale);
+  const ticketRef = ticketKey || ticketNumber;
+  const statusLabel = translateEmailStatus(newStatus, locale);
   const statusColor = getStatusColor(newStatus);
 
   return (
     <EmailLayout
-      previewText={`Actualización ticket #${ticketKey || ticketNumber}: ${statusLabel}`}
-      heading="Actualización de Servicio"
+      previewText={tr('ticketStatus.preview', { ticket: ticketRef, status: statusLabel })}
+      heading={tr('ticketStatus.heading')}
     >
       <Text style={paragraph}>
-        Hola <strong>{customerName}</strong>,
+        {tr('common.hello')} <strong>{customerName}</strong>,
       </Text>
         <Text style={paragraph}>
-        El estado de tu orden de servicio <strong>#{ticketKey || ticketNumber}</strong> ha cambiado.
+        {tr('ticketStatus.body', { ticket: ticketRef })}
       </Text>
 
       <Section style={{ ...statusContainer, borderColor: statusColor }}>
          <Text style={{ ...statusText, color: statusColor }}>
-            {translate(oldStatus)} &rarr; {statusLabel}
+            {translateEmailStatus(oldStatus, locale)} &rarr; {statusLabel}
          </Text>
       </Section>
 
       {note && (
          <Section style={noteBox}>
-            <Text style={noteLabel}>Nota del técnico:</Text>
+            <Text style={noteLabel}>{tr('ticketStatus.noteLabel')}</Text>
             <Text style={noteText}>&quot;{note}&quot;</Text>
          </Section>
       )}
 
       <Text style={paragraph}>
-        Puedes aprobar presupuestos, enviar mensajes o ver más detalles en tu portal.
+        {tr('ticketStatus.portal')}
       </Text>
 
       <Section style={btnContainer}>
         <Button style={button} href={ticketLink}>
-          Ver Detalles del Ticket
+          {tr('ticketStatus.button')}
         </Button>
       </Section>
     </EmailLayout>

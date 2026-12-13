@@ -69,6 +69,7 @@ model User {
   statusReason         String?
   availableFrom        DateTime?
   availableUntil       DateTime?
+  locale               String           @default("es") // i18n ES/EN (#87)
 
   // Self-referential relations for audit trail
   createdBy    User?  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -744,6 +745,7 @@ model TenantSettings {
   slaCriticalPercent  Int      @default(90)
   slaEmailEnabled     Boolean  @default(true)
   slaInAppEnabled     Boolean  @default(true)
+  locale              String   @default("es") // i18n ES/EN (#87)
   tenant              Tenant   @relation(fields: [tenantId], references: [id])
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

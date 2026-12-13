@@ -1,9 +1,24 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({
+  updateLocalePreference: vi.fn(),
+}));
+
+vi.mock('@/lib/locale-actions', () => ({
+  updateLocalePreference: mocks.updateLocalePreference,
+}));
+
 import { LocaleProvider, useLocale } from './LocaleContext';
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <LocaleProvider>{children}</LocaleProvider>;
+}
+
+function wrapperWithInitial(initialLocale: 'es' | 'en') {
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return <LocaleProvider initialLocale={initialLocale}>{children}</LocaleProvider>;
+  };
 }
 
 describe('LocaleContext (#87)', () => {
@@ -11,6 +26,8 @@ describe('LocaleContext (#87)', () => {
     window.localStorage.clear();
     document.documentElement.lang = 'es';
     vi.restoreAllMocks();
+    vi.clearAllMocks();
+    mocks.updateLocalePreference.mockResolvedValue({ success: true, locale: 'en' });
   });
 
   it('usa español por defecto sin preferencia guardada', () => {
@@ -30,6 +47,14 @@ describe('LocaleContext (#87)', () => {
     expect(result.current.locale).toBe('es');
   });
 
+  it('prioriza initialLocale resuelto en servidor sobre localStorage', () => {
+    window.localStorage.setItem('NEXT_LOCALE', 'es');
+    const { result } = renderHook(() => useLocale(), {
+      wrapper: wrapperWithInitial('en'),
+    });
+    expect(result.current.locale).toBe('en');
+  });
+
   it('setLocale persiste en localStorage, cookie y <html lang>', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
     act(() => result.current.setLocale('en'));
@@ -37,6 +62,28 @@ describe('LocaleContext (#87)', () => {
     expect(window.localStorage.getItem('NEXT_LOCALE')).toBe('en');
     expect(document.cookie).toContain('NEXT_LOCALE=en');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('setLocale dispara la server action de persistencia remota', async () => {
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await act(async () => {
+      result.current.setLocale('en');
+    });
+
+    expect(mocks.updateLocalePreference).toHaveBeenCalledWith('en');
+  });
+
+  it('no rompe el cambio local si la server action falla', async () => {
+    mocks.updateLocalePreference.mockRejectedValueOnce(new Error('sin sesión'));
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await act(async () => {
+      result.current.setLocale('en');
+    });
+
+    expect(result.current.locale).toBe('en');
+    expect(window.localStorage.getItem('NEXT_LOCALE')).toBe('en');
   });
 
   it('traduce con el diccionario del idioma y cae a español/fallback/clave', () => {

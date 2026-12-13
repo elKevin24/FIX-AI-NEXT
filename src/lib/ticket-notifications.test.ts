@@ -128,4 +128,71 @@ describe('ticket-notifications (#100)', () => {
     const html = renderToStaticMarkup(emailArg.react);
     expect(html).toContain(`/dashboard/tickets/${baseTicket.id}`);
   });
+
+  describe('email locale resolution (#87)', () => {
+    it('uses TenantSettings.locale for customer emails', async () => {
+      const tenantSettingsFindFirst = vi.fn().mockResolvedValue({ locale: 'en' });
+      mocks.getTenantPrisma.mockReturnValue({
+        tenantSettings: { findFirst: tenantSettingsFindFirst },
+        user: { findFirst: vi.fn() },
+      });
+
+      await notifyTicketStatusChange(baseTicket, {
+        oldStatus: 'OPEN',
+        newStatus: 'RESOLVED',
+      });
+
+      const emailArg = mocks.sendEmail.mock.calls[0]![0];
+      expect(tenantSettingsFindFirst).toHaveBeenCalledWith({
+        where: { tenantId: 'tenant-1' },
+        select: { locale: true },
+      });
+      expect(emailArg.subject).toContain('Ticket update');
+      const html = renderToStaticMarkup(emailArg.react);
+      expect(html).toContain('Service Update');
+      expect(html).toContain('Resolved');
+      expect(html).not.toContain('Actualización de Servicio');
+    });
+
+    it('uses User.locale for the assigned technician', async () => {
+      const userFindFirst = vi.fn().mockResolvedValue({ locale: 'en' });
+      mocks.getTenantPrisma.mockReturnValue({
+        user: { findFirst: userFindFirst },
+        tenantSettings: { findFirst: vi.fn() },
+      });
+
+      await notifyTechnicianAssigned(baseTicket, 'Admin');
+
+      expect(userFindFirst).toHaveBeenCalledWith({
+        where: { id: 'tech-1' },
+        select: { locale: true },
+      });
+      const emailArg = mocks.sendEmail.mock.calls[0]![0];
+      expect(emailArg.subject).toContain('Assignment');
+      const html = renderToStaticMarkup(emailArg.react);
+      expect(html).toContain('Manage Ticket');
+    });
+
+    it('falls back to Spanish when the locale lookup fails', async () => {
+      mocks.getTenantPrisma.mockReturnValue({
+        tenantSettings: {
+          findFirst: vi.fn().mockRejectedValue(new Error('db down')),
+        },
+      });
+
+      await notifyPartsApprovalRequired(
+        baseTicket,
+        { id: 'part-1', name: 'Batería', sku: 'BAT-1' },
+        1,
+        200,
+        200
+      );
+
+      const emailArg = mocks.sendEmail.mock.calls[0]![0];
+      expect(emailArg.subject).toContain('Aprobación de repuestos');
+      const html = renderToStaticMarkup(emailArg.react);
+      expect(html).toContain('Aprobación de Repuestos Requerida');
+      expect(html).toContain('uds');
+    });
+  });
 });

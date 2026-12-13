@@ -7,6 +7,11 @@ import { TicketStatusChangedEmail } from '@/emails/TicketStatusChanged';
 import { TechnicianAssignedEmail } from '@/emails/TechnicianAssigned';
 import { LowStockEmail } from '@/emails/LowStock';
 import { PartsApprovalRequiredEmail } from '@/emails/PartsApprovalRequired';
+import {
+    getEmailTranslator,
+    isEmailLocale,
+    type EmailLocale,
+} from '@/emails/i18n';
 
 // --- Types ---
 
@@ -39,6 +44,37 @@ export function getPublicTicketLink(
     const baseUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app';
     const token = ticket.publicAccessToken || ticket.ticketNumber || ticket.id;
     return `${baseUrl}/tickets/status/${token}`;
+}
+
+/**
+ * i18n de emails (#87): el técnico recibe su propio `User.locale` y el
+ * cliente el idioma por defecto del taller (`TenantSettings.locale`).
+ * Cualquier fallo de BD cae a español para no bloquear la notificación.
+ */
+async function resolveUserEmailLocale(tenantId: string, userId: string): Promise<EmailLocale> {
+    try {
+        const db = getTenantPrisma(tenantId);
+        const user = await db.user.findFirst({
+            where: { id: userId },
+            select: { locale: true },
+        });
+        return isEmailLocale(user?.locale) ? user.locale : 'es';
+    } catch {
+        return 'es';
+    }
+}
+
+async function resolveTenantEmailLocale(tenantId: string): Promise<EmailLocale> {
+    try {
+        const db = getTenantPrisma(tenantId);
+        const settings = await db.tenantSettings.findFirst({
+            where: { tenantId },
+            select: { locale: true },
+        });
+        return isEmailLocale(settings?.locale) ? settings.locale : 'es';
+    } catch {
+        return 'es';
+    }
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -82,9 +118,11 @@ export async function notifyPartsApprovalRequired(
 
     // 2. Notificar al Cliente (Email)
     if (ticket.customer.email) {
+        const locale = await resolveTenantEmailLocale(ticket.tenantId);
+        const tr = getEmailTranslator(locale);
         await sendEmail({
             to: ticket.customer.email,
-            subject: `[FIX-AI] Aprobación de repuestos - ticket #${ticketRef}`,
+            subject: tr('partsApproval.subject', { ticket: ticketRef ?? '' }),
             react: PartsApprovalRequiredEmail({
                 customerName: ticket.customer.name,
                 ticketNumber: ticketRef || '',
@@ -94,7 +132,8 @@ export async function notifyPartsApprovalRequired(
                 quantity,
                 priceAtProposal,
                 total,
-                ticketLink: getPublicTicketLink(ticket)
+                ticketLink: getPublicTicketLink(ticket),
+                locale
             })
         });
     }
@@ -126,17 +165,21 @@ export async function notifyTicketStatusChange(
 
     // 2. Notificar al Cliente (Email)
     if (ticket.customer.email) {
+        const locale = await resolveTenantEmailLocale(ticket.tenantId);
+        const tr = getEmailTranslator(locale);
         await sendEmail({
             to: ticket.customer.email,
-            subject: `[FIX-AI] Actualización de ticket #${ticketRef}`,
+            subject: tr('ticketStatus.subject', { ticket: ticketRef ?? '' }),
             react: TicketStatusChangedEmail({
                 customerName: ticket.customer.name,
                 ticketNumber: ticketRef || '',
                 ticketTitle: ticket.title,
-                oldStatus: STATUS_LABELS[oldStatus] || oldStatus,
-                newStatus: statusLabel,
+                // El email traduce los estados crudos según su locale.
+                oldStatus,
+                newStatus,
                 ticketLink: getPublicTicketLink(ticket),
-                note: isInternal ? undefined : note
+                note: isInternal ? undefined : note,
+                locale
             })
         });
     }
@@ -165,15 +208,18 @@ export async function notifyTechnicianAssigned(
 
     // 2. Email
     if (ticket.assignedTo?.email) {
+        const locale = await resolveUserEmailLocale(ticket.tenantId, ticket.assignedToId);
+        const tr = getEmailTranslator(locale);
         await sendEmail({
              to: ticket.assignedTo.email,
-             subject: `[FIX-AI] Asignación: #${ticketRef}`,
+             subject: tr('technicianAssigned.subject', { ticket: ticketRef ?? '' }),
              react: TechnicianAssignedEmail({
                  technicianName: ticket.assignedTo.name || 'Técnico',
                  ticketNumber: ticketRef || '',
                  ticketTitle: ticket.title,
                  assignedBy: actorName,
-                 ticketLink: `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets/${ticket.id}`
+                 ticketLink: `${process.env['NEXT_PUBLIC_APP_URL'] || 'https://fix-ai-next.vercel.app'}/dashboard/tickets/${ticket.id}`,
+                 locale
              })
         });
     }

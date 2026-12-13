@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { LocaleProvider } from "@/contexts/LocaleContext";
+import { getResolvedLocale } from "@/lib/locale";
 import { THEME_SCRIPT } from "@/components/ThemeInit";
 import { CSP_NONCE_HEADER } from "@/lib/csp";
 import { PWAProvider } from "@/components/PWAProvider";
@@ -116,9 +117,12 @@ export default async function RootLayout({
     // Nonce de la CSP por request (issue #122), generado en src/proxy.ts.
     // Los scripts inline propios deben llevarlo; Next.js aplica el suyo solo.
     const nonce = (await headers()).get(CSP_NONCE_HEADER) ?? undefined;
+    // i18n (#87): cookie → usuario → taller → 'es'. El provider conserva el
+    // estado en cliente para cambios de idioma sin recargar.
+    const locale = await getResolvedLocale();
     return (
         <html
-            lang="es"
+            lang={locale}
             className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
             suppressHydrationWarning
         >
@@ -163,7 +167,7 @@ export default async function RootLayout({
                     }}
                 />
                 <ThemeProvider>
-                    <LocaleProvider>
+                    <LocaleProvider initialLocale={locale}>
                         <PWAProvider>
                             {children}
                         </PWAProvider>

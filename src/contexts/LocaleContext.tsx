@@ -1,8 +1,10 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { updateLocalePreference } from '@/lib/locale-actions';
+import type { SupportedLocale } from '@/lib/locale';
 
-export type SupportedLocale = 'es' | 'en';
+export type { SupportedLocale };
 
 const DICTIONARIES: Record<SupportedLocale, Record<string, string>> = {
   es: {
@@ -167,8 +169,19 @@ const LocaleContext = createContext<LocaleContextValue>({
 
 const STORAGE_KEY = 'NEXT_LOCALE';
 
-export function LocaleProvider({ children }: { children: React.ReactNode }) {
+interface LocaleProviderProps {
+  children: React.ReactNode;
+  /** Idioma resuelto en el servidor (cookie → usuario → taller → 'es'). */
+  initialLocale?: SupportedLocale;
+}
+
+export function LocaleProvider({ children, initialLocale }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<SupportedLocale>(() => {
+    // El servidor ya resolvió la preferencia efectiva (cookie/BD); evita
+    // parpadeos e inconsistencias de hidratación cuando viene informada.
+    if (initialLocale) {
+      return initialLocale;
+    }
     if (typeof window !== 'undefined') {
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -198,6 +211,16 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.lang = next;
     } catch {
       // Ignore storage/cookie errors
+    }
+
+    // Persistencia remota fire-and-forget: la action exige sesión con
+    // tenantId y nunca debe romper el cambio de idioma local.
+    try {
+      void Promise.resolve(updateLocalePreference(next)).catch(() => {
+        // Sin sesión, sin red o error de BD: la preferencia local sigue vigente.
+      });
+    } catch {
+      // Ignore synchronous invocation errors.
     }
   }, []);
 
