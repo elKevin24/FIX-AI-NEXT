@@ -233,10 +233,16 @@ export class UpdateManagedUserUseCase {
     };
 
     if (input.email) updateData['email'] = input.email;
-    if (input.firstName) updateData['firstName'] = input.firstName;
-    if (input.lastName) updateData['lastName'] = input.lastName;
-    if (input.firstName || input.lastName || input.name) {
-      updateData['name'] = input.name || `${input.firstName || targetUser.firstName || ''} ${input.lastName || targetUser.lastName || ''}`.trim();
+    if (input.firstName !== undefined) updateData['firstName'] = input.firstName || null;
+    if (input.lastName !== undefined) updateData['lastName'] = input.lastName || null;
+    if (input.firstName !== undefined || input.lastName !== undefined || input.name !== undefined) {
+      const nextFirst = input.firstName !== undefined ? input.firstName : (targetUser.firstName || '');
+      const nextLast = input.lastName !== undefined ? input.lastName : (targetUser.lastName || '');
+      const combined = [nextFirst, nextLast].map((s) => s.trim()).filter(Boolean).join(' ');
+      updateData['name'] =
+        input.firstName !== undefined || input.lastName !== undefined
+          ? combined
+          : (input.name?.trim() || combined);
     }
     if (input.role) updateData['role'] = targetUser.role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : input.role;
 

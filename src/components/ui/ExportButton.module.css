@@ -21,12 +21,6 @@
   display: block;
 }
 
-@media (hover: hover) {
-  .wrapper:hover .dropdown {
-    display: block;
-  }
-}
-
 .dropdownItem {
   display: flex;
   align-items: center;

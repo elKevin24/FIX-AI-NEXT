@@ -30,7 +30,7 @@
   box-shadow: var(--shadow-xl);
   width: 100%;
   max-height: 90vh;
-  overflow-y: auto;
+  overflow: visible;
   animation: slideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
@@ -48,6 +48,8 @@
   align-items: center;
   gap: var(--spacing-3);
   flex-shrink: 0;
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
 }
 
 .title {
@@ -118,8 +120,22 @@
 
 .body {
   padding: var(--spacing-6);
-  flex-grow: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+}
+
+.body select,
+.body [role="combobox"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.body select option {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
 }
 
 .footer {

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { toggleTechnicianSpecialization } from '@/lib/technician-actions';
 import { SPECIALIZATION_VALUES } from '@/lib/schemas';
 import { useLocale } from '@/contexts/LocaleContext';
@@ -19,13 +20,16 @@ export default function TechnicianSpecializationsPanel({
   canEdit,
 }: TechnicianSpecializationsPanelProps) {
   const { t } = useLocale();
+  const router = useRouter();
   const [selected, setSelected] = useState<Set<Specialization>>(
     () => new Set(activeSpecializations)
   );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleToggle = (spec: Specialization) => {
     if (!canEdit || isPending) return;
+    setErrorMessage(null);
     startTransition(async () => {
       const res = await toggleTechnicianSpecialization(userId, spec);
       if (res.success) {
@@ -38,6 +42,9 @@ export default function TechnicianSpecializationsPanel({
           }
           return next;
         });
+        router.refresh();
+      } else {
+        setErrorMessage(res.message || 'No se pudo actualizar la especialización.');
       }
     });
   };
@@ -52,6 +59,11 @@ export default function TechnicianSpecializationsPanel({
           {t('tech.specializationsTitle')} ({selected.size})
         </h2>
       </div>
+      {errorMessage && (
+        <p role="alert" style={{ color: 'var(--color-error-700)', fontSize: '0.875rem', margin: '0 0 0.75rem' }}>
+          {errorMessage}
+        </p>
+      )}
       <div className={styles['specsGrid']}>
         {SPECIALIZATION_VALUES.map((spec) => {
           const isActive = selected.has(spec);

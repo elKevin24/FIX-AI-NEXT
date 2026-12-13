@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { PaginationControls } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import {
     CreditNoteListItem,
@@ -31,7 +32,7 @@ import { CreateReturnModal } from './components/CreateReturnModal';
 import { CreditNoteDetailModal } from './components/CreditNoteDetailModal';
 import { CreditNoteRefundModal } from './components/CreditNoteRefundModal';
 
-export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
+export function ReturnsClient({ initialCreditNotes, stats, pagination }: ReturnsProps) {
     const router = useRouter();
     const { addToast } = useToast();
     const { getParam, setParams } = useUrlTableState();
@@ -61,8 +62,9 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
     const [refundMethod, setRefundMethod] = useState<PaymentMethod>('CASH');
     const [refundReference, setRefundReference] = useState('');
 
-    // Filtered credit notes
+    // Filtered credit notes (when server pagination is provided, server already filtered & paginated)
     const filteredCreditNotes = useMemo(() => {
+        if (pagination) return initialCreditNotes;
         return initialCreditNotes.filter((cn) => {
             const matchesSearch =
                 !searchTerm ||
@@ -74,7 +76,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
 
             return matchesSearch && matchesStatus;
         });
-    }, [initialCreditNotes, searchTerm, statusFilter]);
+    }, [initialCreditNotes, pagination, searchTerm, statusFilter]);
 
     // Calculate return totals
     const { subtotal, taxAmount, total } = useMemo(() => {
@@ -382,7 +384,7 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
                 />
                 <select
                     value={statusFilter}
-                    onChange={(e) => setParams({ status: e.target.value || null })}
+                    onChange={(e) => setParams({ status: e.target.value || null, page: null })}
                     className={styles['filterSelect']}
                     aria-label="Filtrar por estado"
                 >
@@ -481,6 +483,16 @@ export function ReturnsClient({ initialCreditNotes, stats }: ReturnsProps) {
                     </table>
                 </div>
             </div>
+
+            {pagination && pagination.totalPages > 1 && (
+                <PaginationControls
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    hasNextPage={pagination.hasNextPage}
+                    hasPrevPage={pagination.hasPrevPage}
+                    totalItems={pagination.totalItems}
+                />
+            )}
 
             {/* Sub-Modals */}
             <CreateReturnModal

@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import {
   getPurchaseOrders,
+  getPurchaseOrdersPaginated,
   createPurchaseOrder,
   updatePurchaseOrderStatus,
 } from './purchase-order-actions';
@@ -22,6 +23,8 @@ describe('purchase-order-actions (#108)', () => {
     purchaseOrder: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      count: vi.fn(),
+      aggregate: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -146,5 +149,40 @@ describe('purchase-order-actions (#108)', () => {
         data: expect.objectContaining({ status: 'RECEIVED' }),
       })
     );
+  });
+
+  it('returns paginated purchase orders with accurate tenant-wide stats (#111)', async () => {
+    mockDb.purchaseOrder.findMany.mockResolvedValue([
+      {
+        id: ORDER_1,
+        supplier: 'Electronic Parts Co',
+        status: 'PENDING',
+        orderDate: new Date('2026-12-01T10:00:00Z'),
+        receivedDate: null,
+        totalCost: 250.5,
+        items: [],
+      },
+    ]);
+    mockDb.purchaseOrder.count
+      .mockResolvedValueOnce(25) // findPaginated total count
+      .mockResolvedValueOnce(25) // getSummaryStats totalOrders
+      .mockResolvedValueOnce(4); // getSummaryStats pendingCount
+    mockDb.purchaseOrder.aggregate.mockResolvedValue({
+      _sum: { totalCost: 4820.75 },
+    });
+
+    const res = await getPurchaseOrdersPaginated(2, 10);
+
+    expect(res.items).toHaveLength(1);
+    expect(res.currentPage).toBe(2);
+    expect(res.totalPages).toBe(3);
+    expect(res.hasNextPage).toBe(true);
+    expect(res.hasPrevPage).toBe(true);
+    expect(res.totalItems).toBe(25);
+    expect(res.stats).toEqual({
+      totalOrders: 25,
+      pendingCount: 4,
+      receivedTotal: 4820.75,
+    });
   });
 });

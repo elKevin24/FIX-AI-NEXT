@@ -57,6 +57,24 @@ export default async function SettingsPage() {
                     </div>
                 </Link>
 
+                {session.user.id && userRole !== 'VIEWER' && (
+                    <Link
+                        href={`/dashboard/technicians/${session.user.id}/availability`}
+                        className={styles['card']}
+                        style={{ textDecoration: 'none' }}
+                    >
+                        <h3>Disponibilidad y Especializaciones</h3>
+                        <div style={{ marginTop: '1rem' }}>
+                            <p style={{ color: 'var(--color-text-secondary)' }}>
+                                Gestiona tus ausencias programadas, disponibilidad operativa y especializaciones técnicas.
+                            </p>
+                            <p style={{ color: 'var(--color-primary-600)', marginTop: '0.5rem', fontWeight: 600 }}>
+                                Gestionar disponibilidad &rarr;
+                            </p>
+                        </div>
+                    </Link>
+                )}
+
                 {hasPermission(userRole, 'canManageTenantSettings') && (
                     <Link href="/dashboard/settings/business" className={styles['card']} style={{ textDecoration: 'none' }}>
                         <h3>Datos del Negocio</h3>

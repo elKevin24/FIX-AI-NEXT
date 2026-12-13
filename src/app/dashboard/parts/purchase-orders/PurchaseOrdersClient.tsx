@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   createPurchaseOrder,
   updatePurchaseOrderStatus,
   type SerializedPurchaseOrder,
 } from '@/lib/purchase-order-actions';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import PaginationControls from '@/components/ui/PaginationControls';
 import { formatCurrency } from '@/lib/utils';
 import { useLocale } from '@/contexts/LocaleContext';
 import styles from './purchase-orders.module.css';
@@ -18,8 +21,17 @@ interface PartOption {
   quantity: number;
 }
 
+interface PaginationInfo {
+  currentPage: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  totalItems: number;
+}
+
 interface PurchaseOrdersClientProps {
   initialOrders: SerializedPurchaseOrder[];
+  pagination?: PaginationInfo;
   parts: PartOption[];
   canManageStatus: boolean;
   canCreate: boolean;
@@ -31,20 +43,29 @@ interface DraftItem {
   unitCost: number;
 }
 
+interface PendingStatusAction {
+  orderId: string;
+  supplier: string;
+  status: 'RECEIVED' | 'CANCELLED';
+}
+
 export default function PurchaseOrdersClient({
   initialOrders,
+  pagination,
   parts,
   canManageStatus,
   canCreate,
 }: PurchaseOrdersClientProps) {
   const { t } = useLocale();
+  const router = useRouter();
   const [supplier, setSupplier] = useState('');
   const [items, setItems] = useState<DraftItem[]>(() =>
     parts[0]
       ? [{ partId: parts[0].id, quantity: 1, unitCost: parts[0].cost }]
       : []
   );
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingStatusAction | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handlePartChange = (index: number, nextPartId: string) => {
@@ -92,21 +113,32 @@ export default function PurchaseOrdersClient({
           unitCost: Number(i.unitCost),
         })),
       });
-      setFeedback(res.message || null);
+      if (res.message) {
+        setFeedback({ text: res.message, isError: !res.success });
+      }
       if (res.success) {
         setSupplier('');
+        if (parts[0]) {
+          setItems([{ partId: parts[0].id, quantity: 1, unitCost: parts[0].cost }]);
+        }
+        router.refresh();
       }
     });
   };
 
-  const handleStatusChange = (
-    orderId: string,
-    status: 'RECEIVED' | 'CANCELLED'
-  ) => {
+  const handleConfirmStatusChange = () => {
+    if (!pendingAction) return;
+    const { orderId, status } = pendingAction;
+    setPendingAction(null);
     setFeedback(null);
     startTransition(async () => {
       const res = await updatePurchaseOrderStatus(orderId, status);
-      setFeedback(res.message || null);
+      if (res.message) {
+        setFeedback({ text: res.message, isError: !res.success });
+      }
+      if (res.success) {
+        router.refresh();
+      }
     });
   };
 
@@ -207,8 +239,13 @@ export default function PurchaseOrdersClient({
             </div>
 
             {feedback && (
-              <div className={styles['feedbackBanner']} role="status">
-                {feedback}
+              <div
+                className={`${styles['feedbackBanner']} ${
+                  feedback.isError ? styles['feedbackError'] : styles['feedbackSuccess']
+                }`}
+                role={feedback.isError ? 'alert' : 'status'}
+              >
+                {feedback.text}
               </div>
             )}
 
@@ -231,19 +268,30 @@ export default function PurchaseOrdersClient({
       <section className={styles['panelCard']} aria-labelledby="po-list-title">
         <div className={styles['panelHeader']}>
           <h2 id="po-list-title" className={styles['panelTitle']}>
-            {t('po.historyTitle')} ({initialOrders.length})
+            {t('po.historyTitle')} ({pagination?.totalItems ?? initialOrders.length})
           </h2>
         </div>
+        {!canCreate && feedback && (
+          <div
+            className={`${styles['feedbackBanner']} ${
+              feedback.isError ? styles['feedbackError'] : styles['feedbackSuccess']
+            }`}
+            role={feedback.isError ? 'alert' : 'status'}
+          >
+            {feedback.text}
+          </div>
+        )}
         <div className={styles['tableScroll']}>
           <table className={styles['table']}>
+            <caption className="sr-only">Historial de órdenes de compra</caption>
             <thead>
               <tr>
-                <th className={styles['th']}>{t('po.colSupplier')}</th>
-                <th className={styles['th']}>{t('po.colDate')}</th>
-                <th className={styles['th']}>{t('po.colStatus')}</th>
-                <th className={styles['th']}>{t('po.colItems')}</th>
-                <th className={styles['th']}>{t('po.colTotal')}</th>
-                {canManageStatus && <th className={styles['th']}>{t('po.colAction')}</th>}
+                <th scope="col" className={styles['th']}>{t('po.colSupplier')}</th>
+                <th scope="col" className={styles['th']}>{t('po.colDate')}</th>
+                <th scope="col" className={styles['th']}>{t('po.colStatus')}</th>
+                <th scope="col" className={styles['th']}>{t('po.colItems')}</th>
+                <th scope="col" className={styles['th']}>{t('po.colTotal')}</th>
+                {canManageStatus && <th scope="col" className={styles['th']}>{t('po.colAction')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -298,7 +346,11 @@ export default function PurchaseOrdersClient({
                               type="button"
                               disabled={isPending}
                               onClick={() =>
-                                handleStatusChange(order.id, 'RECEIVED')
+                                setPendingAction({
+                                  orderId: order.id,
+                                  supplier: order.supplier,
+                                  status: 'RECEIVED',
+                                })
                               }
                               className={styles['receiveBtn']}
                             >
@@ -308,7 +360,11 @@ export default function PurchaseOrdersClient({
                               type="button"
                               disabled={isPending}
                               onClick={() =>
-                                handleStatusChange(order.id, 'CANCELLED')
+                                setPendingAction({
+                                  orderId: order.id,
+                                  supplier: order.supplier,
+                                  status: 'CANCELLED',
+                                })
                               }
                               className={styles['cancelBtn']}
                             >
@@ -330,7 +386,39 @@ export default function PurchaseOrdersClient({
             </tbody>
           </table>
         </div>
+        {pagination && pagination.totalPages > 1 && (
+          <div className={styles['paginationWrap']}>
+            <PaginationControls
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              hasNextPage={pagination.hasNextPage}
+              hasPrevPage={pagination.hasPrevPage}
+              totalItems={pagination.totalItems}
+            />
+          </div>
+        )}
       </section>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        onConfirm={handleConfirmStatusChange}
+        title={
+          pendingAction?.status === 'RECEIVED'
+            ? 'Confirmar recepción de orden'
+            : 'Cancelar orden de compra'
+        }
+        description={
+          pendingAction?.status === 'RECEIVED'
+            ? `¿Confirmas recibir la orden de ${pendingAction.supplier}? El stock y costo unitario de los repuestos se actualizarán atómicamente.`
+            : `¿Confirmas cancelar la orden de compra de ${pendingAction?.supplier ?? ''}? Esta acción no se puede deshacer.`
+        }
+        confirmLabel={
+          pendingAction?.status === 'RECEIVED' ? t('po.receiveBtn') : t('po.cancelBtn')
+        }
+        variant={pendingAction?.status === 'RECEIVED' ? 'info' : 'danger'}
+        isLoading={isPending}
+      />
     </div>
   );
 }

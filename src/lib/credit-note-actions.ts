@@ -20,9 +20,11 @@ import {
     GetCreditNoteForPrintSchema,
     CancelCreditNoteSchema,
     CreditNoteListItem,
+    PaginatedCreditNotesResult,
     GetPOSSaleForReturnUseCase,
     CreateCreditNoteUseCase,
     GetCreditNotesUseCase,
+    GetCreditNotesPaginatedUseCase,
     GetCreditNoteByIdUseCase,
     ProcessRefundUseCase,
     CancelCreditNoteUseCase,
@@ -30,7 +32,7 @@ import {
     SearchSalesForReturnUseCase,
 } from '@/use-cases/credit-notes';
 
-export type { CreditNoteListItem };
+export type { CreditNoteListItem, PaginatedCreditNotesResult };
 
 function assertCreditNoteReadAccess(userRole: string): void {
     if (
@@ -93,6 +95,22 @@ export async function getCreditNotes(filters?: {
     const { userRole, db } = await requireTenantSession();
     assertCreditNoteReadAccess(userRole);
     return await GetCreditNotesUseCase.execute(filters, db);
+}
+
+/**
+ * Get credit notes with server-side pagination and filters
+ */
+export async function getCreditNotesPaginated(filters?: {
+    status?: CreditNoteStatus;
+    search?: string;
+    startDate?: Date;
+    endDate?: Date;
+    page?: number;
+    pageSize?: number;
+}) {
+    const { userRole, db } = await requireTenantSession();
+    assertCreditNoteReadAccess(userRole);
+    return await GetCreditNotesPaginatedUseCase.execute(filters, db);
 }
 
 /**

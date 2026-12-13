@@ -219,10 +219,26 @@ export const UpdateUserSchema = z.object({
   }).optional(),
   password: z.union([passwordSchema, z.literal('')]).optional(),
 }).transform((data) => {
-  const fullName = data.name?.trim() || [data.firstName, data.lastName].filter(Boolean).join(' ').trim() || undefined;
-  const parts = fullName ? fullName.split(' ') : [];
-  const firstName = data.firstName?.trim() || parts[0] || undefined;
-  const lastName = data.lastName?.trim() || parts.slice(1).join(' ') || undefined;
+  const hasExplicitParts = data.firstName !== undefined || data.lastName !== undefined;
+  if (hasExplicitParts) {
+    const firstName = data.firstName !== undefined ? data.firstName.trim() : undefined;
+    const lastName = data.lastName !== undefined ? data.lastName.trim() : undefined;
+    const fullName =
+      data.name?.trim() ||
+      [firstName, lastName].filter((part): part is string => Boolean(part)).join(' ').trim() ||
+      undefined;
+    return {
+      ...data,
+      name: fullName,
+      firstName,
+      lastName,
+    };
+  }
+
+  const fullName = data.name?.trim() || undefined;
+  const parts = fullName ? fullName.split(/\s+/) : [];
+  const firstName = parts[0] || undefined;
+  const lastName = parts.length > 1 ? parts.slice(1).join(' ') : undefined;
   return {
     ...data,
     name: fullName,

@@ -150,6 +150,8 @@ export function QuotationCreateModal({
                         placeholder="Nombre, NIT o teléfono..."
                         autoComplete="off"
                     />
+                </div>
+                <div className={styles['formGroup']}>
                     <label htmlFor="customerSelect">Cliente Registrado</label>
                     <select
                         id="customerSelect"

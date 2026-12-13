@@ -4,7 +4,7 @@ import { serializeTemplate } from './template-serialization';
 import { IServiceTemplateRepository, PrismaServiceTemplateRepository } from '@/lib/repositories';
 
 export class GetServiceTemplatesUseCase {
-  static async execute(db: TenantPrismaClient) {
+  static async execute(db: TenantPrismaClient, limit = 200) {
     const templates = await db.serviceTemplate.findMany({
       include: {
         defaultParts: {
@@ -22,6 +22,7 @@ export class GetServiceTemplatesUseCase {
         { category: 'asc' },
         { name: 'asc' },
       ],
+      take: Math.min(Math.max(1, limit), 200),
     });
 
     return templates.map(serializeTemplate);
@@ -29,7 +30,7 @@ export class GetServiceTemplatesUseCase {
 }
 
 export class GetActiveServiceTemplatesUseCase {
-  static async execute(db: TenantPrismaClient) {
+  static async execute(db: TenantPrismaClient, limit = 200) {
     const templates = await db.serviceTemplate.findMany({
       where: {
         isActive: true,
@@ -45,6 +46,7 @@ export class GetActiveServiceTemplatesUseCase {
         { category: 'asc' },
         { name: 'asc' },
       ],
+      take: Math.min(Math.max(1, limit), 200),
     });
 
     return templates.map(serializeTemplate);

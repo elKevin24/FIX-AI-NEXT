@@ -10,8 +10,10 @@ import { logAction } from '@/lib/audit-service';
 import type { ActionResponse } from '@/lib/types';
 import {
   ListPurchaseOrdersUseCase,
+  ListPurchaseOrdersPaginatedUseCase,
   CreatePurchaseOrderUseCase,
   UpdatePurchaseOrderStatusUseCase,
+  type PaginatedPurchaseOrdersDTO,
   type SerializedPurchaseItemDTO,
   type SerializedPurchaseOrderDTO,
 } from '@/use-cases/purchase-orders';
@@ -19,6 +21,7 @@ import { revalidatePath } from 'next/cache';
 
 export type SerializedPurchaseItem = SerializedPurchaseItemDTO;
 export type SerializedPurchaseOrder = SerializedPurchaseOrderDTO;
+export type PaginatedPurchaseOrders = PaginatedPurchaseOrdersDTO;
 
 export async function getPurchaseOrders(): Promise<SerializedPurchaseOrder[]> {
   const session = await auth();
@@ -29,6 +32,23 @@ export async function getPurchaseOrders(): Promise<SerializedPurchaseOrder[]> {
   return ListPurchaseOrdersUseCase.execute(
     session.user.tenantId,
     session.user.id
+  );
+}
+
+export async function getPurchaseOrdersPaginated(
+  page = 1,
+  pageSize = 20
+): Promise<PaginatedPurchaseOrders> {
+  const session = await auth();
+  if (!session?.user?.tenantId || !session.user.id) {
+    throw new Error('No autorizado');
+  }
+
+  return ListPurchaseOrdersPaginatedUseCase.execute(
+    session.user.tenantId,
+    session.user.id,
+    page,
+    pageSize
   );
 }
 

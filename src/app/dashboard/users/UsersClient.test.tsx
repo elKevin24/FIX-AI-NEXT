@@ -58,5 +58,34 @@ describe('UsersClient', () => {
     expect(editLink.getAttribute('href')).toBe('/dashboard/users/user-1/edit');
     expect(editLink.querySelector('button')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+
+    const availabilityLink = screen.getByRole('link', { name: 'Disponibilidad' });
+    expect(availabilityLink.getAttribute('href')).toBe('/dashboard/technicians/user-1/availability');
+  });
+
+  it('hides Availability link for VIEWER and inactive users', () => {
+    const adminRole = 'ADMIN' as UserRole;
+    const viewerRole = 'VIEWER' as UserRole;
+
+    render(
+      <UsersClient
+        data={[{
+          id: 'user-2',
+          email: 'viewer@example.com',
+          firstName: 'Solo',
+          lastName: 'Lectura',
+          name: 'Solo Lectura',
+          role: viewerRole,
+          isActive: true,
+          lastLoginAt: null,
+          passwordMustChange: false,
+          createdAt: new Date('2026-01-01'),
+        }]}
+        currentUserId="admin-1"
+        currentUserRole={adminRole}
+      />
+    );
+
+    expect(screen.queryByRole('link', { name: 'Disponibilidad' })).toBeNull();
   });
 });

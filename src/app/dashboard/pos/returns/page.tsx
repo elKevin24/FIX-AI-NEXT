@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import type { UserRole } from '@prisma/client';
+import type { CreditNoteStatus, UserRole } from '@prisma/client';
 import { auth } from '@/auth';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getCreditNotes, getCreditNoteStats } from '@/lib/credit-note-actions';
+import { getCreditNotesPaginated, getCreditNoteStats } from '@/lib/credit-note-actions';
 import { ReturnsClient } from './ReturnsClient';
 
 export const metadata = {
@@ -14,7 +14,15 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function ReturnsPage() {
+const VALID_STATUSES: ReadonlySet<string> = new Set(['PENDING', 'PROCESSED', 'CANCELLED']);
+
+export default async function ReturnsPage(props: {
+    searchParams?: Promise<{
+        page?: string;
+        search?: string;
+        status?: string;
+    }>;
+}) {
     const session = await auth();
     if (!session?.user?.tenantId) {
         redirect('/login');
@@ -48,15 +56,35 @@ export default async function ReturnsPage() {
         );
     }
 
-    const [creditNotes, stats] = await Promise.all([
-        getCreditNotes(),
+    const searchParams = (await props.searchParams) ?? {};
+    const parsedPage = Number.parseInt(searchParams.page ?? '1', 10);
+    const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const statusParam = searchParams.status && VALID_STATUSES.has(searchParams.status)
+        ? (searchParams.status as CreditNoteStatus)
+        : undefined;
+    const searchParam = searchParams.search?.trim() || undefined;
+
+    const [paginatedResult, stats] = await Promise.all([
+        getCreditNotesPaginated({
+            page: currentPage,
+            pageSize: 20,
+            status: statusParam,
+            search: searchParam,
+        }),
         getCreditNoteStats(),
     ]);
 
     return (
         <ReturnsClient
-            initialCreditNotes={creditNotes}
+            initialCreditNotes={paginatedResult.items}
             stats={stats}
+            pagination={{
+                currentPage: paginatedResult.currentPage,
+                totalPages: paginatedResult.totalPages,
+                hasNextPage: paginatedResult.hasNextPage,
+                hasPrevPage: paginatedResult.hasPrevPage,
+                totalItems: paginatedResult.totalItems,
+            }}
         />
     );
 }

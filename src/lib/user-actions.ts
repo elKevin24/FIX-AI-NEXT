@@ -136,12 +136,15 @@ export async function updateUser(
     const { id: actorId, tenantId, role: actorRole } = session.user;
     const db = getTenantPrisma(tenantId, actorId);
 
+    const rawFirstName = formData.get('firstName');
+    const rawLastName = formData.get('lastName');
+    const rawName = formData.get('name');
     const rawData = {
       userId: formData.get('userId'),
       email: formData.get('email') || undefined,
-      firstName: formData.get('firstName') || undefined,
-      lastName: formData.get('lastName') || undefined,
-      name: formData.get('name') || undefined,
+      firstName: typeof rawFirstName === 'string' ? rawFirstName : undefined,
+      lastName: typeof rawLastName === 'string' ? rawLastName : undefined,
+      name: typeof rawName === 'string' && rawName.trim() !== '' ? rawName : undefined,
       role: formData.get('role') || undefined,
       password: formData.get('password') || undefined,
     };

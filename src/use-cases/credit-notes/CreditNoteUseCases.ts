@@ -343,6 +343,96 @@ export class GetCreditNotesUseCase {
     }
 }
 
+export interface PaginatedCreditNotesResult {
+    items: CreditNoteListItem[];
+    currentPage: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    totalItems: number;
+}
+
+export class GetCreditNotesPaginatedUseCase {
+    static async execute(
+        filters: {
+            status?: CreditNoteStatus;
+            search?: string;
+            startDate?: Date;
+            endDate?: Date;
+            page?: number;
+            pageSize?: number;
+        } | undefined,
+        db: TenantDb
+    ): Promise<PaginatedCreditNotesResult> {
+        const safePage = Number.isFinite(filters?.page) ? Math.max(1, Math.floor(filters?.page ?? 1)) : 1;
+        const safePageSize = Number.isFinite(filters?.pageSize)
+            ? Math.min(Math.max(1, Math.floor(filters?.pageSize ?? 20)), 100)
+            : 20;
+
+        const where: Record<string, unknown> = {};
+
+        if (filters?.status) {
+            where['status'] = filters.status;
+        }
+
+        const trimmedSearch = filters?.search?.trim();
+        if (trimmedSearch) {
+            where['OR'] = [
+                { creditNoteNumber: { contains: trimmedSearch, mode: 'insensitive' } },
+                { posSale: { saleNumber: { contains: trimmedSearch, mode: 'insensitive' } } },
+                { posSale: { customerName: { contains: trimmedSearch, mode: 'insensitive' } } },
+            ];
+        }
+
+        if (filters?.startDate || filters?.endDate) {
+            where['createdAt'] = {} as Record<string, Date>;
+            if (filters.startDate) (where['createdAt'] as Record<string, Date>)['gte'] = filters.startDate;
+            if (filters.endDate) (where['createdAt'] as Record<string, Date>)['lte'] = filters.endDate;
+        }
+
+        const skip = (safePage - 1) * safePageSize;
+
+        const [creditNotes, totalItems] = await Promise.all([
+            db.creditNote.findMany({
+                where,
+                include: {
+                    posSale: { select: { id: true, saleNumber: true, customerName: true } },
+                    createdBy: { select: { id: true, name: true } },
+                },
+                orderBy: { createdAt: 'desc' },
+                skip,
+                take: safePageSize,
+            }),
+            db.creditNote.count({ where }),
+        ]);
+
+        const totalPages = Math.max(1, Math.ceil(totalItems / safePageSize));
+
+        const items = creditNotes.map((cn: typeof creditNotes[number]) => ({
+            id: cn.id,
+            creditNoteNumber: cn.creditNoteNumber,
+            posSale: cn.posSale,
+            reason: cn.reason,
+            status: cn.status,
+            subtotal: Number(cn.subtotal),
+            taxAmount: Number(cn.taxAmount),
+            total: Number(cn.total),
+            refundMethod: cn.refundMethod,
+            createdAt: cn.createdAt,
+            createdBy: cn.createdBy,
+        })) as CreditNoteListItem[];
+
+        return {
+            items,
+            currentPage: safePage,
+            totalPages,
+            hasNextPage: safePage < totalPages,
+            hasPrevPage: safePage > 1,
+            totalItems,
+        };
+    }
+}
+
 export class GetCreditNoteByIdUseCase {
     static async execute(id: string, db: TenantDb) {
         const creditNote = await db.creditNote.findUnique({

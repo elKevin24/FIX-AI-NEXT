@@ -11,16 +11,23 @@ interface Props {
     className?: string;
 }
 
+const EXPORT_FORMATS = [
+    { id: 'xlsx', label: 'Excel (.xlsx)' },
+    { id: 'csv', label: 'CSV (.csv)' },
+] as const;
+
 export default function ExportButton({ type, className = '' }: Props) {
     const [loading, setLoading] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
     const menuId = useId();
 
     useEffect(() => {
         if (!isOpen) return;
 
-        const handleClickOutside = (event: MouseEvent) => {
+        const handlePointerDown = (event: PointerEvent) => {
             if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
             }
@@ -28,17 +35,55 @@ export default function ExportButton({ type, className = '' }: Props) {
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
+                event.preventDefault();
+                setIsOpen(false);
+                triggerRef.current?.focus();
+            } else if (event.key === 'Tab') {
                 setIsOpen(false);
             }
         };
 
-        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('pointerdown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('pointerdown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isOpen]);
+
+    const focusMenuItem = (index: number) => {
+        const count = EXPORT_FORMATS.length;
+        const normalized = ((index % count) + count) % count;
+        itemRefs.current[normalized]?.focus();
+    };
+
+    const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setIsOpen(true);
+            const targetIndex = event.key === 'ArrowDown' ? 0 : EXPORT_FORMATS.length - 1;
+            requestAnimationFrame(() => focusMenuItem(targetIndex));
+        }
+    };
+
+    const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        const currentIndex = itemRefs.current.findIndex(
+            (el) => el === document.activeElement || el === event.target
+        );
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            focusMenuItem(currentIndex < 0 ? 0 : currentIndex + 1);
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            focusMenuItem(currentIndex < 0 ? EXPORT_FORMATS.length - 1 : currentIndex - 1);
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            focusMenuItem(0);
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            focusMenuItem(EXPORT_FORMATS.length - 1);
+        }
+    };
 
     const handleExport = async (format: string) => {
         setIsOpen(false);
@@ -65,11 +110,13 @@ export default function ExportButton({ type, className = '' }: Props) {
     return (
         <div ref={wrapperRef} className={`${styles['wrapper']} ${className}`}>
             <Button
+                ref={triggerRef}
                 type="button"
                 variant="secondary"
                 disabled={loading}
                 isLoading={loading}
                 onClick={() => setIsOpen((prev) => !prev)}
+                onKeyDown={handleTriggerKeyDown}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 aria-controls={menuId}
@@ -81,24 +128,25 @@ export default function ExportButton({ type, className = '' }: Props) {
                 id={menuId}
                 role="menu"
                 aria-label="Formatos de exportación"
+                hidden={!isOpen}
+                onKeyDown={handleMenuKeyDown}
                 className={`${styles['dropdown']} ${isOpen ? styles['open'] : ''}`}
             >
-                <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleExport('xlsx')}
-                    className={styles['dropdownItem']}
-                >
-                    Excel (.xlsx)
-                </button>
-                <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleExport('csv')}
-                    className={styles['dropdownItem']}
-                >
-                    CSV (.csv)
-                </button>
+                {EXPORT_FORMATS.map((fmt, index) => (
+                    <button
+                        key={fmt.id}
+                        ref={(el) => {
+                            itemRefs.current[index] = el;
+                        }}
+                        type="button"
+                        role="menuitem"
+                        tabIndex={isOpen ? 0 : -1}
+                        onClick={() => handleExport(fmt.id)}
+                        className={styles['dropdownItem']}
+                    >
+                        {fmt.label}
+                    </button>
+                ))}
             </div>
         </div>
     );

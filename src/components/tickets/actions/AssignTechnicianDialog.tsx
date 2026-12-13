@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useActionState } from 'react';
 import { updateTicket } from '@/lib/actions'; // Reuse updateTicket for assignment
 import { Modal } from '@/components/ui/Modal';
@@ -40,9 +40,11 @@ export function AssignTechnicianDialog({
   onSuccess 
 }: AssignTechnicianDialogProps) {
   const [state, action, isPending] = useActionState(updateTicket, null);
+  const lastHandledStateRef = useRef<typeof state>(null);
 
   useEffect(() => {
-    if (state?.success) {
+    if (state?.success && state !== lastHandledStateRef.current) {
+      lastHandledStateRef.current = state;
       onSuccess?.();
       onClose();
     }

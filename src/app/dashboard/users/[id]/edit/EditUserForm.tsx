@@ -48,9 +48,10 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
         (passwordValue.length > 0 || confirmPasswordValue.length > 0) && passwordValue !== confirmPasswordValue;
 
     const isCurrentUser = user.id === currentUserId;
+    const hasExplicitSplit = Boolean(user.firstName || user.lastName);
     const nameParts = (user.name || '').trim().split(/\s+/).filter(Boolean);
-    const initialFirstName = user.firstName ?? nameParts[0] ?? '';
-    const initialLastName = user.lastName ?? nameParts.slice(1).join(' ');
+    const initialFirstName = hasExplicitSplit ? (user.firstName ?? '') : (nameParts[0] ?? '');
+    const initialLastName = hasExplicitSplit ? (user.lastName ?? '') : nameParts.slice(1).join(' ');
 
     const roleOptions = getSelectableRoles().map((role) => ({
         value: role,
@@ -138,6 +139,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                                 required
                                 defaultValue={initialFirstName}
                                 placeholder="Ej: Juan"
+                                error={updateState?.errors?.['firstName']?.[0]}
                             />
 
                             <Input
@@ -147,6 +149,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                                 type="text"
                                 defaultValue={initialLastName}
                                 placeholder="Ej: Pérez"
+                                error={updateState?.errors?.['lastName']?.[0]}
                             />
                         </div>
 
@@ -158,6 +161,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                             required
                             defaultValue={user.email}
                             placeholder="usuario@ejemplo.com"
+                            error={updateState?.errors?.['email']?.[0]}
                         />
 
                         <Input
@@ -170,6 +174,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                             onChange={(e) => setPasswordValue(e.target.value)}
                             placeholder="Dejar vacío para mantener la actual"
                             helper={`Solo completa este campo para cambiar la contraseña (mín. ${PASSWORD_POLICY.minLength} caracteres, mayúscula, minúscula, número y símbolo)`}
+                            error={updateState?.errors?.['password']?.[0]}
                         />
 
                         <Input
@@ -193,6 +198,7 @@ export default function EditUserForm({ user, currentUserId, isSuperAdmin }: Prop
                             options={roleOptions}
                             disabled={isCurrentUser}
                             helper={isCurrentUser ? 'No puedes modificar tu propio rol de acceso' : 'Define el nivel de permisos en la plataforma'}
+                            error={updateState?.errors?.['role']?.[0]}
                         />
 
                         {updateState?.message && !updateState.success && (

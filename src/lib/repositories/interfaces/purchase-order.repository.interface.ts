@@ -41,8 +41,21 @@ export interface UpdatePurchaseOrderStatusResult {
   message?: string;
 }
 
+export interface PurchaseOrderSummaryStats {
+  totalOrders: number;
+  pendingCount: number;
+  receivedTotal: number;
+}
+
+export interface PaginatedPurchaseOrdersResult {
+  orders: PurchaseOrderRecord[];
+  totalItems: number;
+}
+
 export interface IPurchaseOrderRepository {
   findMany(limit?: number): Promise<PurchaseOrderRecord[]>;
+  findPaginated?(page: number, pageSize: number): Promise<PaginatedPurchaseOrdersResult>;
+  getSummaryStats?(): Promise<PurchaseOrderSummaryStats>;
   createWithValidatedParts(
     supplier: string,
     items: CreatePurchaseOrderItemDTO[]

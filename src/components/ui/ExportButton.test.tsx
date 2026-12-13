@@ -15,14 +15,17 @@ describe('ExportButton component', () => {
     const createElementSpy = vi.spyOn(document, 'createElement');
     render(<ExportButton type="parts" />);
 
-    const excelBtn = screen.getByText('Excel (.xlsx)');
+    const trigger = screen.getByRole('button', { name: /exportar/i });
+    fireEvent.click(trigger);
+
+    const excelBtn = screen.getByRole('menuitem', { name: 'Excel (.xlsx)' });
     fireEvent.click(excelBtn);
 
     expect(createElementSpy).toHaveBeenCalledWith('a');
     createElementSpy.mockRestore();
   });
 
-  it('toggles menu via click and closes on Escape for mobile and keyboard users', () => {
+  it('toggles menu via click and closes on Escape restoring focus to trigger', () => {
     render(<ExportButton type="tickets" />);
     const trigger = screen.getByRole('button', { name: /exportar/i });
 
@@ -31,9 +34,50 @@ describe('ExportButton component', () => {
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(2);
 
     fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('supports ArrowDown, ArrowUp, Home, and End keyboard navigation inside menu', () => {
+    render(<ExportButton type="tickets" />);
+    const trigger = screen.getByRole('button', { name: /exportar/i });
+
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const [excelItem, csvItem] = screen.getAllByRole('menuitem');
+    expect(excelItem).toBeDefined();
+    expect(csvItem).toBeDefined();
+
+    fireEvent.keyDown(excelItem!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(csvItem);
+
+    fireEvent.keyDown(csvItem!, { key: 'Home' });
+    expect(document.activeElement).toBe(excelItem);
+
+    fireEvent.keyDown(excelItem!, { key: 'End' });
+    expect(document.activeElement).toBe(csvItem);
+
+    fireEvent.keyDown(csvItem!, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(excelItem);
+  });
+
+  it('closes menu on outside pointerdown (touch and mouse)', () => {
+    render(
+      <div>
+        <ExportButton type="tickets" />
+        <button type="button">Outside</button>
+      </div>
+    );
+    const trigger = screen.getByRole('button', { name: /exportar/i });
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' }));
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 });

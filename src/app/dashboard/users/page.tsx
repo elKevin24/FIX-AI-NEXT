@@ -18,7 +18,12 @@ export const metadata = {
     },
 };
 
-export default async function UsersPage() {
+export default async function UsersPage(props: {
+    searchParams?: Promise<{
+        page?: string;
+        inactive?: string;
+    }>;
+}) {
     const session = await auth();
 
     if (!session?.user?.tenantId) {
@@ -40,41 +45,54 @@ export default async function UsersPage() {
         );
     }
 
+    const searchParams = (await props.searchParams) ?? {};
+    const parsedPage = Number.parseInt(searchParams.page ?? '1', 10);
+    const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const showInactive = searchParams.inactive === 'true';
+    const pageSize = 20;
+
     const db = getTenantPrisma(session.user.tenantId);
     const isSuperAdminUser = session.user.role === 'SUPER_ADMIN';
 
-    const users = await db.user.findMany({
-        where: isSuperAdminUser ? {} : {
-            role: { not: 'SUPER_ADMIN' }
-        },
-        select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            name: true,
-            role: true,
-            isActive: true,
-            lastLoginAt: true,
-            passwordMustChange: true,
-            createdAt: true,
-            _count: {
-                select: {
-                    assignedTickets: {
-                        where: {
-                            status: { notIn: ['RESOLVED', 'CLOSED', 'CANCELLED', 'REJECTED', 'DELETED'] }
+    const baseRoleWhere = isSuperAdminUser ? {} : { role: { not: 'SUPER_ADMIN' as const } };
+    const listWhere = showInactive ? baseRoleWhere : { ...baseRoleWhere, isActive: true };
+
+    const [users, totalItems, inactiveCount] = await Promise.all([
+        db.user.findMany({
+            where: listWhere,
+            select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                name: true,
+                role: true,
+                isActive: true,
+                lastLoginAt: true,
+                passwordMustChange: true,
+                createdAt: true,
+                _count: {
+                    select: {
+                        assignedTickets: {
+                            where: {
+                                status: { notIn: ['RESOLVED', 'CLOSED', 'CANCELLED', 'REJECTED', 'DELETED'] }
+                            }
                         }
                     }
                 }
-            }
-        },
-        orderBy: [
-            { isActive: 'desc' }, // Active users first
-            { createdAt: 'desc' },
-        ],
-        take: 200,
-    });
+            },
+            orderBy: [
+                { isActive: 'desc' }, // Active users first
+                { createdAt: 'desc' },
+            ],
+            skip: (currentPage - 1) * pageSize,
+            take: pageSize,
+        }),
+        db.user.count({ where: listWhere }),
+        db.user.count({ where: { ...baseRoleWhere, isActive: false } }),
+    ]);
 
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
     const canCreate = hasPermission(session.user.role as UserRole, 'canCreateUsers');
 
     return (
@@ -95,6 +113,14 @@ export default async function UsersPage() {
                 data={users}
                 currentUserId={session.user.id}
                 currentUserRole={session.user.role as UserRole}
+                inactiveCount={inactiveCount}
+                pagination={{
+                    currentPage,
+                    totalPages,
+                    hasNextPage: currentPage < totalPages,
+                    hasPrevPage: currentPage > 1,
+                    totalItems,
+                }}
             />
         </div>
     );

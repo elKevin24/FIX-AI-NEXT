@@ -84,6 +84,7 @@ export default async function TicketDetailPage({ params }: Props) {
             orderBy: {
                 name: 'asc',
             },
+            take: 200,
         });
 
         const availableParts = await db.part.findMany({
@@ -93,6 +94,7 @@ export default async function TicketDetailPage({ params }: Props) {
             orderBy: {
                 name: 'asc',
             },
+            take: 500,
         });
 
         const availableServices = await db.serviceTemplate.findMany({
@@ -102,6 +104,7 @@ export default async function TicketDetailPage({ params }: Props) {
             orderBy: {
                 name: 'asc',
             },
+            take: 200,
         });
 
         // 4. Serialize for Client Component

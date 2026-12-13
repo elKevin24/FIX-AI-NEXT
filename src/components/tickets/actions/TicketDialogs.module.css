@@ -35,8 +35,12 @@
 }
 
 .select {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
+  box-sizing: border-box;
   padding: var(--spacing-2) var(--spacing-3);
   border: 1px solid var(--color-border-input);
   border-radius: var(--radius-base);
@@ -44,10 +48,14 @@
   font-size: var(--font-size-sm);
   background-color: var(--color-surface);
   color: var(--color-text-primary);
-  z-index: 1060;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
+}
+
+.select option {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
 }
 
 .textarea:focus,
@@ -57,41 +65,18 @@
   box-shadow: var(--shadow-focus-ring);
 }
 
-/* Ensure dropdowns inside modals render above modal content */
-.modal .select,
-[data-theme="dark"] .select,
 :global([data-theme="dark"]) .select,
-[data-theme="dark-colorblind"] .select,
-:global([data-theme="dark-colorblind"]) .select {
-  z-index: 1070;
-}
-
-.modal .textarea,
-[data-theme="dark"] .textarea,
+:global([data-theme="dark-colorblind"]) .select,
 :global([data-theme="dark"]) .textarea,
-[data-theme="dark-colorblind"] .textarea,
 :global([data-theme="dark-colorblind"]) .textarea {
-  z-index: 1070;
-}
-
-/* Dark & Dark-Colorblind fixes for form elements inside modals */
-[data-theme="dark"] .modal .select,
-:global([data-theme="dark"]) .modal .select,
-[data-theme="dark-colorblind"] .modal .select,
-:global([data-theme="dark-colorblind"]) .modal .select,
-[data-theme="dark"] .modal .textarea,
-:global([data-theme="dark"]) .modal .textarea,
-[data-theme="dark-colorblind"] .modal .textarea,
-:global([data-theme="dark-colorblind"]) .modal .textarea {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
   border-color: var(--color-border-input);
+  color-scheme: dark;
 }
 
-[data-theme="dark"] .modal option,
-:global([data-theme="dark"]) .modal option,
-[data-theme="dark-colorblind"] .modal option,
-:global([data-theme="dark-colorblind"]) .modal option {
+:global([data-theme="dark"]) .select option,
+:global([data-theme="dark-colorblind"]) .select option {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
 }

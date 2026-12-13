@@ -5,7 +5,7 @@ import { POSSaleStatus } from '@prisma/client';
 import type { UserRole } from '@prisma/client';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getPOSSales, getPOSSalesPaginated, getPOSSalesStats } from '@/lib/pos-actions';
+import { getPOSSalesPaginated, getPOSSalesStats } from '@/lib/pos-actions';
 import SalesHistoryClient from './SalesHistoryClient';
 
 export const metadata = {

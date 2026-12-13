@@ -39,6 +39,53 @@ export class PrismaPurchaseOrderRepository implements IPurchaseOrderRepository {
     });
   }
 
+  async findPaginated(page = 1, pageSize = 20) {
+    const safePage = Math.max(1, Math.trunc(page));
+    const safePageSize = Math.min(Math.max(1, Math.trunc(pageSize)), 100);
+    const skip = (safePage - 1) * safePageSize;
+
+    const [orders, totalItems] = await Promise.all([
+      this.db.purchaseOrder.findMany({
+        include: {
+          items: {
+            include: {
+              part: {
+                select: {
+                  id: true,
+                  name: true,
+                  sku: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { orderDate: 'desc' },
+        take: safePageSize,
+        skip,
+      }),
+      this.db.purchaseOrder.count(),
+    ]);
+
+    return { orders, totalItems };
+  }
+
+  async getSummaryStats() {
+    const [totalOrders, pendingCount, receivedAgg] = await Promise.all([
+      this.db.purchaseOrder.count(),
+      this.db.purchaseOrder.count({ where: { status: 'PENDING' } }),
+      this.db.purchaseOrder.aggregate({
+        where: { status: 'RECEIVED' },
+        _sum: { totalCost: true },
+      }),
+    ]);
+
+    return {
+      totalOrders,
+      pendingCount,
+      receivedTotal: Number(receivedAgg._sum.totalCost ?? 0),
+    };
+  }
+
   async createWithValidatedParts(
     supplier: string,
     items: CreatePurchaseOrderItemDTO[]

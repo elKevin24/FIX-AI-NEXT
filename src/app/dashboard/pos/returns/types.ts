@@ -32,4 +32,11 @@ export interface ReturnsProps {
         processedThisMonth: number;
         totalRefundedAmount: number;
     };
+    pagination?: {
+        currentPage: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPrevPage: boolean;
+        totalItems: number;
+    };
 }

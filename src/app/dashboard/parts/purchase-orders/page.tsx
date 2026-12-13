@@ -2,7 +2,7 @@ import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { getPurchaseOrders } from '@/lib/purchase-order-actions';
+import { getPurchaseOrdersPaginated } from '@/lib/purchase-order-actions';
 import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import { formatCurrency } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';
@@ -15,15 +15,26 @@ export const metadata = {
   description: 'Gestión de órdenes de compra a proveedores y recepción atómica de stock.',
 };
 
-export default async function PurchaseOrdersPage() {
+interface PurchaseOrdersPageProps {
+  searchParams?: Promise<{
+    page?: string;
+  }>;
+}
+
+export default async function PurchaseOrdersPage({
+  searchParams,
+}: PurchaseOrdersPageProps) {
   const session = await auth();
   if (!session?.user?.tenantId || !session.user.id) {
     redirect('/login');
   }
 
+  const params = searchParams ? await searchParams : {};
+  const page = Math.max(1, Number(params.page) || 1);
+
   const db = getTenantPrisma(session.user.tenantId, session.user.id);
-  const [orders, parts] = await Promise.all([
-    getPurchaseOrders(),
+  const [paginatedOrders, parts] = await Promise.all([
+    getPurchaseOrdersPaginated(page, 20),
     db.part.findMany({
       select: {
         id: true,
@@ -45,11 +56,6 @@ export default async function PurchaseOrdersPage() {
     quantity: p.quantity,
   }));
 
-  const pendingCount = orders.filter((o) => o.status === 'PENDING').length;
-  const receivedTotal = orders
-    .filter((o) => o.status === 'RECEIVED')
-    .reduce((acc, o) => acc + o.totalCost, 0);
-
   const canManageStatus = isAdmin(session.user.role) || isManager(session.user.role);
   const canCreate = !isViewer(session.user.role);
 
@@ -68,20 +74,29 @@ export default async function PurchaseOrdersPage() {
       <div className={styles['kpiStrip']}>
         <div className={styles['kpiCard']}>
           <span className={styles['kpiLabel']}>Órdenes Totales</span>
-          <p className={styles['kpiValue']}>{orders.length}</p>
+          <p className={styles['kpiValue']}>{paginatedOrders.stats.totalOrders}</p>
         </div>
         <div className={styles['kpiCard']}>
           <span className={styles['kpiLabel']}>Pendientes por Recibir</span>
-          <p className={styles['kpiValue']}>{pendingCount}</p>
+          <p className={styles['kpiValue']}>{paginatedOrders.stats.pendingCount}</p>
         </div>
         <div className={styles['kpiCard']}>
           <span className={styles['kpiLabel']}>Inversión Recibida</span>
-          <p className={styles['kpiValue']}>{formatCurrency(receivedTotal)}</p>
+          <p className={styles['kpiValue']}>
+            {formatCurrency(paginatedOrders.stats.receivedTotal)}
+          </p>
         </div>
       </div>
 
       <PurchaseOrdersClient
-        initialOrders={orders}
+        initialOrders={paginatedOrders.items}
+        pagination={{
+          currentPage: paginatedOrders.currentPage,
+          totalPages: paginatedOrders.totalPages,
+          hasNextPage: paginatedOrders.hasNextPage,
+          hasPrevPage: paginatedOrders.hasPrevPage,
+          totalItems: paginatedOrders.totalItems,
+        }}
         parts={serializedParts}
         canManageStatus={canManageStatus}
         canCreate={canCreate}

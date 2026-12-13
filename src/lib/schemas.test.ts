@@ -116,5 +116,35 @@ describe('Unified User Schemas', () => {
         expect(result.data.lastName).toBe('Ramírez');
       }
     });
+
+    it('should preserve compound firstName when lastName is empty (#110)', () => {
+      const result = UpdateUserSchema.safeParse({
+        userId: '123e4567-e89b-12d3-a456-426614174000',
+        firstName: 'María José',
+        lastName: '',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.firstName).toBe('María José');
+        expect(result.data.lastName).toBe('');
+        expect(result.data.name).toBe('María José');
+      }
+    });
+
+    it('should allow explicit compound firstName and lastName without splitting firstName (#110)', () => {
+      const result = UpdateUserSchema.safeParse({
+        userId: '123e4567-e89b-12d3-a456-426614174000',
+        firstName: 'Juan Carlos',
+        lastName: 'De La Cruz',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.firstName).toBe('Juan Carlos');
+        expect(result.data.lastName).toBe('De La Cruz');
+        expect(result.data.name).toBe('Juan Carlos De La Cruz');
+      }
+    });
   });
 });

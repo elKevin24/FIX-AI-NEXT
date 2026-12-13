@@ -39,7 +39,6 @@ export function Modal({
   size = 'md',
   closeOnOutsideClick = true,
 }: ModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const titleId = useId();
@@ -79,10 +78,10 @@ export function Modal({
       // when focus is inside the modal (except on actual interactive elements)
       if (event.key === ' ') {
         const target = event.target as HTMLElement;
-        const container = modalRef.current;
+        const container = panelRef.current;
         if (container && container.contains(target)) {
           // Allow Space on buttons/inputs (they handle their own click)
-          const isInteractive = target.matches('button, input, select, textarea, a[href]');
+          const isInteractive = target.matches('button, input, select, textarea, a[href], [role="combobox"], [role="option"]');
           if (!isInteractive) {
             event.preventDefault();
           }
