@@ -46,10 +46,7 @@ export default async function UsersPage(props: {
     }
 
     const searchParams = (await props.searchParams) ?? {};
-    const parsedPage = Number.parseInt(searchParams.page ?? '1', 10);
-    const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
     const showInactive = searchParams.inactive === 'true';
-    const pageSize = 20;
 
     const db = getTenantPrisma(session.user.tenantId);
     const isSuperAdminUser = session.user.role === 'SUPER_ADMIN';
@@ -57,8 +54,7 @@ export default async function UsersPage(props: {
     const baseRoleWhere = isSuperAdminUser ? {} : { role: { not: 'SUPER_ADMIN' as const } };
     const listWhere = showInactive ? baseRoleWhere : { ...baseRoleWhere, isActive: true };
 
-    const [users, totalItems, inactiveCount] = await Promise.all([
-        db.user.findMany({
+    const users = await db.user.findMany({
             where: listWhere,
             select: {
                 id: true,
@@ -85,14 +81,8 @@ export default async function UsersPage(props: {
                 { isActive: 'desc' }, // Active users first
                 { createdAt: 'desc' },
             ],
-            skip: (currentPage - 1) * pageSize,
-            take: pageSize,
-        }),
-        db.user.count({ where: listWhere }),
-        db.user.count({ where: { ...baseRoleWhere, isActive: false } }),
-    ]);
+        });
 
-    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
     const canCreate = hasPermission(session.user.role as UserRole, 'canCreateUsers');
 
     return (
@@ -113,14 +103,6 @@ export default async function UsersPage(props: {
                 data={users}
                 currentUserId={session.user.id}
                 currentUserRole={session.user.role as UserRole}
-                inactiveCount={inactiveCount}
-                pagination={{
-                    currentPage,
-                    totalPages,
-                    hasNextPage: currentPage < totalPages,
-                    hasPrevPage: currentPage > 1,
-                    totalItems,
-                }}
             />
         </div>
     );

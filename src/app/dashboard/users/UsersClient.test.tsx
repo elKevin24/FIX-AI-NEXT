@@ -59,8 +59,9 @@ describe('UsersClient', () => {
     expect(editLink.querySelector('button')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
 
-    const availabilityLink = screen.getByRole('link', { name: 'Disponibilidad' });
-    expect(availabilityLink.getAttribute('href')).toBe('/dashboard/technicians/user-1/availability');
+    // La gestión de disponibilidad vive ahora en /dashboard/technicians (#109):
+    // la tabla de usuarios ya no enlaza a ella.
+    expect(screen.queryByRole('link', { name: 'Disponibilidad' })).toBeNull();
   });
 
   it('hides Availability link for VIEWER and inactive users', () => {
