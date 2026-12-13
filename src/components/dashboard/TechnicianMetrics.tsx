@@ -1,6 +1,7 @@
 'use client';
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import styles from './TechnicianMetrics.module.css';
 
 interface TechnicianData {
     name: string;
@@ -17,14 +18,7 @@ interface Props {
 export default function TechnicianMetrics({ data }: Props) {
     if (data.length === 0) {
         return (
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '300px',
-                color: 'var(--color-text-secondary)',
-                fontSize: '0.875rem'
-            }}>
+            <div className={styles['emptyState']}>
                 No hay datos de técnicos disponibles
             </div>
         );
@@ -38,8 +32,8 @@ export default function TechnicianMetrics({ data }: Props) {
 
     return (
         <div>
-            <figure style={{ margin: 0 }} aria-label="Productividad de tickets completados y en progreso por técnico">
-                <div style={{ width: '100%', height: '300px', marginBottom: '2rem' }}>
+            <figure className={styles['figure']} aria-label="Productividad de tickets completados y en progreso por técnico">
+                <div className={styles['chartWrapper']}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
@@ -75,104 +69,41 @@ export default function TechnicianMetrics({ data }: Props) {
                 </figcaption>
             </figure>
 
-            <div style={{ overflowX: 'auto' }}>
-                <table style={{
-                    width: '100%',
-                    borderCollapse: 'separate',
-                    borderSpacing: 0,
-                    fontSize: '0.875rem'
-                }}>
+            <div className={styles['tableWrapper']}>
+                <table className={styles['table']}>
                     <caption className="sr-only">Métricas detalladas por técnico</caption>
                     <thead>
-                        <tr style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
-                            <th scope="col" style={{
-                                padding: '0.75rem 1rem',
-                                textAlign: 'left',
-                                fontWeight: 600,
-                                color: 'var(--color-text-secondary)',
-                                borderBottom: '1px solid var(--color-border-light)',
-                                borderTopLeftRadius: '0.5rem'
-                            }}>Técnico</th>
-                            <th scope="col" style={{
-                                padding: '0.75rem 1rem',
-                                textAlign: 'center',
-                                fontWeight: 600,
-                                color: 'var(--color-text-secondary)',
-                                borderBottom: '1px solid var(--color-border-light)'
-                            }}>Completados</th>
-                            <th scope="col" style={{
-                                padding: '0.75rem 1rem',
-                                textAlign: 'center',
-                                fontWeight: 600,
-                                color: 'var(--color-text-secondary)',
-                                borderBottom: '1px solid var(--color-border-light)'
-                            }}>En Progreso</th>
-                            <th scope="col" style={{
-                                padding: '0.75rem 1rem',
-                                textAlign: 'center',
-                                fontWeight: 600,
-                                color: 'var(--color-text-secondary)',
-                                borderBottom: '1px solid var(--color-border-light)',
-                                borderTopRightRadius: '0.5rem'
-                            }}>Tiempo Promedio</th>
+                        <tr>
+                            <th scope="col">Técnico</th>
+                            <th scope="col" className={styles['colCenter']}>Completados</th>
+                            <th scope="col" className={styles['colCenter']}>En Progreso</th>
+                            <th scope="col" className={styles['colCenter']}>Tiempo Promedio</th>
                         </tr>
                     </thead>
                     <tbody>
                         {data.map((tech) => (
                             <tr key={tech.email}>
-                                <td style={{
-                                    padding: '0.875rem 1rem',
-                                    color: 'var(--color-text-primary)',
-                                    borderBottom: '1px solid var(--color-border-light)'
-                                }}>
-                                    <div>
-                                        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                                            {tech.name || 'Sin nombre'}
-                                        </div>
-                                        <div style={{
-                                            fontSize: '0.75rem',
-                                            color: 'var(--color-text-secondary)'
-                                        }}>
-                                            {tech.email}
-                                        </div>
+                                <td>
+                                    <div className={styles['techName']}>
+                                        {tech.name || 'Sin nombre'}
+                                    </div>
+                                    <div className={styles['techEmail']}>
+                                        {tech.email}
                                     </div>
                                 </td>
-                                <td style={{
-                                    padding: '0.875rem 1rem',
-                                    textAlign: 'center',
-                                    color: 'var(--color-success-600)',
-                                    fontWeight: 600,
-                                    borderBottom: '1px solid var(--color-border-light)'
-                                }}>
+                                <td className={styles['completedCell']}>
                                     {tech.completed}
                                 </td>
-                                <td style={{
-                                    padding: '0.875rem 1rem',
-                                    textAlign: 'center',
-                                    color: 'var(--color-warning-700)',
-                                    fontWeight: 600,
-                                    borderBottom: '1px solid var(--color-border-light)'
-                                }}>
+                                <td className={styles['inProgressCell']}>
                                     {tech.inProgress}
                                 </td>
-                                <td style={{
-                                    padding: '0.875rem 1rem',
-                                    textAlign: 'center',
-                                    color: 'var(--color-text-secondary)',
-                                    borderBottom: '1px solid var(--color-border-light)'
-                                }}>
+                                <td className={styles['avgCell']}>
                                     {tech.avgDays > 0 ? (
-                                        <span style={{
-                                            padding: '0.25rem 0.5rem',
-                                            background: 'var(--color-bg-secondary)',
-                                            borderRadius: '9999px',
-                                            fontSize: '0.75rem',
-                                            color: 'var(--color-text-primary)',
-                                        }}>
+                                        <span className={styles['avgChip']}>
                                             {tech.avgDays.toFixed(1)} días
                                         </span>
                                     ) : (
-                                        <span style={{ color: 'var(--color-text-tertiary)' }}>-</span>
+                                        <span className={styles['emptyMetric']}>-</span>
                                     )}
                                 </td>
                             </tr>

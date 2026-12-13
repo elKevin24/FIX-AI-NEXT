@@ -8,13 +8,15 @@
 .ticket80mm {
   width: 302px;
   background: #ffffff;
+  color-scheme: light;
   font-family: "Helvetica", "Arial", sans-serif;
   font-size: 10px;
   line-height: 1.2;
   color: #000000;
   padding: 8px;
   box-sizing: border-box;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #d1d5db;
+  box-shadow: var(--shadow-md);
 }
 
 .exportSafe,

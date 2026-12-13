@@ -129,3 +129,11 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-toast-dark);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast.exiting {
+    animation: none;
+    transition: none;
+  }
+}
