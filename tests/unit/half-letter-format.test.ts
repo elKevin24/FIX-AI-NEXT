@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { WorkOrderHalfLetterPDF } from '@/components/pdf/WorkOrderHalfLetterPDF';
-import PrintHalfLetterClient from '@/app/dashboard/tickets/[id]/print-half-letter/PrintHalfLetterClient';
+import PrintHalfLetterClient from '@/app/(app)/dashboard/tickets/[id]/print-half-letter/PrintHalfLetterClient';
 
 describe('Half Letter (Media Carta) Ticket Format Suite', () => {
     const mockTicketData = {

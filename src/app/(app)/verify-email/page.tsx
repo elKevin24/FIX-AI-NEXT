@@ -4,7 +4,7 @@ import { AlertCircle, MailCheck } from 'lucide-react';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { runWithSystemContext } from '@/lib/system-prisma';
 import { verifyEmailVerificationToken } from '@/lib/email-verification';
-import styles from '@/app/login/login.module.css';
+import styles from '@/app/(app)/login/login.module.css';
 
 export const metadata: Metadata = {
   title: 'Verificación de Correo',

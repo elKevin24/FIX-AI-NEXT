@@ -19,7 +19,7 @@ import {
     ShoppingCart,
     Wrench,
 } from 'lucide-react';
-import styles from '@/app/dashboard/page.module.css';
+import styles from '@/app/(app)/dashboard/page.module.css';
 
 enum TicketPriority {
     LOW = 'LOW',

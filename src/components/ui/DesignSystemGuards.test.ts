@@ -15,7 +15,8 @@ const HEX_ALLOWLIST_SUBSTRINGS = [
   'PrintHalfLetterClient.tsx',
   'TicketActions.tsx',
   'ServiceTemplateForm.tsx',
-  'src/app/layout.tsx',
+  'src/app/(app)/layout.tsx',
+  'src/app/(marketing)/layout.tsx',
 ];
 
 function collectFiles(dir: string, predicate: (name: string) => boolean): string[] {

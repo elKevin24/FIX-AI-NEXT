@@ -23,7 +23,6 @@
         "categories:accessibility": ["warn", { "minScore": 0.8 }],
         "categories:best-practices": ["warn", { "minScore": 0.8 }],
         "categories:seo": ["warn", { "minScore": 0.8 }],
-        "bf-cache": "warn",
         "color-contrast": "warn",
         "errors-in-console": "warn",
         "legacy-javascript-insight": "warn",

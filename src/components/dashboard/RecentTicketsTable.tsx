@@ -5,7 +5,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
 import { TicketStatusBadge } from '@/components/tickets/TicketStatusBadge';
 import Link from 'next/link';
-import styles from '@/app/dashboard/tickets/tickets.module.css';
+import styles from '@/app/(app)/dashboard/tickets/tickets.module.css';
 
 interface RecentTicket {
     id: string;

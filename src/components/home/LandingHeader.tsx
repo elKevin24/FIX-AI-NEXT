@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { WrenchIcon, SearchIcon, LogInIcon } from '@/components/home/Icons';
-import styles from '@/app/page.module.css';
+import styles from '@/app/(marketing)/page.module.css';
 
 const NAV_LINKS = [
   { href: '#servicios', label: 'Servicios' },

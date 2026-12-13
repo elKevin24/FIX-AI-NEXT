@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { resetPassword } from '@/lib/actions/auth-actions';
 import { PASSWORD_POLICY } from '@/lib/password-policy';
-import styles from '@/app/login/login.module.css';
+import styles from '@/app/(app)/login/login.module.css';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();

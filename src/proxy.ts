@@ -107,8 +107,18 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
 
+  // Normalización estricta para comparaciones
+  const lowerPathname = pathname.toLowerCase();
+  const cleanPathname = lowerPathname.replace(/\/+$/, '') || '/';
+
+  // La landing pública "/" es estática (bf-cache enabled) y usa la CSP estática
+  // de next.config.base.ts sin nonce por request ni headers dinámicos.
+  if (cleanPathname === '/') {
+    return NextResponse.next();
+  }
+
   // CSP con nonce por request (issue #122): el nonce viaja en la request para
-  // que Next.js y RootLayout lo apliquen a sus scripts inline, y la política
+  // que Next.js y AppRootLayout lo apliquen a sus scripts inline, y la política
   // se devuelve en la respuesta. Se suma a la CSP estática (intersección).
   const nonce = generateNonce();
   const cspHeader = buildNonceCspHeader(nonce, process.env.NODE_ENV === 'production');
@@ -120,10 +130,6 @@ export async function proxy(request: NextRequest) {
     response.headers.set('Content-Security-Policy', cspHeader);
     return response;
   };
-  
-  // Normalización estricta para comparaciones
-  const lowerPathname = pathname.toLowerCase();
-  const cleanPathname = lowerPathname.replace(/\/+$/, '') || '/';
 
   // 1. Rate limiting
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || request.headers.get('x-real-ip') || 'unknown';

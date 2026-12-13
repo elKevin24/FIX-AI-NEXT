@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, ArrowRight } from 'lucide-react';
-import styles from '@/app/page.module.css';
+import styles from '@/app/(marketing)/page.module.css';
 
 export default function HomeTicketSearch() {
   const [query, setQuery] = useState('');

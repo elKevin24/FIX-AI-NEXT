@@ -27,19 +27,36 @@ interface UserData {
     };
 }
 
+interface UsersPagination {
+    currentPage: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    totalItems: number;
+}
+
 interface UsersClientProps {
     data: UserData[];
     currentUserId: string;
     currentUserRole: UserRole;
+    pagination?: UsersPagination;
 }
 
-export default function UsersClient({ data, currentUserId, currentUserRole }: UsersClientProps) {
+export default function UsersClient({
+    data,
+    currentUserId,
+    currentUserRole,
+    pagination: serverPagination,
+}: UsersClientProps) {
     const { getParam, setParams, sorting, onSortingChange } = useUrlTableState();
     const showInactive = getParam('inactive') === 'true';
 
-    const filteredData = showInactive ? data : data.filter(u => u.isActive);
-    const pagination = useUrlPagination(filteredData.length, 20);
-    const paginatedUsers = filteredData.slice(pagination.startIndex, pagination.endIndex);
+    const filteredData = serverPagination || showInactive ? data : data.filter(u => u.isActive);
+    const clientPagination = useUrlPagination(filteredData.length, 20);
+    const pagination = serverPagination ?? clientPagination;
+    const paginatedUsers = serverPagination
+        ? filteredData
+        : filteredData.slice(clientPagination.startIndex, clientPagination.endIndex);
 
     const canEdit = hasPermission(currentUserRole, 'canEditUsers');
     const canDelete = hasPermission(currentUserRole, 'canDeleteUsers');
@@ -171,6 +188,16 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
 
                 return (
                     <div className={styles['rowActions']}>
+                        {canEdit && canModify && user.isActive && user.role !== 'VIEWER' && (
+                            <Button
+                                as={Link}
+                                href={`/dashboard/technicians/${user.id}/availability`}
+                                variant="ghost"
+                                size="sm"
+                            >
+                                Disponibilidad
+                            </Button>
+                        )}
                         {canEdit && canModify && (
                             <Button as={Link} href={`/dashboard/users/${user.id}/edit`} variant="ghost" size="sm">
                                 Editar
@@ -229,7 +256,7 @@ export default function UsersClient({ data, currentUserId, currentUserRole }: Us
                     totalPages={pagination.totalPages}
                     hasNextPage={pagination.hasNextPage}
                     hasPrevPage={pagination.hasPrevPage}
-                    totalItems={filteredData.length}
+                    totalItems={serverPagination ? serverPagination.totalItems : filteredData.length}
                 />
             )}
         </div>

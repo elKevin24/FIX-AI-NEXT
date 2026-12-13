@@ -15,7 +15,7 @@ vi.mock("@/components/tickets/TicketStatusCard", () => ({
 describe("TicketStatusPage generateMetadata (#123)", () => {
     it("retorna robots noindex y texto generico sin datos del ticket", async () => {
         const { generateMetadata } = await import(
-            "@/app/tickets/status/[id]/page"
+            "@/app/(app)/tickets/status/[id]/page"
         );
 
         const metadata = await generateMetadata();

@@ -25,7 +25,7 @@ function collectTsFiles(dir: string): string[] {
 describe('Multi-Tenancy Static Guard: Raw Prisma Imports & Schema Parity (#117, #88)', () => {
   it('blocks unauthorized direct imports of @/lib/prisma in API, dashboard, lib, and use-case layers', () => {
     const root = process.cwd();
-    const targetDirs = ['src/app/api', 'src/app/dashboard', 'src/lib', 'src/use-cases'];
+    const targetDirs = ['src/app/api', 'src/app/(app)/dashboard', 'src/lib', 'src/use-cases'];
     const files = targetDirs.flatMap((d) => collectTsFiles(path.join(root, d)));
 
     const violations: string[] = [];

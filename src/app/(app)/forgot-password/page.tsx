@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { requestPasswordReset } from '@/lib/actions/auth-actions';
-import styles from '@/app/login/login.module.css';
+import styles from '@/app/(app)/login/login.module.css';
 
 export default function ForgotPasswordPage() {
   const [state, formAction, isPending] = useActionState(
