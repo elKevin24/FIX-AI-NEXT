@@ -55,11 +55,12 @@ Notas de E2E:
 | F16 | Documentos PDF e impresión (80mm, media carta, recibo) | Sí (`half-letter-format`, `Ticket80mm`, `PrintHalfLetterClient`, `print-guards`, ruta delivery-receipt) | - | `documents-exports-audit.spec.ts` | Cubierto | P1 | Magic bytes `%PDF` y QR verificados. |
 | F17 | Notificaciones | Sí (`notifications`, `ticket-notifications`, `NotificationUseCases`, `NotificationBell`) | - | `notifications.spec.ts` | Cubierto | P2 | E2E solo abre el dropdown. |
 | F18 | Búsqueda global y portal público de estado | Sí (`GlobalSearch`, páginas `/tickets/status`) | - | `public-ticket-status.spec.ts`, búsqueda en `documents-exports-audit.spec.ts` | Cubierto | P1 | - |
-| F19 | Administración: usuarios, auditoría y settings del tenant | Sí (`UserUseCases`, `audit-actions`, `AuditUseCases`, `tenant-settings-actions`, `UsersClient`, paginación de auditoría) | - | RBAC en `multi-tenant-rbac.spec.ts`; auditoría smoke en `documents-exports-audit.spec.ts` | Parcial | P1 | Falta E2E de alta/edición de usuario y de una acción auditada verificada. |
+| F19 | Administración: usuarios, auditoría y settings del tenant | Sí (`UserUseCases`, `audit-actions`, `AuditUseCases`, `tenant-settings-actions`, `UsersClient`, paginación de auditoría) | - | RBAC en `multi-tenant-rbac.spec.ts`; auditoría smoke en `documents-exports-audit.spec.ts`; **`users.spec.ts` y `settings.sla.spec.ts` (AÑADIDOS)** | Parcial | P1 | Alta/edición/especialización/desactivación de usuario y guardado de SLA cubiertos; falta verificar una entrada de auditoría tras una acción sensible. |
 | F20 | Cron, mantenimiento e infraestructura | Sí (rutas `cron/maintenance`, `cron/quotations`, `cron/sla-check`, `env`, `csp`, `email-service`, `health`) | `triggers-integrity.integration`, **`cron-jobs.integration.test.ts` (AÑADIDO)** | - (no tiene UI) | Cubierto | P2 | Integración real: expiración de cotizaciones por tenant y notificación SLA crítica con `GET /api/cron/sla-check`. |
 
-Transversales E2E: `a11y.spec.ts` (WCAG AA con axe) y `miller-heuristic.spec.ts`
-(agrupación visual 7±2). No pertenecen a un flujo de negocio concreto.
+Transversales E2E: `a11y.spec.ts` (WCAG AA con axe), `miller-heuristic.spec.ts`
+(agrupación visual 7±2) y `locale.spec.ts` (i18n ES/EN). No pertenecen a un flujo
+de negocio concreto.
 
 ## Specs añadidos en esta iteración
 
@@ -71,6 +72,9 @@ Transversales E2E: `a11y.spec.ts` (WCAG AA con axe) y `miller-heuristic.spec.ts`
 | `tests/e2e/quotations.spec.ts` | F12 (F13 en la nomenclatura de la tarea) | Crea una cotización con un repuesto del seed, la envía, la acepta y la convierte en venta POS con pago en efectivo; verifica estado CONVERTED e historial. | Requiere caja abierta; deja la cotización CONVERTED (no borrable por dominio) e intenta anular la venta para restaurar stock. |
 | `tests/e2e/multi-tenant-rbac.spec.ts` (ampliado) | F5 | Admin de T1 recibe 403/404 al pedir PDFs y adjuntos de un ticket de T2. | El bloque de adjuntos se omite si un servidor de producción no tiene Blob configurado. |
 | `tests/integration/cron-jobs.integration.test.ts` | F20 (F19 en la nomenclatura de la tarea) | Siembra dos tenants y ejecuta `MarkExpiredQuotationsUseCase` y `GET /api/cron/sla-check` reales contra Postgres. | Solo corre con `RUN_DB_INTEGRATION_TESTS=true` y `DATABASE_URL`; pausa/restaura settings SLA de otros tenants durante la llamada. |
+| `tests/e2e/locale.spec.ts` | i18n ES/EN (F9 en la nomenclatura de la tarea; transversal) | Cambia ES→EN desde el selector 'Idioma', verifica texto visible en inglés, cookie y localStorage `NEXT_LOCALE`, y persistencia tras recargar; restaura ES al final. | No verifica la preferencia en BD (estado compartido entre proyectos): esa persistencia está cubierta por `locale-actions.test` y `LocaleContext.test`. Se ejecuta una sola vez (proyecto chromium). |
+| `tests/e2e/users.spec.ts` | F16 de la tarea → F19 de la matriz | Alta de un TÉCNICO con email único, edición de nombre/apellido, especialización, desactivación/reactivación y limpieza final. | El borrado final usa `DELETE /api/users/[id]` (mismas reglas #116 que la UI); si el histórico lo bloquea se deja el email único documentado. |
+| `tests/e2e/settings.sla.spec.ts` | F18 de la tarea → F19 de la matriz | Cambia el umbral de advertencia SLA, verifica el mensaje de éxito y la persistencia tras recargar, y restaura el valor original. | Los umbrales SLA son estado compartido del tenant: se ejecuta una sola vez (proyecto chromium) para evitar carreras entre workers. |
 
 ## Huecos priorizados (siguiente iteración)
 
@@ -80,8 +84,9 @@ Transversales E2E: `a11y.spec.ts` (WCAG AA con axe) y `miller-heuristic.spec.ts`
 3. **P1 - F3**: E2E de edición y borrado de clientes.
 4. **P1 - F14**: E2E de nota de crédito y anulación (la cotización ya tiene
    camino feliz E2E).
-5. **P2 - F19**: E2E de gestión de usuarios y verificación de una entrada de
-   auditoría tras una acción sensible.
+5. **P2 - F19**: verificación E2E de una entrada de auditoría tras una
+   acción sensible (la gestión de usuarios y los settings SLA ya están
+   cubiertos por `users.spec.ts` y `settings.sla.spec.ts`).
 
 ## Referencias
 
