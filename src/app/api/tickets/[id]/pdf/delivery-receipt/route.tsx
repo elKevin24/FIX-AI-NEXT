@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
@@ -26,40 +26,42 @@ export async function GET(
         let ticket;
 
         if (isSuperAdminUser) {
-            ticket = await prisma.ticket.findUnique({
-                where: { id },
-                include: {
-                    customer: true,
-                    assignedTo: {
-                        select: {
-                            id: true,
-                            name: true,
-                            email: true,
-                        },
-                    },
-                    tenant: {
-                        select: {
-                            id: true,
-                            name: true,
-                        },
-                    },
-                    notes: {
-                        where: { isInternal: false },
-                        include: {
-                            author: {
-                                select: {
-                                    id: true,
-                                    name: true,
-                                    email: true,
-                                },
+            ticket = await runWithSystemContext((db) =>
+                db.ticket.findUnique({
+                    where: { id },
+                    include: {
+                        customer: true,
+                        assignedTo: {
+                            select: {
+                                id: true,
+                                name: true,
+                                email: true,
                             },
                         },
-                        orderBy: {
-                            createdAt: 'asc',
+                        tenant: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                        notes: {
+                            where: { isInternal: false },
+                            include: {
+                                author: {
+                                    select: {
+                                        id: true,
+                                        name: true,
+                                        email: true,
+                                    },
+                                },
+                            },
+                            orderBy: {
+                                createdAt: 'asc',
+                            },
                         },
                     },
-                },
-            });
+                })
+            );
         } else {
             const tenantPrisma = getTenantPrisma(tenantId);
             ticket = await tenantPrisma.ticket.findUnique({

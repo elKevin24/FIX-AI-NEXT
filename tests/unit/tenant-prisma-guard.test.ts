@@ -6,26 +6,6 @@ import path from 'path';
 const ALLOWED_RAW_PRISMA_FILES = new Set([
   'src/lib/tenant-prisma.ts',
   'src/lib/system-prisma.ts',
-  'src/lib/actions/auth-actions.ts',
-  'src/lib/quotation-cron.ts',
-  'src/lib/repositories/implementations/prisma-ticket.repository.ts',
-  'src/use-cases/audit/AuditUseCases.ts',
-  'src/use-cases/tickets/PublicCustomerApprovalUseCase.ts',
-  'src/app/api/cron/quotations/route.ts',
-  'src/app/api/cron/sla-check/route.ts',
-  'src/app/api/cron/maintenance/route.ts',
-  'src/app/api/invoices/[id]/pdf/route.tsx',
-  'src/app/api/tickets/[id]/pdf/delivery-receipt/route.tsx',
-  'src/app/api/tickets/[id]/pdf/half-letter/route.tsx',
-  'src/app/api/tickets/[id]/pdf/work-order/route.tsx',
-  // SUPER_ADMIN-aware dashboard views with explicit tenant isolation fallback
-  'src/app/dashboard/search/page.tsx',
-  'src/app/dashboard/users/[id]/edit/page.tsx',
-  'src/app/dashboard/tickets/page.tsx',
-  'src/app/dashboard/tickets/[id]/print-half-letter/page.tsx',
-  'src/app/dashboard/tickets/[id]/ticket80mm/page.tsx',
-  'src/app/dashboard/customers/[id]/edit/page.tsx',
-  'src/app/dashboard/parts/[id]/edit/page.tsx',
 ]);
 
 function collectTsFiles(dir: string): string[] {
@@ -42,7 +22,7 @@ function collectTsFiles(dir: string): string[] {
   return results;
 }
 
-describe('Multi-Tenancy Static Guard: Raw Prisma Imports & Schema Parity (#117)', () => {
+describe('Multi-Tenancy Static Guard: Raw Prisma Imports & Schema Parity (#117, #88)', () => {
   it('blocks unauthorized direct imports of @/lib/prisma in API, dashboard, lib, and use-case layers', () => {
     const root = process.cwd();
     const targetDirs = ['src/app/api', 'src/app/dashboard', 'src/lib', 'src/use-cases'];
@@ -88,5 +68,35 @@ describe('Multi-Tenancy Static Guard: Raw Prisma Imports & Schema Parity (#117)'
 
     const missingModels = schemaTenantedModels.filter((m) => !registeredModels.has(m));
     expect(missingModels).toEqual([]);
+  });
+
+  it('covers every tenant-scoped table (including *_sequences) in physical RLS migrations', () => {
+    const root = process.cwd();
+    const schema = fs.readFileSync(path.join(root, 'prisma', 'schema.prisma'), 'utf8');
+    const ola6Sql = fs.readFileSync(
+      path.join(root, 'prisma', 'migrations', '20261209063000_ola6_neon_rls_policies', 'migration.sql'),
+      'utf8'
+    );
+    const failClosedSql = fs.readFileSync(
+      path.join(root, 'prisma', 'migrations', '20261213000000_rls_fail_closed_and_sequences', 'migration.sql'),
+      'utf8'
+    );
+    const combinedSql = `${ola6Sql}\n${failClosedSql}`;
+
+    const modelBlockRegex = /model\s+(\w+)\s*\{([\s\S]*?)\n\}/g;
+    const mappedTenantedTables: string[] = [];
+
+    for (const match of schema.matchAll(modelBlockRegex)) {
+      const body = match[2] ?? '';
+      if (!/^\s+tenantId\s+String/m.test(body)) continue;
+      const mapMatch = body.match(/@@map\(["'](\w+)["']\)/);
+      if (mapMatch?.[1]) {
+        mappedTenantedTables.push(mapMatch[1]);
+      }
+    }
+
+    const missingRls = mappedTenantedTables.filter((tbl) => !combinedSql.includes(`'${tbl}'`));
+    expect(missingRls).toEqual([]);
+    expect(failClosedSql).not.toContain("NULLIF(current_setting('app.current_tenant_id', true), '') IS NULL");
   });
 });

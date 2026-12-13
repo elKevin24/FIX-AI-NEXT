@@ -1,5 +1,5 @@
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
 import { isAdmin as checkIsAdmin, hasPermission } from '@/lib/auth-utils';
@@ -55,9 +55,10 @@ export default async function EditCustomerPage({ params }: Props) {
     let customer;
 
     if (isSuperAdminUser) {
-        customer = await prisma.customer.findUnique({
-            where: { id },
-            select: {
+        customer = await runWithSystemContext((db) =>
+            db.customer.findUnique({
+                where: { id },
+                select: {
                 id: true,
                 name: true,
                 email: true,
@@ -77,7 +78,8 @@ export default async function EditCustomerPage({ params }: Props) {
                     },
                 },
             },
-        });
+        })
+        );
     } else {
         const tenantPrisma = getTenantPrisma(tenantId);
         customer = await tenantPrisma.customer.findUnique({

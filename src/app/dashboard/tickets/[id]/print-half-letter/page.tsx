@@ -2,9 +2,9 @@ import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { hasPermission } from '@/lib/auth-utils';
-import { prisma } from '@/lib/prisma';
 import { Card, CardBody, Button } from '@/components/ui';
 import type { Prisma, UserRole } from '@prisma/client';
 import PrintHalfLetterClient from './PrintHalfLetterClient';
@@ -54,10 +54,12 @@ export default async function PrintHalfLetterPage({ params }: Props) {
   let ticket: HalfLetterPageTicket | null;
 
   if (isSuperAdminUser) {
-    ticket = await prisma.ticket.findUnique({
-      where: { id },
-      include: ticketInclude,
-    });
+    ticket = await runWithSystemContext((db) =>
+      db.ticket.findUnique({
+        where: { id },
+        include: ticketInclude,
+      })
+    );
   } else {
     const tenantPrisma = getTenantPrisma(tenantId, userId);
     ticket = await tenantPrisma.ticket.findUnique({

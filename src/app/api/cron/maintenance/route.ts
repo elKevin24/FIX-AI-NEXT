@@ -1,7 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { prisma } from '@/lib/prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { RunLogsMaintenanceUseCase } from '@/use-cases/audit/AuditUseCases';
 
 export const dynamic = 'force-dynamic';
@@ -39,21 +39,25 @@ export async function GET(request: Request) {
 
     const auditMaintenance = await RunLogsMaintenanceUseCase.execute();
 
-    const deletedTokens = await prisma.passwordResetToken.deleteMany({
-      where: {
-        expires: { lt: now },
-      },
-    });
+    const { deletedTokens, expiredSessions } = await runWithSystemContext(async (db) => {
+      const deleted = await db.passwordResetToken.deleteMany({
+        where: {
+          expires: { lt: now },
+        },
+      });
 
-    const expiredSessions = await prisma.sessionLog.updateMany({
-      where: {
-        status: 'ACTIVE',
-        lastActivityAt: { lt: staleThreshold },
-      },
-      data: {
-        status: 'EXPIRED',
-        logoutAt: now,
-      },
+      const expired = await db.sessionLog.updateMany({
+        where: {
+          status: 'ACTIVE',
+          lastActivityAt: { lt: staleThreshold },
+        },
+        data: {
+          status: 'EXPIRED',
+          logoutAt: now,
+        },
+      });
+
+      return { deletedTokens: deleted, expiredSessions: expired };
     });
 
     return NextResponse.json({

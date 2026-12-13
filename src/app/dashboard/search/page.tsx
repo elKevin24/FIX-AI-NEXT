@@ -1,5 +1,5 @@
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
 import { hasPermission } from '@/lib/auth-utils';
@@ -30,52 +30,54 @@ export default async function SearchPage({ searchParams }: Props) {
 
     const canViewAllTickets = superAdmin || hasPermission(session.user.role as UserRole, 'canViewAllTickets');
 
-    const db = superAdmin
-        ? prisma
-        : getTenantPrisma(session.user.tenantId as string, session.user.id || undefined);
-
     // Check if query is a valid UUID
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query);
 
-    // Search tickets
-    const tickets = query.length >= 2 ? await db.ticket.findMany({
-        where: {
-            ...(canViewAllTickets ? {} : { assignedToId: session.user.id }),
-            OR: [
-                { title: { contains: query, mode: 'insensitive' } },
-                { description: { contains: query, mode: 'insensitive' } },
-                { ticketNumber: { contains: query, mode: 'insensitive' } },
-                { customer: { name: { contains: query, mode: 'insensitive' } } },
-                ...(isUuid ? [{ id: query }] : []),
-            ],
-        },
-        include: {
-            customer: {
-                select: { name: true },
+    const runSearch = async (db: ReturnType<typeof getTenantPrisma>) => {
+        const foundTickets = query.length >= 2 ? await db.ticket.findMany({
+            where: {
+                ...(canViewAllTickets ? {} : { assignedToId: session.user.id }),
+                OR: [
+                    { title: { contains: query, mode: 'insensitive' } },
+                    { description: { contains: query, mode: 'insensitive' } },
+                    { ticketNumber: { contains: query, mode: 'insensitive' } },
+                    { customer: { name: { contains: query, mode: 'insensitive' } } },
+                    ...(isUuid ? [{ id: query }] : []),
+                ],
             },
-            assignedTo: {
-                select: { name: true },
+            include: {
+                customer: {
+                    select: { name: true },
+                },
+                assignedTo: {
+                    select: { name: true },
+                },
             },
-        },
-        orderBy: { updatedAt: 'desc' },
-    }) : [];
+            orderBy: { updatedAt: 'desc' },
+        }) : [];
 
-    // Search customers
-    const customers = query.length >= 2 ? await db.customer.findMany({
-        where: {
-            OR: [
-                { name: { contains: query, mode: 'insensitive' } },
-                { email: { contains: query, mode: 'insensitive' } },
-                { phone: { contains: query, mode: 'insensitive' } },
-            ],
-        },
-        include: {
-            _count: {
-                select: { tickets: true },
+        const foundCustomers = query.length >= 2 ? await db.customer.findMany({
+            where: {
+                OR: [
+                    { name: { contains: query, mode: 'insensitive' } },
+                    { email: { contains: query, mode: 'insensitive' } },
+                    { phone: { contains: query, mode: 'insensitive' } },
+                ],
             },
-        },
-        orderBy: { createdAt: 'desc' },
-    }) : [];
+            include: {
+                _count: {
+                    select: { tickets: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        }) : [];
+
+        return { tickets: foundTickets, customers: foundCustomers };
+    };
+
+    const { tickets, customers } = superAdmin
+        ? await runWithSystemContext(runSearch)
+        : await runSearch(getTenantPrisma(session.user.tenantId as string, session.user.id || undefined));
 
     const getStatusLabel = (status: string) => {
         const labels: Record<string, string> = {

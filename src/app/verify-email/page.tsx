@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertCircle, MailCheck } from 'lucide-react';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { verifyEmailVerificationToken } from '@/lib/email-verification';
 import styles from '@/app/login/login.module.css';
 
@@ -40,10 +40,13 @@ export default async function VerifyEmailPage({
       status = result.reason === 'expired' ? 'expired' : 'invalid';
     } else {
       try {
-        const user = await prisma.user.findFirst({
-          where: { id: result.payload.userId, email: result.payload.email },
-          select: { id: true, tenantId: true, emailVerifiedAt: true },
-        });
+        const { userId, email } = result.payload;
+        const user = await runWithSystemContext((db) =>
+          db.user.findFirst({
+            where: { id: userId, email },
+            select: { id: true, tenantId: true, emailVerifiedAt: true },
+          })
+        );
 
         if (user) {
           if (user.emailVerifiedAt) {

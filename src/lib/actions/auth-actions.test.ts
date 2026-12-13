@@ -53,6 +53,12 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
+vi.mock('@/lib/tenant-prisma', () => ({
+  getTenantPrisma: () => ({
+    user: { findFirst: mocks.userFindFirst },
+  }),
+}));
+
 vi.mock('@/lib/email-service', () => ({
   sendEmail: mocks.sendEmail,
 }));

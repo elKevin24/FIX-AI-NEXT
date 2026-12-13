@@ -2,26 +2,29 @@ import 'server-only';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from './prisma';
 
+function shouldEnforcePhysicalRls(explicit?: boolean): boolean {
+  if (explicit) return true;
+  if (process.env['ENABLE_PHYSICAL_RLS'] === 'true') return true;
+  return process.env['NODE_ENV'] !== 'test' && process.env['VITEST'] !== 'true';
+}
+
 /**
  * Executes an explicit system-level operation (auth, crons, health/ready, SUPER_ADMIN,
  * or verified public lookup) using the base PrismaClient.
  *
- * When `options.enforceRlsBypass` is enabled (or `ENABLE_PHYSICAL_RLS=true`),
- * sets `SET LOCAL app.bypass_rls = 'on'` inside a transaction for non-owner `app_user` roles.
+ * Sets `SET LOCAL app.bypass_rls = 'on'` inside a transaction for non-owner `app_user` roles
+ * in production/staging or when `ENABLE_PHYSICAL_RLS=true` / `options.enforceRlsBypass` is set.
  */
 export async function runWithSystemContext<T>(
   operation: (db: PrismaClient) => Promise<T>,
   options?: { enforceRlsBypass?: boolean }
 ): Promise<T> {
-  const shouldSetBypass =
-    options?.enforceRlsBypass || process.env['ENABLE_PHYSICAL_RLS'] === 'true';
-
-  if (!shouldSetBypass) {
+  if (!shouldEnforcePhysicalRls(options?.enforceRlsBypass)) {
     return operation(prisma);
   }
 
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.bypass_rls', 'on', true)`;
+    await tx.$executeRaw`SELECT set_config('app.bypass_rls', 'on', true), set_config('app.current_tenant_id', '', true)`;
     return operation(tx as unknown as PrismaClient);
   });
 }

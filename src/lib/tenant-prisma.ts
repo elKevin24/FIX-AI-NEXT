@@ -1,4 +1,5 @@
 import 'server-only';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaClient } from '@prisma/client';
 import { prisma } from './prisma';
 
@@ -60,10 +61,43 @@ interface ModelQueryParams {
 }
 
 interface TenantDelegateClient {
+  findMany(args?: QueryArgs): Promise<unknown>;
   findFirst(args?: QueryArgs): Promise<unknown>;
   findFirstOrThrow(args?: QueryArgs): Promise<unknown>;
-  update(args: QueryArgs): Promise<unknown>;
+  count(args?: QueryArgs): Promise<unknown>;
+  aggregate(args?: QueryArgs): Promise<unknown>;
+  groupBy(args?: QueryArgs): Promise<unknown>;
   create(args: QueryArgs): Promise<unknown>;
+  createMany(args: QueryArgs): Promise<unknown>;
+  update(args: QueryArgs): Promise<unknown>;
+  updateMany(args: QueryArgs): Promise<unknown>;
+  delete(args: QueryArgs): Promise<unknown>;
+  deleteMany(args?: QueryArgs): Promise<unknown>;
+}
+
+interface RawSqlExecutor {
+  $executeRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<number>;
+  $queryRaw?(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
+}
+
+interface TenantTxContext {
+  tenantId: string;
+  tx: unknown;
+}
+
+const tenantRlsStorage = new AsyncLocalStorage<TenantTxContext>();
+
+function isPhysicalRlsActive(): boolean {
+  if (process.env['ENABLE_PHYSICAL_RLS'] === 'true') return true;
+  if (process.env['ENABLE_PHYSICAL_RLS'] === 'false') return false;
+  return process.env['NODE_ENV'] !== 'test' && process.env['VITEST'] !== 'true';
+}
+
+async function applyTenantRlsGuc(tx: unknown, tenantId: string): Promise<void> {
+  const rawTx = tx as Partial<RawSqlExecutor> | null | undefined;
+  if (rawTx && typeof rawTx.$executeRaw === 'function') {
+    await rawTx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true), set_config('app.bypass_rls', 'off', true)`;
+  }
 }
 
 interface PrismaErrorWithCode extends Error {
@@ -76,9 +110,10 @@ function createNotFoundError(message: string): PrismaErrorWithCode {
   return error;
 }
 
-function getDelegateClient(model: string): TenantDelegateClient {
+function getDelegateClient(model: string, clientOverride?: unknown): TenantDelegateClient {
   const delegate = toDelegateKey(model);
-  const clientRecord = prisma as unknown as Record<string, TenantDelegateClient | undefined>;
+  const activeClient = clientOverride ?? tenantRlsStorage.getStore()?.tx ?? prisma;
+  const clientRecord = activeClient as unknown as Record<string, TenantDelegateClient | undefined>;
   const client = clientRecord[delegate];
   if (!client) {
     throw new Error(`Prisma delegate "${delegate}" not found for model "${model}"`);
@@ -111,64 +146,165 @@ export function getTenantPrisma(tenantId: string, userId?: string): PrismaClient
     throw new Error('userId es requerido para la auditoría');
   }
 
-  return prisma.$extends({
+  async function runScopedOperation<T>(
+    executeWithTx: (txOverride?: unknown) => Promise<T>,
+    fallbackDirect: () => Promise<T>
+  ): Promise<T> {
+    const active = tenantRlsStorage.getStore();
+    if (active && active.tenantId === tenantId) {
+      return fallbackDirect();
+    }
+    if (!isPhysicalRlsActive() || typeof prisma.$transaction !== 'function') {
+      return fallbackDirect();
+    }
+    return prisma.$transaction(async (rawTx) => {
+      await applyTenantRlsGuc(rawTx, tenantId);
+      return tenantRlsStorage.run({ tenantId, tx: rawTx }, () => executeWithTx(rawTx));
+    });
+  }
+
+  const extended = prisma.$extends({
     query: {
       $allModels: {
         async findMany({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).findMany(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).findMany(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async findFirst({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).findFirst(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).findFirst(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async findUnique({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).findFirst(args),
+              () => query(args)
+            );
+          }
           const { where, select, include, ...rest } = args ?? {};
           const newArgs: QueryArgs = { ...rest, where: { ...(where ?? {}), tenantId } };
           if (select) newArgs.select = select;
           if (include) newArgs.include = include;
-          return getDelegateClient(model).findFirst(newArgs);
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).findFirst(newArgs),
+            () => getDelegateClient(model).findFirst(newArgs)
+          );
         },
 
         async findUniqueOrThrow({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).findFirstOrThrow(args),
+              () => query(args)
+            );
+          }
           const { where, select, include, ...rest } = args ?? {};
           const newArgs: QueryArgs = { ...rest, where: { ...(where ?? {}), tenantId } };
           if (select) newArgs.select = select;
           if (include) newArgs.include = include;
-          return getDelegateClient(model).findFirstOrThrow(newArgs);
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).findFirstOrThrow(newArgs),
+            () => getDelegateClient(model).findFirstOrThrow(newArgs)
+          );
         },
 
         async findFirstOrThrow({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).findFirstOrThrow(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).findFirstOrThrow(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async count({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).count(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).count(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async aggregate({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).aggregate(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).aggregate(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async groupBy({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).groupBy(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).groupBy(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async deleteMany({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          return query({ ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } });
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).deleteMany(args),
+              () => query(args)
+            );
+          }
+          const scopedArgs = { ...(args ?? {}), where: { ...(args?.where ?? {}), tenantId } };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).deleteMany(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async create({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).create(args ?? { data: {} }),
+              () => query(args)
+            );
+          }
           const rawData = (!Array.isArray(args?.data) ? args?.data : undefined) ?? {};
           const data = withAuditFields(
             model,
@@ -176,11 +312,20 @@ export function getTenantPrisma(tenantId: string, userId?: string): PrismaClient
             { ...rawData, tenantId },
             { created: true, updated: true }
           );
-          return query({ ...(args ?? {}), data });
+          const scopedArgs = { ...(args ?? {}), data };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).create(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async createMany({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).createMany(args ?? { data: [] }),
+              () => query(args)
+            );
+          }
           const data = args?.data;
           const enrichedData = Array.isArray(data)
             ? data.map((item) =>
@@ -192,86 +337,198 @@ export function getTenantPrisma(tenantId: string, userId?: string): PrismaClient
                 { ...(data ?? {}), tenantId },
                 { created: true, updated: true }
               );
-          return query({ ...(args ?? {}), data: enrichedData });
+          const scopedArgs = { ...(args ?? {}), data: enrichedData };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).createMany(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async update({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          const scopedWhere = { ...(args?.where ?? {}), tenantId };
-          const record = await getDelegateClient(model).findFirst({
-            where: scopedWhere,
-            select: { id: true },
-          });
-          if (!record) {
-            throw createNotFoundError('Record to update not found or unauthorized.');
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).update(args ?? { where: {}, data: {} }),
+              () => query(args)
+            );
           }
+          const scopedWhere = { ...(args?.where ?? {}), tenantId };
           const rawData = (!Array.isArray(args?.data) ? args?.data : undefined) ?? {};
           const data = withAuditFields(model, userId, rawData, { updated: true });
-          return query({ ...(args ?? {}), where: scopedWhere, data });
+
+          return runScopedOperation(
+            async (tx) => {
+              const delegate = getDelegateClient(model, tx);
+              const record = await delegate.findFirst({ where: scopedWhere, select: { id: true } });
+              if (!record) {
+                throw createNotFoundError('Record to update not found or unauthorized.');
+              }
+              return delegate.update({ ...(args ?? {}), where: scopedWhere, data });
+            },
+            async () => {
+              const record = await getDelegateClient(model).findFirst({
+                where: scopedWhere,
+                select: { id: true },
+              });
+              if (!record) {
+                throw createNotFoundError('Record to update not found or unauthorized.');
+              }
+              return query({ ...(args ?? {}), where: scopedWhere, data });
+            }
+          );
         },
 
         async upsert({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).update(args ?? { where: {}, data: {} }),
+              () => query(args)
+            );
+          }
           const scopedWhere = { ...(args?.where ?? {}), tenantId };
-          const delegateClient = getDelegateClient(model);
-          const existing = await delegateClient.findFirst({
-            where: scopedWhere,
-            select: { id: true },
-          });
-
           const { select, include } = args ?? {};
           const projection: QueryArgs = {
             ...(select ? { select } : {}),
             ...(include ? { include } : {}),
           };
 
-          if (existing) {
-            const updateData = withAuditFields(
+          const executeUpsert = async (tx?: unknown) => {
+            const delegateClient = getDelegateClient(model, tx);
+            const existing = await delegateClient.findFirst({
+              where: scopedWhere,
+              select: { id: true },
+            });
+
+            if (existing) {
+              const updateData = withAuditFields(
+                model,
+                userId,
+                args?.update ?? {},
+                { updated: true }
+              );
+              return delegateClient.update({
+                where: scopedWhere,
+                data: updateData,
+                ...projection,
+              });
+            }
+
+            const createData = withAuditFields(
               model,
               userId,
-              args?.update ?? {},
-              { updated: true }
+              { ...(args?.create ?? {}), tenantId },
+              { created: true, updated: true }
             );
-            return delegateClient.update({
-              where: scopedWhere,
-              data: updateData,
+            return delegateClient.create({
+              data: createData,
               ...projection,
             });
-          }
+          };
 
-          const createData = withAuditFields(
-            model,
-            userId,
-            { ...(args?.create ?? {}), tenantId },
-            { created: true, updated: true }
+          return runScopedOperation(
+            (tx) => executeUpsert(tx),
+            () => executeUpsert()
           );
-          return delegateClient.create({
-            data: createData,
-            ...projection,
-          });
         },
 
         async updateMany({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).updateMany(args ?? { data: {} }),
+              () => query(args)
+            );
+          }
           const where = { ...(args?.where ?? {}), tenantId };
           const rawData = (!Array.isArray(args?.data) ? args?.data : undefined) ?? {};
           const data = withAuditFields(model, userId, rawData, { updated: true });
-          return query({ ...(args ?? {}), where, data });
+          const scopedArgs = { ...(args ?? {}), where, data };
+          return runScopedOperation(
+            (tx) => getDelegateClient(model, tx).updateMany(scopedArgs),
+            () => query(scopedArgs)
+          );
         },
 
         async delete({ model, args, query }: ModelQueryParams) {
-          if (!isTenantModel(model)) return query(args);
-          const scopedWhere = { ...(args?.where ?? {}), tenantId };
-          const record = await getDelegateClient(model).findFirst({
-            where: scopedWhere,
-            select: { id: true },
-          });
-          if (!record) {
-            throw createNotFoundError('Record to delete not found or unauthorized.');
+          if (!isTenantModel(model)) {
+            return runScopedOperation(
+              (tx) => getDelegateClient(model, tx).delete(args ?? { where: {} }),
+              () => query(args)
+            );
           }
-          return query({ ...(args ?? {}), where: scopedWhere });
+          const scopedWhere = { ...(args?.where ?? {}), tenantId };
+
+          return runScopedOperation(
+            async (tx) => {
+              const delegate = getDelegateClient(model, tx);
+              const record = await delegate.findFirst({ where: scopedWhere, select: { id: true } });
+              if (!record) {
+                throw createNotFoundError('Record to delete not found or unauthorized.');
+              }
+              return delegate.delete({ ...(args ?? {}), where: scopedWhere });
+            },
+            async () => {
+              const record = await getDelegateClient(model).findFirst({
+                where: scopedWhere,
+                select: { id: true },
+              });
+              if (!record) {
+                throw createNotFoundError('Record to delete not found or unauthorized.');
+              }
+              return query({ ...(args ?? {}), where: scopedWhere });
+            }
+          );
         },
       },
+    },
+  });
+
+  // Preserve unit-test mock shape when $extends returns a test double without $transaction
+  const extRecord = extended as unknown as Record<string, unknown>;
+  if (typeof extRecord['$transaction'] !== 'function') {
+    return extended as unknown as PrismaClient;
+  }
+
+  return new Proxy(extended, {
+    get(target, prop, receiver) {
+      if (prop === '$transaction') {
+        return (arg: unknown, options?: unknown) => {
+          if (typeof arg === 'function') {
+            return (target.$transaction as (fn: (tx: unknown) => Promise<unknown>, opts?: unknown) => Promise<unknown>)(
+              async (tx) => {
+                if (isPhysicalRlsActive()) {
+                  await applyTenantRlsGuc(tx, tenantId);
+                }
+                return tenantRlsStorage.run({ tenantId, tx }, () =>
+                  (arg as (tx: unknown) => Promise<unknown>)(tx)
+                );
+              },
+              options
+            );
+          }
+          return (target.$transaction as (ops: unknown, opts?: unknown) => Promise<unknown>)(arg, options);
+        };
+      }
+
+      if (prop === '$queryRaw' || prop === '$executeRaw') {
+        const methodName = prop;
+        return (strings: TemplateStringsArray, ...values: unknown[]) => {
+          const active = tenantRlsStorage.getStore();
+          if (active && active.tenantId === tenantId) {
+            const activeTx = active.tx as Record<string, (...a: unknown[]) => Promise<unknown>>;
+            return activeTx[methodName]!(strings, ...values);
+          }
+          if (!isPhysicalRlsActive()) {
+            const targetRecord = target as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+            return targetRecord[methodName]!(strings, ...values);
+          }
+          return prisma.$transaction(async (rawTx) => {
+            await applyTenantRlsGuc(rawTx, tenantId);
+            const rawTxRecord = rawTx as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+            return rawTxRecord[methodName]!(strings, ...values);
+          });
+        };
+      }
+
+      return Reflect.get(target, prop, receiver);
     },
   }) as unknown as PrismaClient;
 }

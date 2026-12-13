@@ -1,6 +1,6 @@
 import 'server-only';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { ITicketRepository, TicketFilters, TicketCreateInput, TicketUpdateInput, TicketWithRelations } from '../interfaces/ticket.repository.interface';
 import { TicketStatus, TicketPriority } from '@prisma/client';
 import { SAFE_USER_SELECT, PUBLIC_USER_SELECT } from '@/lib/prisma-selects';
@@ -51,48 +51,54 @@ export class PrismaTicketRepository implements ITicketRepository {
 
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
         if (isUuid) {
-            let ticket = await prisma.ticket.findUnique({
-                where: { id },
-                select: PUBLIC_TICKET_SELECT,
-            });
-
-            if (!ticket) {
-                ticket = await prisma.ticket.findFirst({
-                    where: {
-                        publicAccessToken: id,
-                    },
+            return runWithSystemContext(async (db) => {
+                let ticket = await db.ticket.findUnique({
+                    where: { id },
                     select: PUBLIC_TICKET_SELECT,
                 });
-            }
 
-            return ticket;
+                if (!ticket) {
+                    ticket = await db.ticket.findFirst({
+                        where: {
+                            publicAccessToken: id,
+                        },
+                        select: PUBLIC_TICKET_SELECT,
+                    });
+                }
+
+                return ticket;
+            });
         }
 
         const isUuidPrefix = /^[0-9a-f]{8}$/i.test(id);
         if (isUuidPrefix) {
             const lowerPrefix = id.toLowerCase();
-            return await prisma.ticket.findFirst({
-                where: {
-                    id: {
-                        gte: `${lowerPrefix}-0000-0000-0000-000000000000`,
-                        lte: `${lowerPrefix}-ffff-ffff-ffff-ffffffffffff`,
+            return runWithSystemContext((db) =>
+                db.ticket.findFirst({
+                    where: {
+                        id: {
+                            gte: `${lowerPrefix}-0000-0000-0000-000000000000`,
+                            lte: `${lowerPrefix}-ffff-ffff-ffff-ffffffffffff`,
+                        },
                     },
-                },
-                select: PUBLIC_TICKET_SELECT,
-            });
+                    select: PUBLIC_TICKET_SELECT,
+                })
+            );
         }
 
         const isTicketNumber = /^[A-Z]{2,6}-\d{4}-\d{3,8}$/i.test(id);
         if (isTicketNumber) {
-            return await prisma.ticket.findFirst({
-                where: {
-                    ticketNumber: {
-                        equals: id.toUpperCase(),
-                        mode: 'insensitive',
+            return runWithSystemContext((db) =>
+                db.ticket.findFirst({
+                    where: {
+                        ticketNumber: {
+                            equals: id.toUpperCase(),
+                            mode: 'insensitive',
+                        },
                     },
-                },
-                select: PUBLIC_TICKET_SELECT,
-            });
+                    select: PUBLIC_TICKET_SELECT,
+                })
+            );
         }
 
         // Buscar por número de teléfono del cliente (formato: +502 XXXX-XXXX o similar).
@@ -101,24 +107,26 @@ export class PrismaTicketRepository implements ITicketRepository {
         const phonePattern = /^[\d\s\-\+\(\)]+$/;
         const normalizedPhone = id.replace(/\D/g, '');
         if (phonePattern.test(id) && normalizedPhone.length >= 7) {
-            const candidates = await prisma.ticket.findMany({
-                where: {
-                    customer: {
-                        phone: { not: null },
-                    },
-                },
-                select: {
-                    ...PUBLIC_TICKET_SELECT,
-                    tenantId: true,
-                    customer: {
-                        select: {
-                            phone: true,
+            const candidates = await runWithSystemContext((db) =>
+                db.ticket.findMany({
+                    where: {
+                        customer: {
+                            phone: { not: null },
                         },
                     },
-                },
-                orderBy: { createdAt: 'desc' },
-                take: 100,
-            });
+                    select: {
+                        ...PUBLIC_TICKET_SELECT,
+                        tenantId: true,
+                        customer: {
+                            select: {
+                                phone: true,
+                            },
+                        },
+                    },
+                    orderBy: { createdAt: 'desc' },
+                    take: 100,
+                })
+            );
 
             const matches = candidates.filter(
                 (candidate) =>

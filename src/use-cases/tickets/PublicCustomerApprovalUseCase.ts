@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
+import { runWithSystemContext } from "@/lib/system-prisma";
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
@@ -55,7 +55,6 @@ export class PublicCustomerApprovalUseCase {
         const cleanId = ticketId.trim();
         const candidateToken = (approvalToken || cleanId).trim();
         const isUuid = UUID_REGEX.test(cleanId);
-        const globalDb = deps?.globalDb ?? prisma;
 
         // 1. Localizar el ticket sin requerir sesion de dashboard (acceso publico seguro por UUID/token)
         const where = isUuid
@@ -67,10 +66,17 @@ export class PublicCustomerApprovalUseCase {
             throw new Error("Token de aprobación público inválido");
         }
 
-        const publicTicket = await globalDb.ticket.findFirst({
-            where,
-            include: PUBLIC_TICKET_INCLUDE,
-        });
+        const publicTicket = deps?.globalDb
+            ? await deps.globalDb.ticket.findFirst({
+                where,
+                include: PUBLIC_TICKET_INCLUDE,
+            })
+            : await runWithSystemContext((db) =>
+                db.ticket.findFirst({
+                    where,
+                    include: PUBLIC_TICKET_INCLUDE,
+                })
+            );
 
         if (!publicTicket) {
             throw new Error("Ticket no encontrado");

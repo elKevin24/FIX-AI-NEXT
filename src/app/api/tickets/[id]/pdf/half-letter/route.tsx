@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
@@ -53,10 +53,12 @@ export async function GET(
         let ticket: HalfLetterTicket | null;
 
         if (isSuperAdminUser) {
-            ticket = await prisma.ticket.findUnique({
-                where: { id },
-                include: ticketInclude,
-            });
+            ticket = await runWithSystemContext((db) =>
+                db.ticket.findUnique({
+                    where: { id },
+                    include: ticketInclude,
+                })
+            );
         } else {
             const tenantPrisma = getTenantPrisma(tenantId);
             ticket = await tenantPrisma.ticket.findUnique({

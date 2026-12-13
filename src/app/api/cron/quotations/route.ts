@@ -1,6 +1,6 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { checkExpiringQuotations, alertExpiringQuotations } from '@/lib/quotation-cron';
 import crypto from 'crypto';
 
@@ -26,9 +26,11 @@ export async function GET(request: Request) {
     }
 
   try {
-    const tenants = await prisma.tenant.findMany({
-      select: { id: true },
-    });
+    const tenants = await runWithSystemContext((db) =>
+      db.tenant.findMany({
+        select: { id: true },
+      })
+    );
 
     let totalExpired = 0;
     let totalAlerted = 0;

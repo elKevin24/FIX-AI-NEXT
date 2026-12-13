@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { renderToStream } from '@react-pdf/renderer';
 import { InvoicePDF } from '@/components/pdf/InvoicePDF';
@@ -19,24 +20,35 @@ export async function GET(
         const { id } = await params;
         const isSuperAdminUser = isSuperAdmin(session.user);
 
-        // Buscar la factura con toda la información necesaria
-        const invoice = await prisma.invoice.findUnique({
-            where: { id },
-            include: {
-                tenant: true,
-                customer: true,
-                ticket: {
-                    include: {
-                        partsUsed: {
-                            include: {
-                                part: true
-                            }
+        const invoiceInclude = {
+            tenant: true,
+            customer: true,
+            ticket: {
+                include: {
+                    partsUsed: {
+                        include: {
+                            part: true
                         }
                     }
-                },
-                payments: true
+                }
             },
-        });
+            payments: true
+        } as const;
+
+        // Buscar la factura con toda la información necesaria
+        const invoice = isSuperAdminUser
+            ? await runWithSystemContext((db) =>
+                db.invoice.findUnique({
+                    where: { id },
+                    include: invoiceInclude,
+                })
+            )
+            : session.user.tenantId
+                ? await getTenantPrisma(session.user.tenantId, session.user.id).invoice.findUnique({
+                    where: { id },
+                    include: invoiceInclude,
+                })
+                : null;
 
         if (!invoice) {
             return NextResponse.json({ error: 'Factura no encontrada' }, { status: 404 });

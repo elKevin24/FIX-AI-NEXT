@@ -1,4 +1,5 @@
-import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
 import { isAdmin as checkIsAdmin, hasPermission } from '@/lib/auth-utils';
@@ -49,23 +50,33 @@ export default async function EditPartPage({ params }: Props) {
     }
 
     const isSuperAdminUser = isSuperAdmin(session.user);
-
-    const part = await prisma.part.findUnique({
-        where: { id },
-        include: {
-            tenant: {
-                select: {
-                    id: true,
-                    name: true,
-                },
-            },
-            usages: {
-                select: {
-                    id: true,
-                },
+    const partInclude = {
+        tenant: {
+            select: {
+                id: true,
+                name: true,
             },
         },
-    });
+        usages: {
+            select: {
+                id: true,
+            },
+        },
+    } as const;
+
+    const part = isSuperAdminUser
+        ? await runWithSystemContext((db) =>
+            db.part.findUnique({
+                where: { id },
+                include: partInclude,
+            })
+        )
+        : session.user.tenantId
+            ? await getTenantPrisma(session.user.tenantId, session.user.id).part.findUnique({
+                where: { id },
+                include: partInclude,
+            })
+            : null;
 
     if (!part) {
         notFound();

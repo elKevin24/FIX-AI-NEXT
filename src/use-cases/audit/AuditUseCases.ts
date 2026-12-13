@@ -1,5 +1,5 @@
 import 'server-only';
-import { prisma } from "@/lib/prisma";
+import { runWithSystemContext } from "@/lib/system-prisma";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { IAuditLogRepository, PrismaAuditLogRepository } from "@/lib/repositories";
 import { AuditAction, AuditModule, Prisma } from "@prisma/client";
@@ -62,25 +62,29 @@ export class CreateSessionLogUseCase {
 
 export class EndSessionLogUseCase {
   static async execute(token: string, reason: string = 'LOGOUT') {
-    return await prisma.sessionLog.update({
-      where: { sessionToken: token },
-      data: {
-        status: 'LOGGED_OUT',
-        logoutAt: new Date(),
-        metadata: { reason },
-      },
-    });
+    return await runWithSystemContext((db) =>
+      db.sessionLog.update({
+        where: { sessionToken: token },
+        data: {
+          status: 'LOGGED_OUT',
+          logoutAt: new Date(),
+          metadata: { reason },
+        },
+      })
+    );
   }
 }
 
 export class UpdateSessionActivityUseCase {
   static async execute(token: string) {
-    return await prisma.sessionLog.update({
-      where: { sessionToken: token },
-      data: {
-        lastActivityAt: new Date(),
-      },
-    });
+    return await runWithSystemContext((db) =>
+      db.sessionLog.update({
+        where: { sessionToken: token },
+        data: {
+          lastActivityAt: new Date(),
+        },
+      })
+    );
   }
 }
 
@@ -137,39 +141,41 @@ export class CheckSuspiciousActivityUseCase {
   static async execute(ipAddress: string, email?: string) {
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
 
-    const failedByIp = await prisma.auditLog.count({
-      where: {
-        ipAddress,
-        action: 'LOGIN_FAILED',
-        createdAt: { gte: fifteenMinutesAgo },
-      },
-    });
-
-    if (failedByIp >= 10) {
-      return { suspicious: true, reason: 'TOO_MANY_FAILED_LOGINS_IP', count: failedByIp };
-    }
-
-    if (email) {
-      const failedByEmail = await prisma.auditLog.count({
+    return runWithSystemContext(async (db) => {
+      const failedByIp = await db.auditLog.count({
         where: {
-          metadata: { path: ['email'], equals: email },
+          ipAddress,
           action: 'LOGIN_FAILED',
           createdAt: { gte: fifteenMinutesAgo },
         },
       });
 
-      if (failedByEmail >= 5) {
-        return { suspicious: true, reason: 'TOO_MANY_FAILED_LOGINS_EMAIL', count: failedByEmail };
+      if (failedByIp >= 10) {
+        return { suspicious: true, reason: 'TOO_MANY_FAILED_LOGINS_IP', count: failedByIp };
       }
-    }
 
-    return { suspicious: false };
+      if (email) {
+        const failedByEmail = await db.auditLog.count({
+          where: {
+            metadata: { path: ['email'], equals: email },
+            action: 'LOGIN_FAILED',
+            createdAt: { gte: fifteenMinutesAgo },
+          },
+        });
+
+        if (failedByEmail >= 5) {
+          return { suspicious: true, reason: 'TOO_MANY_FAILED_LOGINS_EMAIL', count: failedByEmail };
+        }
+      }
+
+      return { suspicious: false };
+    });
   }
 }
 
 export class RunLogsMaintenanceUseCase {
   static async execute() {
-    await prisma.$executeRaw`SELECT purge_old_audit_data();`;
+    await runWithSystemContext((db) => db.$executeRaw`SELECT purge_old_audit_data();`);
     return { success: true, message: 'Maintenance executed successfully' };
   }
 }

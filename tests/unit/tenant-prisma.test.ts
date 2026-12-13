@@ -342,3 +342,79 @@ describe('delete', () => {
     expect(fakeQuery).toHaveBeenCalledWith({ where: { id: 'p1', tenantId: TENANT } });
   });
 });
+
+describe('contexto RLS físico (#88)', () => {
+  it('envuelve operaciones sueltas en $transaction fijando app.current_tenant_id cuando ENABLE_PHYSICAL_RLS=true', async () => {
+    const prev = process.env['ENABLE_PHYSICAL_RLS'];
+    process.env['ENABLE_PHYSICAL_RLS'] = 'true';
+
+    const txMock = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
+      ticket: { findMany: vi.fn().mockResolvedValue([{ id: 't-rls' }]) },
+    };
+    const rootTx = vi.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock));
+    (mockPrisma as any).$transaction = rootTx;
+
+    try {
+      const h = getHandlers();
+      const res = await h.findMany({ model: 'Ticket', args: { where: { status: 'OPEN' } }, query: vi.fn() });
+      expect(res).toEqual([{ id: 't-rls' }]);
+      expect(rootTx).toHaveBeenCalledTimes(1);
+      expect(txMock.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(txMock.ticket.findMany).toHaveBeenCalledWith({
+        where: { status: 'OPEN', tenantId: TENANT },
+      });
+    } finally {
+      delete (mockPrisma as any).$transaction;
+      if (prev === undefined) delete process.env['ENABLE_PHYSICAL_RLS'];
+      else process.env['ENABLE_PHYSICAL_RLS'] = prev;
+    }
+  });
+
+  it('reutiliza el tx activo en $transaction y evita que update/findUnique escapen al cliente global', async () => {
+    mockPrisma.ticket.findFirst.mockClear();
+    const prev = process.env['ENABLE_PHYSICAL_RLS'];
+    process.env['ENABLE_PHYSICAL_RLS'] = 'true';
+
+    const txMock = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
+      ticket: {
+        findFirst: vi.fn().mockResolvedValue({ id: 't1' }),
+        update: vi.fn().mockResolvedValue({ id: 't1', title: 'Updated' }),
+      },
+    };
+    const extTx = vi.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock));
+    mockPrisma.$extends.mockImplementationOnce((ext: any) => ({
+      __isExtended: true,
+      query: ext.query,
+      $transaction: extTx,
+    }));
+    const rootTx = vi.fn();
+    (mockPrisma as any).$transaction = rootTx;
+
+    try {
+      const db = getTenantPrisma(TENANT, USER);
+      const result = await db.$transaction(async () => {
+        return ((db as any).query.$allModels.update as Handler)({
+          model: 'Ticket',
+          args: { where: { id: 't1' }, data: { title: 'Updated' } },
+          query: vi.fn((args: any) => txMock.ticket.update(args)),
+        });
+      });
+
+      expect(result).toEqual({ id: 't1', title: 'Updated' });
+      expect(extTx).toHaveBeenCalledTimes(1);
+      expect(rootTx).not.toHaveBeenCalled();
+      expect(txMock.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(txMock.ticket.findFirst).toHaveBeenCalledWith({
+        where: { id: 't1', tenantId: TENANT },
+        select: { id: true },
+      });
+      expect(mockPrisma.ticket.findFirst).not.toHaveBeenCalled();
+    } finally {
+      delete (mockPrisma as any).$transaction;
+      if (prev === undefined) delete process.env['ENABLE_PHYSICAL_RLS'];
+      else process.env['ENABLE_PHYSICAL_RLS'] = prev;
+    }
+  });
+});

@@ -1,4 +1,5 @@
-import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { auth } from '@/auth';
 import { isSuperAdmin } from '@/lib/authz';
 import { isAdmin, hasPermission, canModifyUser } from '@/lib/auth-utils';
@@ -31,24 +32,34 @@ export default async function EditUserPage({ params }: Props) {
     }
 
     const isSuperAdminUser = isSuperAdmin(session.user);
-
-    const user = await prisma.user.findUnique({
-        where: { id },
-        select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            name: true,
-            email: true,
-            role: true,
-            tenantId: true,
-            tenant: {
-                select: {
-                    name: true,
-                },
+    const userSelect = {
+        id: true,
+        firstName: true,
+        lastName: true,
+        name: true,
+        email: true,
+        role: true,
+        tenantId: true,
+        tenant: {
+            select: {
+                name: true,
             },
         },
-    });
+    } as const;
+
+    const user = isSuperAdminUser
+        ? await runWithSystemContext((db) =>
+            db.user.findUnique({
+                where: { id },
+                select: userSelect,
+            })
+        )
+        : session.user.tenantId
+            ? await getTenantPrisma(session.user.tenantId, session.user.id).user.findUnique({
+                where: { id },
+                select: userSelect,
+            })
+            : null;
 
     if (!user) {
         notFound();
@@ -59,10 +70,17 @@ export default async function EditUserPage({ params }: Props) {
         redirect('/dashboard/users');
     }
 
-    const specializationRows = await prisma.technicianSpecialization.findMany({
-        where: { userId: id },
-        select: { specialization: true },
-    });
+    const specializationRows = isSuperAdminUser
+        ? await runWithSystemContext((db) =>
+            db.technicianSpecialization.findMany({
+                where: { userId: id },
+                select: { specialization: true },
+            })
+        )
+        : await getTenantPrisma(user.tenantId, session.user.id).technicianSpecialization.findMany({
+            where: { userId: id },
+            select: { specialization: true },
+        });
 
     if (!canModifyUser(currentUserRole, user.role, user.id === session.user.id)) {
         return (
