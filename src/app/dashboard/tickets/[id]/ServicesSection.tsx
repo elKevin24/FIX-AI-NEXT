@@ -130,7 +130,7 @@ export default function ServicesSection({ ticketId, servicesUsed, availableServi
                                 {servicesUsed.map((usage) => (
                                     <tr key={usage.id} className={styles['tableRow']}>
                                         <td><strong>{usage.name}</strong></td>
-                                        <td className={styles['textMuted']}>{new Date(usage.createdAt).toLocaleDateString()}</td>
+                                        <td className={styles['textMuted']}>{new Date(usage.createdAt).toLocaleDateString('es-GT', { timeZone: 'UTC' })}</td>
                                         <td style={{ textAlign: 'right' }}><strong>Q{Number(usage.laborCost).toFixed(2)}</strong></td>
                                         <td style={{ textAlign: 'center' }}>
                                             <form action={removeAction}>
