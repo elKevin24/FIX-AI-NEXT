@@ -100,3 +100,9 @@ El conocimiento hoy está concentrado en una persona. Procedimiento mínimo:
 - **Vercel:** *Deployments → … → Promote to Production* sobre el deployment anterior (instantáneo).
 - **Código:** revertir el commit de `master` (`git revert <sha>`), nunca reescribir `master` protegido.
 - **Datos:** si el deploy incluyó migración destructiva, usar Neon PITR a antes del deploy (§3) y considerar `prisma migrate deploy` sobre el schema restaurado.
+
+## 10. RLS físico en PostgreSQL (#88)
+
+- Las políticas RLS están en `prisma/migrations/20261209063000_ola6_neon_rls_policies` y leen `app.current_tenant_id` / `app.bypass_rls`.
+- Para que el aislamiento físico sea efectivo, la app debe conectarse con el rol no-owner `app_user` (sin `BYPASSRLS` ni ownership de tablas) y cada operación debe correr en un contexto transaccional: usa `withTenantRlsContext(db, tenantId, fn)` o `withSystemRlsContext(db, fn)` de `src/lib/rls-context.ts` (fijan el GUC con `set_config(..., true)` = `SET LOCAL`).
+- Mientras se siga usando el rol owner de Neon, las políticas son permisivas y estos helpers son inocuos; con `app_user` son obligatorios en los límites de request.
