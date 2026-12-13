@@ -120,6 +120,90 @@ test.describe('Multi-Tenant Isolation (IDOR) & RBAC Matrix', () => {
     }
   });
 
+  test('Tenant 1 Admin cannot read Tenant 2 ticket PDFs (half-letter, delivery-receipt, work-order)', async ({ browser }) => {
+    // Descubrir un ticket real del Tenant 2 con su propio admin.
+    const t2Context = await browser.newContext({ storageState: AUTH_STATES.t2Admin });
+    const t2TicketsRes = await t2Context.request.get('/api/tickets');
+    expect(t2TicketsRes.ok()).toBeTruthy();
+    const t2TicketsBody = await t2TicketsRes.json();
+    const t2Tickets = Array.isArray(t2TicketsBody) ? t2TicketsBody : t2TicketsBody.tickets || [];
+    expect(t2Tickets.length).toBeGreaterThan(0);
+    const t2Ticket = t2Tickets[0];
+    const t2TicketId = t2Ticket.id as string;
+    const t2TicketTitle = t2Ticket.title as string;
+    await t2Context.close();
+
+    const t1Context = await browser.newContext({ storageState: AUTH_STATES.t1Admin });
+    try {
+      for (const pdfPath of ['half-letter', 'delivery-receipt', 'work-order']) {
+        const res = await t1Context.request.get(`/api/tickets/${t2TicketId}/pdf/${pdfPath}`);
+        expect([403, 404], `${pdfPath} must not leak Tenant 2 ticket data`).toContain(res.status());
+        expect(res.headers()['content-type'] ?? '').not.toContain('application/pdf');
+        const body = await res.text();
+        expect(body).not.toContain(t2TicketTitle);
+      }
+    } finally {
+      await t1Context.close();
+    }
+  });
+
+  test('Tenant 1 Admin cannot download Tenant 2 ticket attachments', async ({ browser }) => {
+    // En un servidor de producción sin Blob configurado la subida responde 503
+    // (solo el servidor de desarrollo usa el fallback data: URL).
+    const storageUnavailable =
+      !process.env['BLOB_READ_WRITE_TOKEN'] &&
+      (process.env['E2E_PROD_SERVER'] === 'true' || Boolean(process.env['CI']));
+    test.skip(storageUnavailable, 'BLOB_READ_WRITE_TOKEN no configurado en servidor de producción');
+
+    const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const t2Context = await browser.newContext({ storageState: AUTH_STATES.t2Admin });
+    let attachmentId: string | undefined;
+    let t2TicketId: string | undefined;
+
+    try {
+      const t2TicketsRes = await t2Context.request.get('/api/tickets');
+      expect(t2TicketsRes.ok()).toBeTruthy();
+      const t2TicketsBody = await t2TicketsRes.json();
+      const t2Tickets = Array.isArray(t2TicketsBody) ? t2TicketsBody : t2TicketsBody.tickets || [];
+      expect(t2Tickets.length).toBeGreaterThan(0);
+      t2TicketId = t2Tickets[0].id as string;
+
+      // Crear un adjunto único en el ticket del Tenant 2 con su propio admin.
+      const uploadRes = await t2Context.request.post(
+        `/api/tickets/${t2TicketId}/attachments`,
+        {
+          multipart: {
+            file: {
+              name: `qa-idor-${runId}.txt`,
+              mimeType: 'text/plain',
+              buffer: Buffer.from(`adjunto QA IDOR ${runId}`),
+            },
+          },
+        }
+      );
+      expect(uploadRes.ok()).toBeTruthy();
+      attachmentId = (await uploadRes.json()).id as string;
+
+      const t1Context = await browser.newContext({ storageState: AUTH_STATES.t1Admin });
+      try {
+        const res = await t1Context.request.get(
+          `/api/tickets/${t2TicketId}/attachments/${attachmentId}`
+        );
+        expect([403, 404], 'attachment must not leak Tenant 2 data').toContain(res.status());
+        expect(res.headers()['content-type'] ?? '').not.toContain('application/octet-stream');
+      } finally {
+        await t1Context.close();
+      }
+    } finally {
+      if (attachmentId) {
+        await t2Context.request
+          .delete(`/api/tickets/${t2TicketId}/attachments?attachmentId=${attachmentId}`)
+          .catch(() => undefined);
+      }
+      await t2Context.close();
+    }
+  });
+
   test('Secondary auth pages render cleanly (/forgot-password, /reset-password, /dashboard/profile/change-password)', async ({ browser }) => {
     const anonContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const anonPage = await anonContext.newPage();
