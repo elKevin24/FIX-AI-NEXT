@@ -57,6 +57,7 @@ model User {
   tenantId             String           @db.Uuid
   isActive             Boolean          @default(true)
   passwordMustChange   Boolean          @default(false)
+  emailVerifiedAt      DateTime? // Verificación informativa de email (#86)
   lastLoginAt          DateTime?
   failedLoginAttempts  Int              @default(0)
   lockedUntil          DateTime?

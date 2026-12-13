@@ -55,6 +55,16 @@ const es = {
   'technicianAssigned.problem': 'Problema',
   'technicianAssigned.button': 'Gestionar Ticket',
   'technicianAssigned.subject': '[FIX-AI] Asignación: #{ticket}',
+
+  'verifyEmail.preview': 'Verifica tu correo electrónico',
+  'verifyEmail.heading': 'Verifica tu Correo',
+  'verifyEmail.body':
+    'Gracias por registrar tu taller en FIX-AI. Confirma tu dirección de correo para completar la verificación de tu cuenta.',
+  'verifyEmail.button': 'Verificar Correo',
+  'verifyEmail.linkFallback': 'O copia y pega este enlace en tu navegador:',
+  'verifyEmail.expiry': 'Este enlace expira en 24 horas.',
+  'verifyEmail.ignore': 'Si no creaste esta cuenta, puedes ignorar este correo.',
+  'verifyEmail.subject': '[FIX-AI] Verifica tu correo electrónico',
 } as const;
 
 export type EmailTranslationKey = keyof typeof es;
@@ -106,6 +116,16 @@ const en: Record<EmailTranslationKey, string> = {
   'technicianAssigned.problem': 'Problem',
   'technicianAssigned.button': 'Manage Ticket',
   'technicianAssigned.subject': '[FIX-AI] Assignment: #{ticket}',
+
+  'verifyEmail.preview': 'Verify your email address',
+  'verifyEmail.heading': 'Verify your Email',
+  'verifyEmail.body':
+    'Thanks for registering your workshop with FIX-AI. Confirm your email address to complete your account verification.',
+  'verifyEmail.button': 'Verify Email',
+  'verifyEmail.linkFallback': 'Or copy and paste this link into your browser:',
+  'verifyEmail.expiry': 'This link expires in 24 hours.',
+  'verifyEmail.ignore': 'If you did not create this account, you can ignore this email.',
+  'verifyEmail.subject': '[FIX-AI] Verify your email address',
 };
 
 export const EMAIL_DICTIONARIES: Record<

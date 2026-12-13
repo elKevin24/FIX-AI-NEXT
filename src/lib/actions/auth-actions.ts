@@ -1,6 +1,6 @@
 'use server';
 
-import { signIn } from '@/auth';
+import { auth, signIn } from '@/auth';
 import { AuthError } from 'next-auth';
 import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -8,6 +8,10 @@ import { hash } from 'bcryptjs';
 import { validatePassword } from '@/lib/password-utils';
 import { RegisterWorkshopSchema } from '@/lib/schemas';
 import { checkActionRateLimit } from '@/lib/rate-limit';
+import { signEmailVerificationToken } from '@/lib/email-verification';
+import { sendEmail } from '@/lib/email-service';
+import { VerifyEmail } from '@/emails/VerifyEmail';
+import { getEmailTranslator, normalizeEmailLocale } from '@/emails/i18n';
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import {
@@ -31,6 +35,43 @@ async function getClientIp(): Promise<string> {
     return headerList.get('x-forwarded-for')?.split(',')[0]?.trim() || headerList.get('x-real-ip') || '127.0.0.1';
   } catch {
     return '127.0.0.1';
+  }
+}
+
+const DEFAULT_APP_URL = 'https://fix-ai-next.vercel.app';
+
+/**
+ * Firma un token de verificación y envía el correo informativo (#86).
+ * Nunca lanza: un fallo de email no debe romper el registro ni el reenvío.
+ */
+async function sendVerificationEmail(
+  userId: string,
+  email: string,
+  locale: string = 'es',
+): Promise<boolean> {
+  try {
+    const token = signEmailVerificationToken(userId, email);
+    const appUrl =
+      process.env['APP_URL'] ||
+      process.env['NEXT_PUBLIC_APP_URL'] ||
+      DEFAULT_APP_URL;
+    const verifyLink = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+    const emailLocale = normalizeEmailLocale(locale);
+
+    const result = await sendEmail({
+      to: email,
+      subject: getEmailTranslator(emailLocale)('verifyEmail.subject'),
+      react: VerifyEmail({ verifyLink, userEmail: email, locale: emailLocale }),
+    });
+
+    if (!result.success) {
+      console.error('Failed to send verification email:', result.error);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('Failed to send verification email:', error);
+    return false;
   }
 }
 
@@ -272,8 +313,12 @@ export async function registerWorkshop(formData: FormData) {
       return { error: result.error };
     }
 
+    const verificationEmailSent = await sendVerificationEmail(result.userId, email);
+
     return {
-      success: 'Taller registrado exitosamente. Ya puedes iniciar sesión con tu cuenta de administrador.',
+      success: verificationEmailSent
+        ? 'Taller registrado exitosamente. Te enviamos un correo de verificación. Ya puedes iniciar sesión con tu cuenta de administrador.'
+        : 'Taller registrado exitosamente. No pudimos enviar el correo de verificación, pero podrás solicitar el reenvío al iniciar sesión. Ya puedes iniciar sesión con tu cuenta de administrador.',
       tenantId: result.tenantId,
     };
   } catch (error) {
@@ -281,5 +326,53 @@ export async function registerWorkshop(formData: FormData) {
     return {
       error: 'Ocurrió un error al registrar tu taller. Inténtalo nuevamente.',
     };
+  }
+}
+
+/**
+ * Reenvía el correo de verificación al usuario autenticado (#86), con rate
+ * limit por IP + usuario. La verificación es informativa: no bloquea el login.
+ */
+export async function resendVerificationEmail() {
+  try {
+    const session = await auth();
+    if (!session?.user?.id || !session.user.email) {
+      return { error: 'Debes iniciar sesión para reenviar la verificación.' };
+    }
+
+    const ip = await getClientIp();
+    const rateLimit = await checkActionRateLimit(
+      `${ip}:${session.user.id}`,
+      'resend-verification',
+      3,
+      900,
+    );
+    if (!rateLimit.success) {
+      return {
+        error: `Demasiadas solicitudes. Espera ${rateLimit.retryAfter || 900} segundos.`,
+      };
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { id: session.user.id, tenantId: session.user.tenantId },
+      select: { id: true, email: true, emailVerifiedAt: true, locale: true },
+    });
+
+    if (!user) {
+      return { error: 'No se encontró tu cuenta.' };
+    }
+
+    if (user.emailVerifiedAt) {
+      return { success: 'Tu correo electrónico ya está verificado.' };
+    }
+
+    const sent = await sendVerificationEmail(user.id, user.email, user.locale);
+
+    return sent
+      ? { success: 'Te enviamos un nuevo correo de verificación.' }
+      : { error: 'No pudimos enviar el correo de verificación. Inténtalo más tarde.' };
+  } catch (error) {
+    console.error('Resend verification error:', error);
+    return { error: 'Ocurrió un error al reenviar la verificación.' };
   }
 }

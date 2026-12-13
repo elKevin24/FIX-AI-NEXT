@@ -15,6 +15,7 @@ import TechnicianAssignedEmail from './TechnicianAssigned';
 import SLABreachEmail from './SLABreach';
 import LowStockEmail from './LowStock';
 import ResetPasswordEmail from './ResetPasswordEmail';
+import VerifyEmail from './VerifyEmail';
 
 describe('Transactional Email Templates', () => {
   describe('TicketCreatedEmail', () => {
@@ -256,6 +257,32 @@ describe('Transactional Email Templates', () => {
       );
       expect(container.textContent).toContain('frank@example.com');
       expect(container.textContent).toContain('Restablecer Contraseña');
+    });
+  });
+
+  describe('VerifyEmail (#86)', () => {
+    it('renders the verification link in Spanish by default', async () => {
+      const { container, html } = await render(
+        <VerifyEmail
+          userEmail="grace@example.com"
+          verifyLink="https://example.com/verify-email?token=abc"
+        />
+      );
+      expect(container.textContent).toContain('grace@example.com');
+      expect(container.textContent).toContain('Verifica tu Correo');
+      expect(html).toContain('https://example.com/verify-email?token=abc');
+    });
+
+    it('renders the English translation when locale is en', async () => {
+      const { container } = await render(
+        <VerifyEmail
+          userEmail="grace@example.com"
+          verifyLink="https://example.com/verify-email?token=abc"
+          locale="en"
+        />
+      );
+      expect(container.textContent).toContain('Verify your Email');
+      expect(container.textContent).toContain('This link expires in 24 hours.');
     });
   });
 });
