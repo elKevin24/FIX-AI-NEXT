@@ -3,6 +3,12 @@ import { AUTH_STATES, attachRuntimeMonitors } from './helpers/qa-helpers';
 
 test.use({ storageState: AUTH_STATES.t1Admin });
 
+// PNG 1x1 válido en memoria para adjuntos de evidencia fotográfica
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64'
+);
+
 test.describe('Full Ticket Lifecycle', () => {
   test('should complete full lifecycle from creation and fuzzy search to delivery and payment', async ({ page }) => {
     test.setTimeout(120000);
@@ -104,6 +110,42 @@ test.describe('Full Ticket Lifecycle', () => {
     await page.reload();
     await expect(page.locator(`text=${noteText}`).first()).toBeVisible({ timeout: 10000 });
 
+    // ── 6b. Upload & Verify Photo Attachment ──
+    await expect(page.getByRole('heading', { name: /Attachments \(\d+\)/ })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByRole('button', { name: 'Add File' })).toBeVisible();
+
+    let uploadedAttachmentId: string | null = null;
+    if (process.env['BLOB_READ_WRITE_TOKEN']) {
+      const photoName = `evidencia-${timestamp}.png`;
+      const uploadResPromise = page.waitForResponse(
+        (res) =>
+          res.request().method() === 'POST' &&
+          new URL(res.url()).pathname === `/api/tickets/${ticketId}/attachments`
+      );
+
+      await page.locator('input[type="file"]').setInputFiles({
+        name: photoName,
+        mimeType: 'image/png',
+        buffer: TINY_PNG,
+      });
+
+      const uploadRes = await uploadResPromise;
+      expect(uploadRes.ok()).toBeTruthy();
+      const uploaded = await uploadRes.json();
+      uploadedAttachmentId = uploaded.id as string;
+
+      await expect(page.getByTitle(photoName, { exact: true })).toBeVisible({ timeout: 15000 });
+
+      // Verificar descarga vía proxy autenticado (magic bytes PNG)
+      const proxyRes = await page.request.get(uploaded.url as string);
+      expect(proxyRes.status()).toBe(200);
+      expect(proxyRes.headers()['content-type']).toContain('image/png');
+      const bodyBuf = await proxyRes.body();
+      expect(bodyBuf.subarray(0, 4).toString('hex')).toBe('89504e47');
+    }
+
     // ── 7. Resolve (IN_PROGRESS → RESOLVED) ──
     await page.locator('button:has-text("Marcar Resuelto")').click();
     await page.locator('textarea[placeholder*="Informe de Resolución"], textarea[placeholder*="Describe brevemente"]').first().fill('Reparación completada: pantalla reemplazada, prueba de funcionamiento exitosa.');
@@ -151,6 +193,12 @@ test.describe('Full Ticket Lifecycle', () => {
     await page.reload();
     await expect(page.locator('a:has-text("Comprobante de Entrega")')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('a:has-text("Ver Factura")')).toBeVisible();
+
+    if (uploadedAttachmentId) {
+      await page.request.delete(
+        `/api/tickets/${ticketId}/attachments?attachmentId=${uploadedAttachmentId}`
+      );
+    }
 
     expect(monitors.pageErrors).toEqual([]);
     expect(monitors.http5xx).toEqual([]);
