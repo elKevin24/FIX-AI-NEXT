@@ -83,8 +83,10 @@ test.describe('Administración de usuarios (ADMIN)', () => {
         timeout: 20000,
       });
 
-      // El filtro por defecto oculta inactivos: se muestran explícitamente.
-      await page.getByLabel(/Mostrar inactivos/).check();
+      // El filtro por defecto oculta inactivos: el control es un checkbox
+      // controlado por el parámetro de URL, así que se navega con ?inactive=true
+      // (evita la carrera de check() contra el round-trip del servidor).
+      await page.goto('/dashboard/users?inactive=true');
       await expect(userRow).toBeVisible({ timeout: 20000 });
       await expect(userRow.getByText('Inactivo', { exact: true })).toBeVisible();
 
