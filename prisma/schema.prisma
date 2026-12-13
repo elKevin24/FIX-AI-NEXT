@@ -10,28 +10,28 @@ datasource db {
 }
 
 model Tenant {
-  id               String            @id @default(uuid()) @db.Uuid
-  name             String
-  slug             String            @unique
-  adminUserId      String? // FK to the primary admin user
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  auditLogs        AuditLog[]
-  sessionLogs      SessionLog[]
-  userPresences    UserPresence[]
-  cashRegisters    CashRegister[]
-  cashTransactions CashTransaction[]
-  creditNotes      CreditNote[]
-  customers        Customer[]
-  invoices         Invoice[]
-  notifications    Notification[]
-  parts            Part[]
-  payments         Payment[]
-  posSales         POSSale[]
-  posQuotations    POSQuotation[]
-  purchaseOrders   PurchaseOrder[]
-  serviceTemplates ServiceTemplate[]
-  settings         TenantSettings?
+  id                         String                     @id @default(uuid()) @db.Uuid
+  name                       String
+  slug                       String                     @unique
+  adminUserId                String? // FK to the primary admin user
+  createdAt                  DateTime                   @default(now())
+  updatedAt                  DateTime                   @updatedAt
+  auditLogs                  AuditLog[]
+  sessionLogs                SessionLog[]
+  userPresences              UserPresence[]
+  cashRegisters              CashRegister[]
+  cashTransactions           CashTransaction[]
+  creditNotes                CreditNote[]
+  customers                  Customer[]
+  invoices                   Invoice[]
+  notifications              Notification[]
+  parts                      Part[]
+  payments                   Payment[]
+  posSales                   POSSale[]
+  posQuotations              POSQuotation[]
+  purchaseOrders             PurchaseOrder[]
+  serviceTemplates           ServiceTemplate[]
+  settings                   TenantSettings?
   ticketSequences            TicketSequence[]
   posSaleSequences           POSSaleSequence[]
   invoiceSequences           InvoiceSequence[]
@@ -57,6 +57,7 @@ model User {
   tenantId             String           @db.Uuid
   isActive             Boolean          @default(true)
   passwordMustChange   Boolean          @default(false)
+  emailVerifiedAt      DateTime? // Verificación informativa de email (#86)
   lastLoginAt          DateTime?
   failedLoginAttempts  Int              @default(0)
   lockedUntil          DateTime?
@@ -69,6 +70,7 @@ model User {
   statusReason         String?
   availableFrom        DateTime?
   availableUntil       DateTime?
+  locale               String           @default("es") // i18n ES/EN (#87)
 
   // Self-referential relations for audit trail
   createdBy    User?  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -744,6 +746,7 @@ model TenantSettings {
   slaCriticalPercent  Int      @default(90)
   slaEmailEnabled     Boolean  @default(true)
   slaInAppEnabled     Boolean  @default(true)
+  locale              String   @default("es") // i18n ES/EN (#87)
   tenant              Tenant   @relation(fields: [tenantId], references: [id])
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

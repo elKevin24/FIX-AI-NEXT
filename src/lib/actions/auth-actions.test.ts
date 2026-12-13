@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   signIn: vi.fn(),
+  auth: vi.fn(),
   after: vi.fn((cb: () => void | Promise<void>) => cb()),
   headers: vi.fn(),
   checkActionRateLimit: vi.fn(),
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/auth', () => ({
   signIn: mocks.signIn,
+  auth: mocks.auth,
 }));
 
 vi.mock('next-auth', () => ({
@@ -59,6 +61,10 @@ vi.mock('@/emails/ResetPasswordEmail', () => ({
   ResetPasswordEmail: vi.fn((props: unknown) => props),
 }));
 
+vi.mock('@/emails/VerifyEmail', () => ({
+  VerifyEmail: vi.fn((props: unknown) => props),
+}));
+
 vi.mock('bcryptjs', () => ({
   hash: mocks.hash,
   compare: mocks.compare,
@@ -70,7 +76,22 @@ import {
   requestPasswordReset,
   resetPassword,
   registerWorkshop,
+  resendVerificationEmail,
 } from './auth-actions';
+
+const originalAuthSecret = process.env['AUTH_SECRET'];
+
+beforeAll(() => {
+  process.env['AUTH_SECRET'] = 'test-auth-secret';
+});
+
+afterAll(() => {
+  if (originalAuthSecret === undefined) {
+    delete process.env['AUTH_SECRET'];
+  } else {
+    process.env['AUTH_SECRET'] = originalAuthSecret;
+  }
+});
 
 describe('auth-actions rate limits & anti-enumeration', () => {
   beforeEach(() => {
@@ -721,6 +742,171 @@ describe('auth-actions rate limits & anti-enumeration', () => {
       const res = await registerWorkshop(formData);
 
       expect(res.error).toContain('Ocurrió un error al registrar tu taller');
+      consoleError.mockRestore();
+    });
+
+    it('sends the verification email after the registration commits (#86)', async () => {
+      const mockTx = {
+        tenant: {
+          findUnique: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'tenant-new-3' }),
+        },
+        user: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'admin-new-3' }),
+        },
+      };
+      mocks.transaction.mockImplementationOnce(
+        async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)
+      );
+
+      const formData = new FormData();
+      formData.append('workshopName', 'TechFix Pro');
+      formData.append('slug', 'techfix-pro');
+      formData.append('adminName', 'Carlos Admin');
+      formData.append('email', 'carlos@techfix.com');
+      formData.append('password', 'StrongPass123!');
+
+      const res = await registerWorkshop(formData);
+
+      expect(res.success).toContain('correo de verificación');
+      expect(mocks.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'carlos@techfix.com',
+          subject: '[FIX-AI] Verifica tu correo electrónico',
+          react: expect.objectContaining({
+            userEmail: 'carlos@techfix.com',
+            verifyLink: expect.stringContaining('/verify-email?token='),
+          }),
+        })
+      );
+    });
+
+    it('keeps the registration successful when the verification email fails (#86)', async () => {
+      const mockTx = {
+        tenant: {
+          findUnique: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'tenant-new-4' }),
+        },
+        user: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({ id: 'admin-new-4' }),
+        },
+      };
+      mocks.transaction.mockImplementationOnce(
+        async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)
+      );
+      mocks.sendEmail.mockResolvedValueOnce({ success: false, error: 'smtp down' });
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const formData = new FormData();
+      formData.append('workshopName', 'TechFix Pro');
+      formData.append('slug', 'techfix-pro');
+      formData.append('adminName', 'Admin');
+      formData.append('email', 'admin@example.com');
+      formData.append('password', 'StrongPass123!');
+
+      const res = await registerWorkshop(formData);
+
+      expect(res.success).toContain('registrado exitosamente');
+      expect(res.success).toContain('No pudimos enviar el correo de verificación');
+      expect(consoleError).toHaveBeenCalledWith(
+        'Failed to send verification email:',
+        'smtp down'
+      );
+      consoleError.mockRestore();
+    });
+  });
+
+  describe('resendVerificationEmail (#86)', () => {
+    it('requires an authenticated session', async () => {
+      mocks.auth.mockResolvedValueOnce(null);
+
+      await expect(resendVerificationEmail()).resolves.toEqual({
+        error: 'Debes iniciar sesión para reenviar la verificación.',
+      });
+      expect(mocks.checkActionRateLimit).not.toHaveBeenCalled();
+      expect(mocks.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('enforces the resend rate limit per IP + user', async () => {
+      mocks.auth.mockResolvedValueOnce({
+        user: { id: 'u-1', email: 'admin@example.com', tenantId: 'tenant-1' },
+      });
+      mocks.checkActionRateLimit.mockResolvedValueOnce({ success: false, retryAfter: 120 });
+
+      const res = await resendVerificationEmail();
+
+      expect(mocks.checkActionRateLimit).toHaveBeenCalledWith(
+        '203.0.113.10:u-1',
+        'resend-verification',
+        3,
+        900
+      );
+      expect(res.error).toContain('120 segundos');
+      expect(mocks.userFindFirst).not.toHaveBeenCalled();
+    });
+
+    it('does not resend when the email is already verified', async () => {
+      mocks.auth.mockResolvedValueOnce({
+        user: { id: 'u-1', email: 'admin@example.com', tenantId: 'tenant-1' },
+      });
+      mocks.userFindFirst.mockResolvedValueOnce({
+        id: 'u-1',
+        email: 'admin@example.com',
+        emailVerifiedAt: new Date(),
+        locale: 'es',
+      });
+
+      const res = await resendVerificationEmail();
+
+      expect(res.success).toContain('ya está verificado');
+      expect(mocks.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends a fresh verification email in the user locale', async () => {
+      mocks.auth.mockResolvedValueOnce({
+        user: { id: 'u-1', email: 'admin@example.com', tenantId: 'tenant-1' },
+      });
+      mocks.userFindFirst.mockResolvedValueOnce({
+        id: 'u-1',
+        email: 'admin@example.com',
+        emailVerifiedAt: null,
+        locale: 'en',
+      });
+
+      const res = await resendVerificationEmail();
+
+      expect(res.success).toContain('nuevo correo de verificación');
+      expect(mocks.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'admin@example.com',
+          subject: '[FIX-AI] Verify your email address',
+          react: expect.objectContaining({
+            userEmail: 'admin@example.com',
+            locale: 'en',
+            verifyLink: expect.stringContaining('/verify-email?token='),
+          }),
+        })
+      );
+    });
+
+    it('returns an error when delivery fails', async () => {
+      mocks.auth.mockResolvedValueOnce({
+        user: { id: 'u-1', email: 'admin@example.com', tenantId: 'tenant-1' },
+      });
+      mocks.userFindFirst.mockResolvedValueOnce({
+        id: 'u-1',
+        email: 'admin@example.com',
+        emailVerifiedAt: null,
+        locale: 'es',
+      });
+      mocks.sendEmail.mockResolvedValueOnce({ success: false, error: 'smtp down' });
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const res = await resendVerificationEmail();
+
+      expect(res.error).toContain('No pudimos enviar');
       consoleError.mockRestore();
     });
   });

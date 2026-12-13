@@ -2,6 +2,7 @@ import { Button, Section, Text, Row, Column } from '@react-email/components';
 import * as React from 'react';
 import { EmailLayout } from './components/EmailLayout';
 import { formatCurrency } from '@/lib/utils';
+import { getEmailTranslator, type EmailLocale } from './i18n';
 
 interface PartsApprovalRequiredEmailProps {
   customerName: string;
@@ -13,6 +14,7 @@ interface PartsApprovalRequiredEmailProps {
   priceAtProposal: number;
   total: number;
   ticketLink?: string;
+  locale?: EmailLocale;
 }
 
 
@@ -26,59 +28,61 @@ export const PartsApprovalRequiredEmail = ({
   priceAtProposal = 0,
   total = 0,
   ticketLink = '#',
+  locale = 'es',
 }: PartsApprovalRequiredEmailProps) => {
+  const tr = getEmailTranslator(locale);
+
   return (
     <EmailLayout
-      previewText={`Necesitamos tu aprobación para continuar con el ticket #${ticketNumber}`}
-      heading="Aprobación de Repuestos Requerida"
+      previewText={tr('partsApproval.preview', { ticket: ticketNumber })}
+      heading={tr('partsApproval.heading')}
     >
       <Text style={paragraph}>
-        Hola <strong>{customerName}</strong>,
+        {tr('common.hello')} <strong>{customerName}</strong>,
       </Text>
 
       <Text style={paragraph}>
-        Para continuar con la reparación del ticket <strong>#{ticketNumber}</strong>{' '}
-        ({ticketTitle}), necesitamos tu autorización para usar el siguiente repuesto:
+        {tr('partsApproval.intro', { ticket: ticketNumber, title: ticketTitle })}
       </Text>
 
       <Section style={infoBox}>
         <Row>
           <Column style={colLeft}>
-            <Text style={label}>Repuesto</Text>
+            <Text style={label}>{tr('partsApproval.part')}</Text>
             <Text style={value}>{partName}</Text>
             {partSku ? <Text style={muted}>{partSku}</Text> : null}
           </Column>
           <Column style={colRight}>
-            <Text style={label}>Cantidad</Text>
-            <Text style={value}>{quantity} uds</Text>
+            <Text style={label}>{tr('partsApproval.quantity')}</Text>
+            <Text style={value}>{quantity} {tr('common.units')}</Text>
           </Column>
         </Row>
         <Row>
           <Column style={colLeft}>
-            <Text style={label}>Precio propuesto</Text>
+            <Text style={label}>{tr('partsApproval.proposedPrice')}</Text>
             <Text style={value}>{formatCurrency(priceAtProposal)}</Text>
           </Column>
           <Column style={colRight}>
-            <Text style={label}>Total</Text>
+            <Text style={label}>{tr('partsApproval.total')}</Text>
             <Text style={value}>{formatCurrency(total)}</Text>
           </Column>
         </Row>
       </Section>
 
       <Text style={paragraph}>
-        Este repuesto <strong>no ha sido cobrado ni descontado del inventario</strong>{' '}
-        hasta que confirmes la aprobación. Puedes comunicarte con el taller para
-        aprobar o rechazar esta propuesta.
+        {tr('partsApproval.noChargeBefore')}
+        <strong>{tr('partsApproval.noChargeStrong')}</strong>
+        {tr('partsApproval.noChargeAfter')}
       </Text>
 
       <Section style={btnContainer}>
         <Button style={button} href={ticketLink}>
-          Ver Ticket
+          {tr('common.viewTicket')}
         </Button>
       </Section>
 
       <Text style={muted}>
-        Si no reconoces esta solicitud, ignora este mensaje o contacta al taller.
+        {tr('partsApproval.ignore')}
       </Text>
     </EmailLayout>
   );

@@ -15,6 +15,7 @@ import TechnicianAssignedEmail from './TechnicianAssigned';
 import SLABreachEmail from './SLABreach';
 import LowStockEmail from './LowStock';
 import ResetPasswordEmail from './ResetPasswordEmail';
+import VerifyEmail from './VerifyEmail';
 
 describe('Transactional Email Templates', () => {
   describe('TicketCreatedEmail', () => {
@@ -84,6 +85,24 @@ describe('Transactional Email Templates', () => {
       );
       expect(html).not.toContain('/dashboard');
     });
+
+    it('renders English copy when locale is en (#87)', async () => {
+      const { container } = await render(
+        <TicketStatusChangedEmail
+          customerName="Charlie"
+          ticketNumber="TICK-2002"
+          ticketTitle="Battery replacement"
+          oldStatus="OPEN"
+          newStatus="IN_PROGRESS"
+          ticketLink="https://example.com/tickets/2"
+          locale="en"
+        />
+      );
+      expect(container.textContent).toContain('Service Update');
+      expect(container.textContent).toContain('Open');
+      expect(container.textContent).toContain('In Progress');
+      expect(container.textContent).toContain('View Ticket Details');
+    });
   });
 
   describe('PartsApprovalRequiredEmail', () => {
@@ -125,6 +144,42 @@ describe('Transactional Email Templates', () => {
         expect(href).not.toContain('/dashboard/tickets');
       }
     });
+
+    it('renders English copy when locale is en (#87)', async () => {
+      const { container } = await render(
+        <PartsApprovalRequiredEmail
+          customerName="David"
+          ticketNumber="TICK-3003"
+          ticketTitle="MacBook Screen"
+          partName="OLED Display"
+          quantity={2}
+          priceAtProposal={150}
+          total={300}
+          ticketLink="https://example.com/approve/3"
+          locale="en"
+        />
+      );
+      expect(container.textContent).toContain('Parts Approval Required');
+      expect(container.textContent).toContain('Quantity');
+      expect(container.textContent).toContain('2 units');
+      expect(container.textContent).toContain('View Ticket');
+    });
+
+    it('renders Spanish copy by default (#87)', async () => {
+      const { container } = await render(
+        <PartsApprovalRequiredEmail
+          customerName="David"
+          ticketNumber="TICK-3003"
+          ticketTitle="MacBook Screen"
+          partName="OLED Display"
+          quantity={2}
+          priceAtProposal={150}
+          total={300}
+        />
+      );
+      expect(container.textContent).toContain('Aprobación de Repuestos Requerida');
+      expect(container.textContent).toContain('2 uds');
+    });
   });
 
   describe('TechnicianAssignedEmail', () => {
@@ -141,6 +196,22 @@ describe('Transactional Email Templates', () => {
       expect(container.textContent).toContain('Carlos Tech');
       expect(container.textContent).toContain('#TICK-4004');
       expect(html).toContain('/dashboard');
+    });
+
+    it('renders English copy when locale is en (#87)', async () => {
+      const { container } = await render(
+        <TechnicianAssignedEmail
+          technicianName="Carlos Tech"
+          ticketNumber="TICK-4004"
+          ticketTitle="MacBook Logic Board"
+          assignedBy="Admin Workshop"
+          ticketLink="https://example.com/tickets/4"
+          locale="en"
+        />
+      );
+      expect(container.textContent).toContain('You have a new ticket assigned');
+      expect(container.textContent).toContain('Problem');
+      expect(container.textContent).toContain('Manage Ticket');
     });
   });
 
@@ -186,6 +257,32 @@ describe('Transactional Email Templates', () => {
       );
       expect(container.textContent).toContain('frank@example.com');
       expect(container.textContent).toContain('Restablecer Contraseña');
+    });
+  });
+
+  describe('VerifyEmail (#86)', () => {
+    it('renders the verification link in Spanish by default', async () => {
+      const { container, html } = await render(
+        <VerifyEmail
+          userEmail="grace@example.com"
+          verifyLink="https://example.com/verify-email?token=abc"
+        />
+      );
+      expect(container.textContent).toContain('grace@example.com');
+      expect(container.textContent).toContain('Verifica tu Correo');
+      expect(html).toContain('https://example.com/verify-email?token=abc');
+    });
+
+    it('renders the English translation when locale is en', async () => {
+      const { container } = await render(
+        <VerifyEmail
+          userEmail="grace@example.com"
+          verifyLink="https://example.com/verify-email?token=abc"
+          locale="en"
+        />
+      );
+      expect(container.textContent).toContain('Verify your Email');
+      expect(container.textContent).toContain('This link expires in 24 hours.');
     });
   });
 });

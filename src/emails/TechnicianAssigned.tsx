@@ -1,6 +1,7 @@
 import { Button, Section, Text, Row, Column } from '@react-email/components';
 import * as React from 'react';
 import { EmailLayout } from './components/EmailLayout';
+import { getEmailTranslator, type EmailLocale } from './i18n';
 
 interface TechnicianAssignedEmailProps {
   technicianName: string;
@@ -9,6 +10,7 @@ interface TechnicianAssignedEmailProps {
   ticketTitle: string;
   assignedBy: string;
   ticketLink: string;
+  locale?: EmailLocale;
 }
 
 export const TechnicianAssignedEmail = ({
@@ -18,30 +20,34 @@ export const TechnicianAssignedEmail = ({
   ticketTitle = 'Servicio',
   assignedBy = 'Admin',
   ticketLink = '#',
+  locale = 'es',
 }: TechnicianAssignedEmailProps) => {
+  const tr = getEmailTranslator(locale);
+  const ticketRef = ticketKey || ticketNumber;
+
   return (
     <EmailLayout
-      previewText={`Nuevo ticket asignado: #${ticketKey || ticketNumber}`}
-      heading="Tienes un nuevo ticket asignado"
+      previewText={tr('technicianAssigned.preview', { ticket: ticketRef })}
+      heading={tr('technicianAssigned.heading')}
       showDashboardLink={true}
     >
       <Text style={paragraph}>
-        Hola <strong>{technicianName}</strong>,
+        {tr('common.hello')} <strong>{technicianName}</strong>,
       </Text>
       <Text style={paragraph}>
-        <strong>{assignedBy}</strong> te ha asignado una nueva orden de servicio.
+        {tr('technicianAssigned.body', { assignedBy })}
       </Text>
 
       <Section style={infoBox}>
         <Row>
           <Column>
-            <Text style={label}>Ticket No.</Text>
-            <Text style={value}>#{ticketKey || ticketNumber}</Text>
+            <Text style={label}>{tr('technicianAssigned.ticketNumber')}</Text>
+            <Text style={value}>#{ticketRef}</Text>
           </Column>
         </Row>
         <Row style={{ marginTop: '16px' }}>
              <Column>
-                <Text style={label}>Problema</Text>
+                <Text style={label}>{tr('technicianAssigned.problem')}</Text>
                 <Text style={value}>{ticketTitle}</Text>
              </Column>
         </Row>
@@ -49,7 +55,7 @@ export const TechnicianAssignedEmail = ({
 
       <Section style={btnContainer}>
         <Button style={button} href={ticketLink}>
-          Gestionar Ticket
+          {tr('technicianAssigned.button')}
         </Button>
       </Section>
     </EmailLayout>
