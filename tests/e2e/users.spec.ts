@@ -88,7 +88,7 @@ test.describe('Administración de usuarios (ADMIN)', () => {
       // (evita la carrera de check() contra el round-trip del servidor).
       await page.goto('/dashboard/users?inactive=true');
       await expect(userRow).toBeVisible({ timeout: 20000 });
-      await expect(userRow.getByText('Inactivo', { exact: true })).toBeVisible();
+      await expect(userRow.getByText('Inactivo', { exact: true }).first()).toBeVisible();
 
       await userRow.getByRole('button', { name: 'Reactivar' }).click();
       const reactivateDialog = page.getByRole('dialog').filter({ hasText: 'Reactivar Usuario' });
