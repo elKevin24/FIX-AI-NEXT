@@ -416,7 +416,7 @@ export default function PurchaseOrdersClient({
         confirmLabel={
           pendingAction?.status === 'RECEIVED' ? t('po.receiveBtn') : t('po.cancelBtn')
         }
-        variant={pendingAction?.status === 'RECEIVED' ? 'info' : 'danger'}
+        variant={pendingAction?.status === 'RECEIVED' ? 'primary' : 'danger'}
         isLoading={isPending}
       />
     </div>
