@@ -1,6 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { sendEmail } from '@/lib/email-service';
 import { SLABreachEmail } from '@/emails/SLABreach';
 import { formatDate } from '@/lib/utils';
@@ -28,14 +29,17 @@ export async function GET(request: Request) {
     }
 
     try {
-        const settings = await prisma.tenantSettings.findMany({
-            where: { OR: [{ slaEmailEnabled: true }, { slaInAppEnabled: true }] },
-        });
+        const settings = await runWithSystemContext((db) =>
+            db.tenantSettings.findMany({
+                where: { OR: [{ slaEmailEnabled: true }, { slaInAppEnabled: true }] },
+            })
+        );
 
         let notificationsSent = 0;
 
         for (const setting of settings) {
-            const overdueTickets = await prisma.ticket.findMany({
+            const tenantDb = getTenantPrisma(setting.tenantId);
+            const overdueTickets = await tenantDb.ticket.findMany({
                 where: {
                     tenantId: setting.tenantId,
                     status: { notIn: ['CLOSED', 'CANCELLED', 'RESOLVED', 'DELETED', 'REJECTED'] },
@@ -66,7 +70,7 @@ export async function GET(request: Request) {
                     if (!isCritical && !isWarning) continue;
 
                     // Deduplicate notification to prevent spam within 24 hours
-                    const existingNotification = await prisma.notification.findFirst({
+                    const existingNotification = await tenantDb.notification.findFirst({
                         where: {
                             userId: ticket.assignedTo.id,
                             link: { contains: ticket.id },
@@ -103,7 +107,7 @@ export async function GET(request: Request) {
 
                     // In-App notification
                     if (setting.slaInAppEnabled) {
-                        await prisma.notification.create({
+                        await tenantDb.notification.create({
                             data: {
                                 userId: ticket.assignedTo.id,
                                 tenantId: setting.tenantId,

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { auth } from '@/auth';
 import { Suspense } from 'react';
 import { Prisma, TicketPriority, TicketStatus, type UserRole } from '@prisma/client';
@@ -86,65 +86,69 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
 
     if (search && search.trim().length >= 2) {
         // BÚSQUEDA INTELIGENTE (Fuzzy Search con Trigramas)
-        const db = isSuperAdminUser ? prisma : getTenantPrisma(tenantId!);
-        
-        // 1. Obtener conteo total para paginación
-        // Nota: Es una estimación rápida o conteo exacto de la query filtrada
-        const countResult = await db.$queryRaw<any[]>`
-            SELECT COUNT(*)::int as total
-            FROM tickets t
-            LEFT JOIN customers c ON t."customerId" = c.id
-            LEFT JOIN users u ON t."assignedToId" = u.id
-            WHERE 1=1
-              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
-              ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
-              ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
-              ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
-              ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
-              ${deviceType ? Prisma.sql`AND t."deviceType" = ${deviceType}` : Prisma.empty}
-              ${startDate ? Prisma.sql`AND t."createdAt" >= ${startDate}` : Prisma.empty}
-              ${endDate ? Prisma.sql`AND t."createdAt" <= ${endDate}` : Prisma.empty}
-              AND (
-                t.title % ${search} OR 
-                t."ticketNumber" % ${search} OR 
-                c.name % ${search} OR
-                t.description % ${search} OR
-                t."serialNumber" ILIKE ${'%' + search + '%'}
-              )
-        `;
-        totalItems = countResult[0]?.total || 0;
+        const executeFuzzySearch = async (db: ReturnType<typeof getTenantPrisma>) => {
+            const countResult = await db.$queryRaw<any[]>`
+                SELECT COUNT(*)::int as total
+                FROM tickets t
+                LEFT JOIN customers c ON t."customerId" = c.id
+                LEFT JOIN users u ON t."assignedToId" = u.id
+                WHERE 1=1
+                  ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
+                  ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
+                  ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
+                  ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
+                  ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
+                  ${deviceType ? Prisma.sql`AND t."deviceType" = ${deviceType}` : Prisma.empty}
+                  ${startDate ? Prisma.sql`AND t."createdAt" >= ${startDate}` : Prisma.empty}
+                  ${endDate ? Prisma.sql`AND t."createdAt" <= ${endDate}` : Prisma.empty}
+                  AND (
+                    t.title % ${search} OR 
+                    t."ticketNumber" % ${search} OR 
+                    c.name % ${search} OR
+                    t.description % ${search} OR
+                    t."serialNumber" ILIKE ${'%' + search + '%'}
+                  )
+            `;
+            const total = countResult[0]?.total || 0;
 
-        // 2. Obtener datos paginados
-        tickets = await db.$queryRaw<any[]>`
-            SELECT t.*, 
-                   c.name as "customerName", 
-                   u.name as "assignedToName",
-                   u.email as "assignedToEmail"
-            FROM tickets t
-            LEFT JOIN customers c ON t."customerId" = c.id
-            LEFT JOIN users u ON t."assignedToId" = u.id
-            WHERE 1=1
-              ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
-              ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
-              ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
-              ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
-              ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
-              ${deviceType ? Prisma.sql`AND t."deviceType" = ${deviceType}` : Prisma.empty}
-              ${startDate ? Prisma.sql`AND t."createdAt" >= ${startDate}` : Prisma.empty}
-              ${endDate ? Prisma.sql`AND t."createdAt" <= ${endDate}` : Prisma.empty}
-              AND (
-                t.title % ${search} OR 
-                t."ticketNumber" % ${search} OR 
-                c.name % ${search} OR
-                t.description % ${search} OR
-                t."serialNumber" ILIKE ${'%' + search + '%'}
-              )
-            ORDER BY similarity(t.title, ${search}) DESC
-            LIMIT ${pageSize} OFFSET ${offset};
-        `;
+            const rows = await db.$queryRaw<any[]>`
+                SELECT t.*, 
+                       c.name as "customerName", 
+                       u.name as "assignedToName",
+                       u.email as "assignedToEmail"
+                FROM tickets t
+                LEFT JOIN customers c ON t."customerId" = c.id
+                LEFT JOIN users u ON t."assignedToId" = u.id
+                WHERE 1=1
+                  ${isSuperAdminUser ? Prisma.empty : Prisma.sql`AND t."tenantId" = ${tenantId}::uuid`}
+                  ${canViewAllTickets ? Prisma.empty : Prisma.sql`AND (t."assignedToId" = ${session.user.id}::uuid OR (t.status = 'OPEN'::"TicketStatus" AND t."assignedToId" IS NULL))`}
+                  ${status ? Prisma.sql`AND t.status = ${status}::"TicketStatus"` : Prisma.empty}
+                  ${priority ? Prisma.sql`AND t.priority = ${priority}::"TicketPriority"` : Prisma.empty}
+                  ${assignedTo ? Prisma.sql`AND (u.name ILIKE ${'%' + assignedTo + '%'} OR u.email ILIKE ${'%' + assignedTo + '%'})` : Prisma.empty}
+                  ${deviceType ? Prisma.sql`AND t."deviceType" = ${deviceType}` : Prisma.empty}
+                  ${startDate ? Prisma.sql`AND t."createdAt" >= ${startDate}` : Prisma.empty}
+                  ${endDate ? Prisma.sql`AND t."createdAt" <= ${endDate}` : Prisma.empty}
+                  AND (
+                    t.title % ${search} OR 
+                    t."ticketNumber" % ${search} OR 
+                    c.name % ${search} OR
+                    t.description % ${search} OR
+                    t."serialNumber" ILIKE ${'%' + search + '%'}
+                  )
+                ORDER BY similarity(t.title, ${search}) DESC
+                LIMIT ${pageSize} OFFSET ${offset};
+            `;
 
+            return { total, rows };
+        };
+
+        const fuzzyResult = isSuperAdminUser
+            ? await runWithSystemContext(executeFuzzySearch)
+            : await executeFuzzySearch(getTenantPrisma(tenantId!));
+
+        totalItems = fuzzyResult.total;
         // Normalizar formato
-        tickets = tickets.map((t: any) => ({
+        tickets = fuzzyResult.rows.map((t: any) => ({
             ...t,
             customer: { name: t.customerName },
             assignedTo: t.assignedToId ? { name: t.assignedToName, email: t.assignedToEmail } : null
@@ -152,22 +156,24 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
 
     } else {
         // BÚSQUEDA ESTÁNDAR
-        // 1. Conteo
-        // Si no es superadmin, getTenantPrisma ya filtra, pero findMany necesita where explicito si usamos el cliente raw, 
-        // pero aquí usamos la abstracción
         if (isSuperAdminUser) {
-             totalItems = await prisma.ticket.count({ where });
-             tickets = await prisma.ticket.findMany({
-                where,
-                include: {
-                    customer: true,
-                    assignedTo: { select: SAFE_USER_SELECT },
-                    tenant: { select: { id: true, name: true, slug: true } },
-                },
-                orderBy: { updatedAt: 'desc' },
-                take: pageSize,
-                skip: offset,
-            });
+             const superResult = await runWithSystemContext(async (db) => {
+                 const total = await db.ticket.count({ where });
+                 const rows = await db.ticket.findMany({
+                    where,
+                    include: {
+                        customer: true,
+                        assignedTo: { select: SAFE_USER_SELECT },
+                        tenant: { select: { id: true, name: true, slug: true } },
+                    },
+                    orderBy: { updatedAt: 'desc' },
+                    take: pageSize,
+                    skip: offset,
+                 });
+                 return { total, rows };
+             });
+             totalItems = superResult.total;
+             tickets = superResult.rows;
         } else {
              const tenantPrisma = getTenantPrisma(tenantId!);
              totalItems = await tenantPrisma.ticket.count({ where });

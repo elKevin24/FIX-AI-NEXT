@@ -103,6 +103,7 @@ El conocimiento hoy está concentrado en una persona. Procedimiento mínimo:
 
 ## 10. RLS físico en PostgreSQL (#88)
 
-- Las políticas RLS están en `prisma/migrations/20261209063000_ola6_neon_rls_policies` y leen `app.current_tenant_id` / `app.bypass_rls`.
-- Para que el aislamiento físico sea efectivo, la app debe conectarse con el rol no-owner `app_user` (sin `BYPASSRLS` ni ownership de tablas) y cada operación debe correr en un contexto transaccional: usa `withTenantRlsContext(db, tenantId, fn)` o `withSystemRlsContext(db, fn)` de `src/lib/rls-context.ts` (fijan el GUC con `set_config(..., true)` = `SET LOCAL`).
-- Mientras se siga usando el rol owner de Neon, las políticas son permisivas y estos helpers son inocuos; con `app_user` son obligatorios en los límites de request.
+- Las políticas RLS están en `prisma/migrations/20261209063000_ola6_neon_rls_policies` y `prisma/migrations/20261213000000_rls_fail_closed_and_sequences` (políticas fail-closed sobre tablas tenant, `*_sequences` y tablas hijas).
+- Para aprovisionar el rol no-owner `app_user` en Neon sin `BYPASSRLS` (importante: **no** crear el rol desde la consola/CLI de Neon porque asigna `neon_superuser`), ejecutar `scripts/provision-neon-app-user.sql` como `neondb_owner` sobre `DIRECT_DATABASE_URL`.
+- En runtime, `getTenantPrisma(tenantId, userId)` inyecta `set_config('app.current_tenant_id', tenantId, true)` dentro de transacciones (`$transaction` + `AsyncLocalStorage`) y las operaciones de sistema/públicas/auth usan `runWithSystemContext` de `src/lib/system-prisma.ts` (`set_config('app.bypass_rls', 'on', true)`).
+- En pruebas unitarias (`NODE_ENV=test`), el envoltorio transaccional automático de RLS físico se activa con `ENABLE_PHYSICAL_RLS=true`; en staging/producción está activo por defecto.

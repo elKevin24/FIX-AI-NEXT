@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { prisma } from '@/lib/prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { searchTicket } from '@/lib/actions';
 import TicketSearchClient from './TicketSearchClient';
 
@@ -33,13 +33,15 @@ export default async function TicketStatusPage({
 
     if (process.env.NODE_ENV !== 'production' && Boolean(process.env['DATABASE_URL'])) {
         try {
-            const tenant = await prisma.tenant.findUnique({
-                where: { slug: 'electrofix' },
-                select: { id: true },
-            });
+            demoTickets = await runWithSystemContext(async (db) => {
+                const tenant = await db.tenant.findUnique({
+                    where: { slug: 'electrofix' },
+                    select: { id: true },
+                });
 
-            if (tenant) {
-                demoTickets = await prisma.ticket.findMany({
+                if (!tenant) return [];
+
+                return db.ticket.findMany({
                     where: { tenantId: tenant.id },
                     take: 2,
                     orderBy: { createdAt: 'desc' },
@@ -49,7 +51,7 @@ export default async function TicketStatusPage({
                         deviceType: true
                     }
                 });
-            }
+            });
         } catch {
             // Safe silent fallback for static rendering, unmigrated, or isolated environments
             demoTickets = [];

@@ -3,7 +3,8 @@
 import { auth, signIn } from '@/auth';
 import { AuthError } from 'next-auth';
 import { after } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { hash } from 'bcryptjs';
 import { validatePassword } from '@/lib/password-utils';
 import { RegisterWorkshopSchema } from '@/lib/schemas';
@@ -133,7 +134,7 @@ export async function requestPasswordReset(formData: FormData) {
     // Se usa next/server after() para garantizar ejecución en Vercel Serverless tras enviar la respuesta.
     const processReset = async () => {
       try {
-        await RequestPasswordResetUseCase.execute(email, { db: prisma });
+        await runWithSystemContext((db) => RequestPasswordResetUseCase.execute(email, { db }));
       } catch (err) {
         console.error('Background error processing password reset:', err);
       }
@@ -182,13 +183,15 @@ export async function resetPassword(formData: FormData) {
       return { error: passwordValidation.errors[0] || 'La contraseña no cumple los requisitos.' };
     }
 
-    const result = await ResetPasswordUseCase.execute(
-      {
-        email,
-        token: rawToken,
-        password,
-      },
-      { db: prisma }
+    const result = await runWithSystemContext((db) =>
+      ResetPasswordUseCase.execute(
+        {
+          email,
+          token: rawToken,
+          password,
+        },
+        { db }
+      )
     );
 
     if ('error' in result) {
@@ -248,66 +251,68 @@ export async function registerWorkshop(formData: FormData) {
 
     const hashedPassword = await hash(password, 12);
 
-    const result = await prisma.$transaction(async (tx) => {
-      const existingTenant = await tx.tenant.findUnique({
-        where: { slug },
-        select: { id: true },
-      });
+    const result = await runWithSystemContext((db) =>
+      db.$transaction(async (tx) => {
+        const existingTenant = await tx.tenant.findUnique({
+          where: { slug },
+          select: { id: true },
+        });
 
-      if (existingTenant) {
-        return {
-          ok: false as const,
-          error: 'El identificador (slug) del taller ya está en uso. Prueba con otro.',
-        };
-      }
+        if (existingTenant) {
+          return {
+            ok: false as const,
+            error: 'El identificador (slug) del taller ya está en uso. Prueba con otro.',
+          };
+        }
 
-      const existingUser = await tx.user.findFirst({
-        where: { email },
-        select: { id: true },
-      });
+        const existingUser = await tx.user.findFirst({
+          where: { email },
+          select: { id: true },
+        });
 
-      if (existingUser) {
-        return {
-          ok: false as const,
-          error: 'Ya existe una cuenta registrada con este correo electrónico.',
-        };
-      }
+        if (existingUser) {
+          return {
+            ok: false as const,
+            error: 'Ya existe una cuenta registrada con este correo electrónico.',
+          };
+        }
 
-      const tenant = await tx.tenant.create({
-        data: {
-          name: workshopName,
-          slug,
-          settings: {
-            create: {
-              businessName: workshopName,
-              businessPhone: phone ?? null,
-              businessEmail: email,
-              currency: 'GTQ',
-              taxName: 'IVA',
-              taxRate: 12,
+        const tenant = await tx.tenant.create({
+          data: {
+            name: workshopName,
+            slug,
+            settings: {
+              create: {
+                businessName: workshopName,
+                businessPhone: phone ?? null,
+                businessEmail: email,
+                currency: 'GTQ',
+                taxName: 'IVA',
+                taxRate: 12,
+              },
             },
           },
-        },
-      });
+        });
 
-      const adminUser = await tx.user.create({
-        data: {
-          name: adminName,
-          email,
-          password: hashedPassword,
-          role: 'ADMIN',
-          status: 'AVAILABLE',
-          isActive: true,
+        const adminUser = await tx.user.create({
+          data: {
+            name: adminName,
+            email,
+            password: hashedPassword,
+            role: 'ADMIN',
+            status: 'AVAILABLE',
+            isActive: true,
+            tenantId: tenant.id,
+          },
+        });
+
+        return {
+          ok: true as const,
           tenantId: tenant.id,
-        },
-      });
-
-      return {
-        ok: true as const,
-        tenantId: tenant.id,
-        userId: adminUser.id,
-      };
-    });
+          userId: adminUser.id,
+        };
+      })
+    );
 
     if (!result.ok) {
       return { error: result.error };
@@ -353,8 +358,9 @@ export async function resendVerificationEmail() {
       };
     }
 
-    const user = await prisma.user.findFirst({
-      where: { id: session.user.id, tenantId: session.user.tenantId },
+    const tenantDb = getTenantPrisma(session.user.tenantId);
+    const user = await tenantDb.user.findFirst({
+      where: { id: session.user.id },
       select: { id: true, email: true, emailVerifiedAt: true, locale: true },
     });
 

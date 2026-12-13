@@ -7,8 +7,8 @@
 
 import { auth } from '@/auth';
 import { redirect, notFound } from 'next/navigation';
-import { prisma } from '@/lib/prisma';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import { runWithSystemContext } from '@/lib/system-prisma';
 import { isSuperAdmin } from '@/lib/authz';
 import { hasPermission } from '@/lib/auth-utils';
 import type { Prisma, UserRole } from '@prisma/client';
@@ -50,10 +50,12 @@ export default async function Ticket80mmPage({ params }: Props) {
     let ticket: Ticket80mmQueryResult | null;
 
     if (isSuperAdminUser) {
-        ticket = await prisma.ticket.findUnique({
-            where: { id },
-            include: ticketInclude,
-        });
+        ticket = await runWithSystemContext((db) =>
+            db.ticket.findUnique({
+                where: { id },
+                include: ticketInclude,
+            })
+        );
     } else {
         const tenantPrisma = getTenantPrisma(tenantId, userId);
         // Obtener ticket con todas las relaciones necesarias

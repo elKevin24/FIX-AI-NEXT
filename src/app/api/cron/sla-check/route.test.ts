@@ -18,6 +18,13 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
+vi.mock('@/lib/tenant-prisma', () => ({
+  getTenantPrisma: () => ({
+    ticket: { findMany: mocks.ticketFindMany },
+    notification: { findFirst: mocks.notificationFindFirst, create: mocks.notificationCreate },
+  }),
+}));
+
 vi.mock('@/lib/email-service', () => ({ sendEmail: mocks.sendEmail }));
 
 vi.mock('@/emails/SLABreach', () => ({ SLABreachEmail: mocks.slaBreachEmail }));

@@ -1,9 +1,9 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { prisma } from "@/lib/prisma";
 import { compare } from "bcryptjs";
 import { z } from "zod";
 import { authConfig } from "./auth.config";
+import { runWithSystemContext } from "@/lib/system-prisma";
 import type { JWT } from "next-auth/jwt";
 
 /**
@@ -19,13 +19,15 @@ async function getUser(email: string) {
         const normalizedEmail = email.trim().toLowerCase();
         // Buscar usuario por email (puede haber múltiples en diferentes tenants)
         // En login, el usuario solo provee email, así que buscamos el primero activo
-        const user = await prisma.user.findFirst({
-            where: {
-                email: normalizedEmail,
-            },
-            orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
-            include: { tenant: true },
-        });
+        const user = await runWithSystemContext((db) =>
+            db.user.findFirst({
+                where: {
+                    email: normalizedEmail,
+                },
+                orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
+                include: { tenant: true },
+            })
+        );
         return user;
     } catch (error) {
         console.error("Failed to fetch user:", error);
@@ -51,48 +53,52 @@ async function recordFailedLogin(userId: string): Promise<{
     const maxAttempts = 5;
     const lockoutDuration = 15 * 60 * 1000; // 15 minutos en ms
 
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { failedLoginAttempts: true },
-    });
-
-    const currentAttempts = (user?.failedLoginAttempts || 0) + 1;
-
-    if (currentAttempts >= maxAttempts) {
-        // Bloquear cuenta
-        await prisma.user.update({
+    return runWithSystemContext(async (db) => {
+        const user = await db.user.findUnique({
             where: { id: userId },
-            data: {
-                failedLoginAttempts: currentAttempts,
-                lockedUntil: new Date(Date.now() + lockoutDuration),
-            },
+            select: { failedLoginAttempts: true },
         });
-        return { isNowLocked: true, attemptsRemaining: 0 };
-    }
 
-    await prisma.user.update({
-        where: { id: userId },
-        data: { failedLoginAttempts: currentAttempts },
+        const currentAttempts = (user?.failedLoginAttempts || 0) + 1;
+
+        if (currentAttempts >= maxAttempts) {
+            // Bloquear cuenta
+            await db.user.update({
+                where: { id: userId },
+                data: {
+                    failedLoginAttempts: currentAttempts,
+                    lockedUntil: new Date(Date.now() + lockoutDuration),
+                },
+            });
+            return { isNowLocked: true, attemptsRemaining: 0 };
+        }
+
+        await db.user.update({
+            where: { id: userId },
+            data: { failedLoginAttempts: currentAttempts },
+        });
+
+        return {
+            isNowLocked: false,
+            attemptsRemaining: maxAttempts - currentAttempts,
+        };
     });
-
-    return {
-        isNowLocked: false,
-        attemptsRemaining: maxAttempts - currentAttempts,
-    };
 }
 
 /**
  * Registra login exitoso y resetea contadores
  */
 async function recordSuccessfulLogin(userId: string): Promise<void> {
-    await prisma.user.update({
-        where: { id: userId },
-        data: {
-            failedLoginAttempts: 0,
-            lockedUntil: null,
-            lastLoginAt: new Date(),
-        },
-    });
+    await runWithSystemContext((db) =>
+        db.user.update({
+            where: { id: userId },
+            data: {
+                failedLoginAttempts: 0,
+                lockedUntil: null,
+                lastLoginAt: new Date(),
+            },
+        })
+    );
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -203,15 +209,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
             // Revalidar periódicamente estado/rol del usuario en BD para revocación activa
             if (shouldRevalidate && token.sub) {
-                const dbUser = await prisma.user.findUnique({
-                    where: { id: token.sub },
-                    select: {
-                        role: true,
-                        tenantId: true,
-                        passwordMustChange: true,
-                        isActive: true,
-                    },
-                });
+                const userId = token.sub;
+                const dbUser = await runWithSystemContext((db) =>
+                    db.user.findUnique({
+                        where: { id: userId },
+                        select: {
+                            role: true,
+                            tenantId: true,
+                            passwordMustChange: true,
+                            isActive: true,
+                        },
+                    })
+                );
 
                 if (!dbUser || !dbUser.isActive) {
                     return null as unknown as typeof token;
