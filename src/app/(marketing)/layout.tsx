@@ -1,9 +1,6 @@
-import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, DM_Sans } from "next/font/google";
 import "../globals.css";
-import { ThemeProvider } from "@/contexts/ThemeContext";
-import { LocaleProvider } from "@/contexts/LocaleContext";
 import { THEME_SCRIPT } from "@/components/ThemeInit";
-import { PWAProvider } from "@/components/PWAProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import { sharedMetadata, sharedViewport, siteUrl } from "@/lib/root-layout-metadata";
@@ -22,13 +19,6 @@ const dmSans = DM_Sans({
     variable: "--font-sans",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-    subsets: ["latin"],
-    weight: ["400", "500", "600"],
-    display: "swap",
-    variable: "--font-mono",
-});
-
 export const metadata = sharedMetadata;
 export const viewport = sharedViewport;
 
@@ -40,7 +30,7 @@ export default function MarketingRootLayout({
     return (
         <html
             lang="es"
-            className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+            className={`${plusJakartaSans.variable} ${dmSans.variable}`}
             suppressHydrationWarning
         >
             <head>
@@ -79,13 +69,7 @@ export default function MarketingRootLayout({
                         }),
                     }}
                 />
-                <ThemeProvider>
-                    <LocaleProvider initialLocale="es">
-                        <PWAProvider>
-                            {children}
-                        </PWAProvider>
-                    </LocaleProvider>
-                </ThemeProvider>
+                {children}
                 {process.env['VERCEL'] ? (
                     <>
                         <SpeedInsights />
