@@ -8,14 +8,14 @@ import { sharedMetadata, sharedViewport, siteUrl } from "@/lib/root-layout-metad
 const plusJakartaSans = Plus_Jakarta_Sans({
     subsets: ["latin"],
     weight: ["500", "600", "700", "800"],
-    display: "swap",
+    display: "optional",
     variable: "--font-display",
 });
 
 const dmSans = DM_Sans({
     subsets: ["latin"],
     weight: ["400", "500", "600", "700"],
-    display: "swap",
+    display: "optional",
     variable: "--font-sans",
 });
 
