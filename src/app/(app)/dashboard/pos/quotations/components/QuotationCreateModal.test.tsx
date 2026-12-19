@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   setCustomerEmail: vi.fn(),
 }));
 
-vi.mock('@/lib/pos-actions', () => ({
+vi.mock('@/lib/actions/pos-actions', () => ({
   getCustomersForPOS: mocks.getCustomersForPOS,
 }));
 

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createBatchTickets } from '@/lib/actions';
-import { createTicketFromTemplate } from '@/lib/service-template-actions';
+import { createTicketFromTemplate } from '@/lib/actions/service-template-actions';
 import {
     ANALYTICS_EVENTS,
     cancelDeferredAnalyticsEvent,

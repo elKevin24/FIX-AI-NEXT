@@ -95,6 +95,8 @@ model User {
   notifications        Notification[]
   createdParts         Part[]                     @relation("PartCreatedBy")
   updatedParts         Part[]                     @relation("PartUpdatedBy")
+  createdPurchaseOrders PurchaseOrder[]           @relation("PurchaseOrderCreatedBy")
+  updatedPurchaseOrders PurchaseOrder[]           @relation("PurchaseOrderUpdatedBy")
   posSales             POSSale[]
   posQuotations        POSQuotation[]
   receivedPayments     Payment[]
@@ -326,10 +328,14 @@ model PurchaseOrder {
   updatedById  String?        @db.Uuid
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
+  createdBy    User?          @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy    User?          @relation("PurchaseOrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   items        PurchaseItem[]
   tenant       Tenant         @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
+  @@index([createdById])
+  @@index([updatedById])
   @@map("purchase_orders")
 }
 

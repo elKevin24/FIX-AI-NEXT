@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { getTemplateAnalytics, TemplateAnalytics } from '@/lib/service-template-actions';
+import { getTemplateAnalytics, TemplateAnalytics } from '@/lib/actions/service-template-actions';
 import { formatCurrency, formatDate, formatMonthYear } from '@/lib/utils';
 import styles from './analytics.module.css';
 import PageHeader from '@/components/PageHeader';

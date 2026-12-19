@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { updateLocalePreference } from '@/lib/locale-actions';
+import { updateLocalePreference } from '@/lib/actions/locale-actions';
 import type { SupportedLocale } from '@/lib/locale';
 
 export type { SupportedLocale };

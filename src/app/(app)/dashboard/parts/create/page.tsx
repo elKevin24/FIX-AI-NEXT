@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getTenantSettings } from '@/lib/tenant-settings-actions';
+import { getTenantSettings } from '@/lib/actions/tenant-settings-actions';
 import CreatePartForm from './CreatePartForm';
 
 export default async function CreatePartPage() {

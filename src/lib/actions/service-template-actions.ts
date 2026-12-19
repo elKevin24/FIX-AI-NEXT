@@ -11,8 +11,8 @@ import {
   CreateTicketFromTemplateSchema,
   AddPartToTemplateSchema,
   UpdateTemplateDefaultPartSchema,
-} from './schemas';
-import { TemplateStockValidation } from './template-utils';
+} from '../schemas';
+import { TemplateStockValidation } from '../template-utils';
 import {
   GetServiceTemplatesUseCase,
   GetActiveServiceTemplatesUseCase,

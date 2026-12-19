@@ -5,7 +5,7 @@ import { InvoiceStatus } from '@prisma/client';
 import type { UserRole } from '@prisma/client';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getInvoicesPaginated, getInvoiceSummaryStats } from '@/lib/invoice-actions';
+import { getInvoicesPaginated, getInvoiceSummaryStats } from '@/lib/actions/invoice-actions';
 import InvoicesClient from './InvoicesClient';
 
 export const metadata = {

@@ -15,7 +15,7 @@ import {
   CATEGORY_CONFIG,
   getCategoryConfig,
 } from './template-utils';
-import { validateTemplateStock } from './service-template-actions';
+import { validateTemplateStock } from './actions/service-template-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from './tenant-prisma';
 

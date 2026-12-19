@@ -3,7 +3,7 @@ import {
   createUnavailability,
   deleteUnavailability,
   toggleTechnicianSpecialization,
-} from '@/lib/technician-actions';
+} from '@/lib/actions/technician-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 

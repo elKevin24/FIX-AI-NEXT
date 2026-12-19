@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { POSSaleStatus, PaymentMethod } from '@prisma/client';
-import { voidPOSSale } from '@/lib/pos-actions';
+import { voidPOSSale } from '@/lib/actions/pos-actions';
 import { formatCurrency, formatDateTime as formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

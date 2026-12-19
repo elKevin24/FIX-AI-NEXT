@@ -309,6 +309,34 @@ describe('upsert', () => {
       data: { title: 'New', tenantId: TENANT, createdById: USER, updatedById: USER },
     });
   });
+
+  it('para modelos sin tenant ejecuta upsert (no update) dentro de contexto RLS físico', async () => {
+    const prev = process.env['ENABLE_PHYSICAL_RLS'];
+    process.env['ENABLE_PHYSICAL_RLS'] = 'true';
+
+    const txMock = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
+      someOtherModel: {
+        upsert: vi.fn().mockResolvedValue({ id: 'x', value: 'ok' }),
+        update: vi.fn(),
+      },
+    };
+    const rootTx = vi.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock));
+    (mockPrisma as any).$transaction = rootTx;
+
+    try {
+      const h = getHandlers();
+      const args = { where: { id: 'x' }, create: { id: 'x', value: 'ok' }, update: { value: 'ok' } };
+      const res = await h.upsert({ model: 'SomeOtherModel', args, query: vi.fn() });
+      expect(res).toEqual({ id: 'x', value: 'ok' });
+      expect(txMock.someOtherModel.upsert).toHaveBeenCalledWith(args);
+      expect(txMock.someOtherModel.update).not.toHaveBeenCalled();
+    } finally {
+      delete (mockPrisma as any).$transaction;
+      if (prev === undefined) delete process.env['ENABLE_PHYSICAL_RLS'];
+      else process.env['ENABLE_PHYSICAL_RLS'] = prev;
+    }
+  });
 });
 
 describe('updateMany', () => {

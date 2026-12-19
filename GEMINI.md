@@ -8,16 +8,16 @@ Este archivo sirve como contexto principal para entender la arquitectura, conven
 *   **Descripción:** Sistema de gestión para talleres de electrónica con soporte multi-inquilino (multi-tenancy) y plantillas de servicio.
 *   **Estado:** **Fase 2.5 Completada** (Plantillas de Servicio). En proceso de consolidación y pruebas.
 *   **Stack Tecnológico:**
-    *   **Framework:** Next.js 16.3.5 (App Router, Turbopack)
-    *   **UI Library:** React 19.3.0
+    *   **Framework:** Next.js 16.5.x (App Router, Turbopack)
+    *   **UI Library:** React 19.3.x
     *   **Lenguaje:** TypeScript 5.x
-    *   **Base de Datos:** PostgreSQL 14+
-    *   **ORM:** Prisma 7.10.0 (adapter Neon)
+    *   **Base de Datos:** PostgreSQL 14+ (Neon / pg) con RLS fail-closed y secuencias atómicas
+    *   **ORM:** Prisma 7.10.x (adapters `@prisma/adapter-neon` y `@prisma/adapter-pg`)
     *   **Autenticación:** NextAuth.js v5.0.0-beta.32
-    *   **Validación:** Zod (Estándar obligatorio para Server Actions)
+    *   **Validación:** Zod 4.x (Estándar obligatorio para Server Actions)
     *   **Estilos:** CSS Modules (Vanilla CSS con variables)
     *   **Email:** @react-email/components (Templates), Nodemailer/SMTP (Delivery)
-    *   **AI:** @google/generative-ai (Gemini SDK)
+    *   **Observabilidad / Infra:** Sentry, Upstash Redis/Ratelimit, Vercel Blob, Serwist (PWA)
 
 ## 2. Arquitectura y Seguridad
 
@@ -39,15 +39,15 @@ Este archivo sirve como contexto principal para entender la arquitectura, conven
 
 ### Estructura de Directorios Clave
 *   `prisma/`: Schema de BD, migraciones.
-*   `src/app/`: App Router.
-    *   `dashboard/`: Área privada protegida.
-    *   `dashboard/settings/service-templates/`: Gestión de plantillas.
-    *   `api/`: Endpoints REST (ej. para búsqueda dinámica).
+*   `src/app/`: App Router (`(app)/dashboard/`, `(marketing)/`, `api/`).
+*   `src/contexts/`: Contextos React unificados (`LocaleContext`, `ThemeContext`, `ToastContext`).
+*   `src/use-cases/`: Casos de uso por dominio (Clean Architecture).
 *   `src/lib/`:
-    *   `actions.ts`: Server Actions generales (Usuarios, Clientes, Tickets V1).
-    *   `service-template-actions.ts`: Lógica de plantillas de servicio.
+    *   `actions/`: Server Actions unificadas (Auth, Clientes, Tickets, Partes, POS, Facturación, Cotizaciones, Notas de Crédito, Plantillas, Usuarios, Configuración, Auditoría, Reportes).
+    *   `actions.ts`: Barrel de compatibilidad para actions base.
+    *   `repositories/`: Interfaces e implementaciones Prisma (13 pares).
     *   `schemas.ts`: Definiciones Zod.
-    *   `tenant-prisma.ts`: Cliente Prisma aislado.
+    *   `tenant-prisma.ts`: Cliente Prisma aislado con RLS físico vía `AsyncLocalStorage`.
 
 ## 3. Estado del Desarrollo (Roadmap)
 

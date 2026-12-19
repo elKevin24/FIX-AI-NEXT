@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-vi.mock('@/lib/invoice-actions', () => ({
+vi.mock('@/lib/actions/invoice-actions', () => ({
   registerPayment: vi.fn(),
 }));
 

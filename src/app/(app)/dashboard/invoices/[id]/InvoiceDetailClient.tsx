@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { PaymentMethod } from '@prisma/client';
-import { registerPayment } from '@/lib/invoice-actions';
+import { registerPayment } from '@/lib/actions/invoice-actions';
 import { formatCurrency } from '@/lib/utils';
 import { Button, Modal } from '@/components/ui';
 import styles from './invoice-detail.module.css';

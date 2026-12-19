@@ -1,6 +1,6 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { getServiceTemplates } from '@/lib/service-template-actions';
+import { getServiceTemplates } from '@/lib/actions/service-template-actions';
 import Link from 'next/link';
 import { Button } from '@/components/ui';
 import { ServiceTemplateList } from './ServiceTemplateList';

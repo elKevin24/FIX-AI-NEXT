@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { auth } from '@/auth';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getQuotationsPaginated, getQuotationStats, markExpiredQuotations } from '@/lib/quotation-actions';
-import { getPartsForPOS, getCustomersForPOS } from '@/lib/pos-actions';
-import { getTenantSettings } from '@/lib/tenant-settings-actions';
+import { getQuotationsPaginated, getQuotationStats, markExpiredQuotations } from '@/lib/actions/quotation-actions';
+import { getPartsForPOS, getCustomersForPOS } from '@/lib/actions/pos-actions';
+import { getTenantSettings } from '@/lib/actions/tenant-settings-actions';
 import { QuotationsClient } from './QuotationsClient';
 
 export const metadata = {

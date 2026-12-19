@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/lib/user-actions', () => ({
+vi.mock('@/lib/actions/user-actions', () => ({
   changePassword: mocks.changePassword,
 }));
 

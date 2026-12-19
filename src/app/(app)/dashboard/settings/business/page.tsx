@@ -1,6 +1,6 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { getTenantSettings } from '@/lib/tenant-settings-actions';
+import { getTenantSettings } from '@/lib/actions/tenant-settings-actions';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import BusinessSettingsForm from './BusinessSettingsForm';

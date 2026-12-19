@@ -1,6 +1,6 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { getReportData } from '@/lib/report-actions';
+import { getReportData } from '@/lib/actions/report-actions';
 import ReportsClient from './ReportsClient';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';

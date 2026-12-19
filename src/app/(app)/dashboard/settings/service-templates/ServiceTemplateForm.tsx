@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ServiceCategory } from '@prisma/client';
-import { createServiceTemplate, updateServiceTemplate } from '@/lib/service-template-actions';
+import { createServiceTemplate, updateServiceTemplate } from '@/lib/actions/service-template-actions';
 import { Button } from '@/components/ui/Button';
 import styles from './ServiceTemplateForm.module.css';
 

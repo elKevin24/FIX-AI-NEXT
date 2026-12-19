@@ -5,7 +5,7 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import styles from './dashboard.module.css';
 import Sidebar from '@/components/dashboard/Sidebar';
 import TopNav from '@/components/dashboard/TopNav';
-import { ToastProvider } from '@/context/ToastContext';
+import { ToastProvider } from '@/contexts/ToastContext';
 import ToastContainer from '@/components/ui/ToastContainer';
 import PresenceTracker from '@/components/dashboard/PresenceTracker';
 import DeferredAnalyticsEvent from '@/components/analytics/DeferredAnalyticsEvent';

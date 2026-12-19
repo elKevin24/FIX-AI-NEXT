@@ -1,4 +1,4 @@
-import { CreditNoteListItem, getPOSSaleForReturn, getCreditNoteById } from '@/lib/credit-note-actions';
+import { CreditNoteListItem, getPOSSaleForReturn, getCreditNoteById } from '@/lib/actions/credit-note-actions';
 
 export type SaleSearchResult = {
     id: string;

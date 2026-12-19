@@ -2,10 +2,10 @@
 
 import { useActionState, useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateUser, deleteUser } from '@/lib/user-actions';
-import { toggleTechnicianSpecialization } from '@/lib/technician-actions';
+import { updateUser, deleteUser } from '@/lib/actions/user-actions';
+import { toggleTechnicianSpecialization } from '@/lib/actions/technician-actions';
 import { SPECIALIZATION_VALUES } from '@/lib/schemas';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useLocale } from '@/contexts/LocaleContext';
 import PageHeader from '@/components/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody, Button, Input, Select, Alert } from '@/components/ui';

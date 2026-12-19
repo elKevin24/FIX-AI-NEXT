@@ -1,7 +1,7 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getServiceTemplate } from '@/lib/service-template-actions';
+import { getServiceTemplate } from '@/lib/actions/service-template-actions';
 import { ServiceTemplateForm } from '../../ServiceTemplateForm';
 import { TemplatePartsManager } from '../../TemplatePartsManager';
 import PageHeader from '@/components/PageHeader';

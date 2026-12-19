@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useActionState } from 'react';
-import { deleteUnavailability } from '@/lib/technician-actions';
+import { deleteUnavailability } from '@/lib/actions/technician-actions';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import styles from './AvailabilityList.module.css';

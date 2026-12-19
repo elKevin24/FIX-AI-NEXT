@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getInvoiceById } from '@/lib/invoice-actions';
-import { getTenantSettingsForDocuments } from '@/lib/tenant-settings-actions';
+import { getInvoiceById } from '@/lib/actions/invoice-actions';
+import { getTenantSettingsForDocuments } from '@/lib/actions/tenant-settings-actions';
 import InvoiceDetailClient from './InvoiceDetailClient';
 import { serializeDecimal } from '@/lib/utils';
 

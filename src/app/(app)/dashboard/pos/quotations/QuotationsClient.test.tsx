@@ -21,11 +21,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard/pos/quotations',
 }));
 
-vi.mock('@/context/ToastContext', () => ({
+vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ addToast: mocks.addToast }),
 }));
 
-vi.mock('@/lib/quotation-actions', () => ({
+vi.mock('@/lib/actions/quotation-actions', () => ({
   createQuotation: vi.fn(),
   updateQuotationStatus: vi.fn(),
   convertQuotationToSale: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock('@/lib/quotation-actions', () => ({
   getQuotationById: vi.fn(),
 }));
 
-vi.mock('@/lib/pos-actions', () => ({
+vi.mock('@/lib/actions/pos-actions', () => ({
   getCustomersForPOS: vi.fn(),
 }));
 

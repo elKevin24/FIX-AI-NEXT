@@ -7,14 +7,14 @@ import {
   convertQuotationToSale,
   duplicateQuotation,
   deleteQuotation,
-} from './quotation-actions';
+} from './actions/quotation-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 
 vi.mock('@/auth');
 vi.mock('@/lib/tenant-prisma');
 vi.mock('next/cache');
-vi.mock('./tenant-settings-actions', () => ({
+vi.mock('./actions/tenant-settings-actions', () => ({
   getTaxRate: () => Promise.resolve(12),
   getTenantSettingsForDocuments: () => Promise.resolve({ businessName: 'FIX-AI', address: 'GT', taxId: 'CF' }),
 }));

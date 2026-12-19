@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import type { ServiceCategory } from '@prisma/client';
-import { toggleTemplateActiveStatus, deleteServiceTemplate, duplicateServiceTemplate } from '@/lib/service-template-actions';
+import { toggleTemplateActiveStatus, deleteServiceTemplate, duplicateServiceTemplate } from '@/lib/actions/service-template-actions';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import styles from './service-templates.module.css';

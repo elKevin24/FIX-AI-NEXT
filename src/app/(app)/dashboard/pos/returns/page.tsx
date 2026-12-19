@@ -4,7 +4,7 @@ import type { CreditNoteStatus, UserRole } from '@prisma/client';
 import { auth } from '@/auth';
 import { hasPermission } from '@/lib/auth-utils';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getCreditNotesPaginated, getCreditNoteStats } from '@/lib/credit-note-actions';
+import { getCreditNotesPaginated, getCreditNoteStats } from '@/lib/actions/credit-note-actions';
 import { ReturnsClient } from './ReturnsClient';
 
 export const metadata = {

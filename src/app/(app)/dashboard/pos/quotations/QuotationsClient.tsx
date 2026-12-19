@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import PaginationControls from '@/components/ui/PaginationControls';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import {
     QuotationListItem,
     createQuotation,
@@ -16,7 +16,7 @@ import {
     duplicateQuotation,
     deleteQuotation,
     getQuotationById,
-} from '@/lib/quotation-actions';
+} from '@/lib/actions/quotation-actions';
 import type { QuotationStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './quotations.module.css';

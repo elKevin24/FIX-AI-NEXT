@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createTicketFromTemplate } from './service-template-actions';
+import { createTicketFromTemplate } from './actions/service-template-actions';
 import { getTenantPrisma } from './tenant-prisma';
 import { auth } from '@/auth';
 

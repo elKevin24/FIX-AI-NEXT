@@ -10,8 +10,8 @@ import UrgentTicketsWidget from '@/components/dashboard/UrgentTicketsWidget';
 import TechnicianMetrics from '@/components/dashboard/TechnicianMetrics';
 import PageHeader from '@/components/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
-import { getFinancialStats } from "@/lib/invoice-actions";
-import { getPOSSalesStats } from "@/lib/pos-actions";
+import { getFinancialStats } from "@/lib/actions/invoice-actions";
+import { getPOSSalesStats } from "@/lib/actions/pos-actions";
 import {
   BarChart3,
   Clock,

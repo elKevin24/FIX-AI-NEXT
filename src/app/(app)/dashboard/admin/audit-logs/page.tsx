@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { getAuditLogs, getActiveSessionsAndPresence } from "@/lib/audit-actions";
+import { getAuditLogs, getActiveSessionsAndPresence } from "@/lib/actions/audit-actions";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";

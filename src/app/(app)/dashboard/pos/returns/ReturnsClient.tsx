@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { PaginationControls } from '@/components/ui';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import {
     CreditNoteListItem,
     createCreditNote,
@@ -15,7 +15,7 @@ import {
     cancelCreditNote,
     searchSalesForReturn,
     getPOSSaleForReturn,
-} from '@/lib/credit-note-actions';
+} from '@/lib/actions/credit-note-actions';
 import type { CreditNoteStatus, PaymentMethod } from '@prisma/client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import styles from './returns.module.css';

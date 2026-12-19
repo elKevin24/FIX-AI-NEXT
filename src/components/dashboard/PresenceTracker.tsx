@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { logPageAccess } from '@/lib/audit-actions';
+import { logPageAccess } from '@/lib/actions/audit-actions';
 
 /**
  * Best-effort presence/page tracking (#108): notifies the server on each

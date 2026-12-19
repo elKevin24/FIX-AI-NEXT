@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mockRefresh }),
 }));
 
-vi.mock('@/context/ToastContext', () => ({
+vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ addToast: mockAddToast }),
 }));
 

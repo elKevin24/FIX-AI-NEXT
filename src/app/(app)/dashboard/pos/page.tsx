@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getPartsForPOS, getCustomersForPOS } from '@/lib/pos-actions';
-import { getTenantSettings } from '@/lib/tenant-settings-actions';
-import { getOpenCashRegister } from '@/lib/cash-register-actions';
+import { getPartsForPOS, getCustomersForPOS } from '@/lib/actions/pos-actions';
+import { getTenantSettings } from '@/lib/actions/tenant-settings-actions';
+import { getOpenCashRegister } from '@/lib/actions/cash-register-actions';
 import POSClient from './POSClient';
 import { serializeDecimal } from '@/lib/utils';
 

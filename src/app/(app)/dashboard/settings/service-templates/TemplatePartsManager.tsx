@@ -7,7 +7,7 @@ import {
   addPartToTemplate,
   updateTemplateDefaultPart,
   removePartFromTemplate,
-} from '@/lib/service-template-actions';
+} from '@/lib/actions/service-template-actions';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import styles from './service-templates.module.css';
 

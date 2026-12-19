@@ -9,7 +9,7 @@ import {
   getCreditNoteStats,
   getPOSSaleForReturn,
   searchSalesForReturn,
-} from './credit-note-actions';
+} from './actions/credit-note-actions';
 import { auth } from '@/auth';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { AuthorizationError } from '@/lib/auth-utils';
@@ -17,7 +17,7 @@ import { AuthorizationError } from '@/lib/auth-utils';
 vi.mock('@/auth');
 vi.mock('@/lib/tenant-prisma');
 vi.mock('next/cache');
-vi.mock('./tenant-settings-actions', () => ({
+vi.mock('./actions/tenant-settings-actions', () => ({
   getTenantSettingsForDocuments: vi.fn().mockResolvedValue({
     businessName: 'FIX-AI',
     address: 'GT',

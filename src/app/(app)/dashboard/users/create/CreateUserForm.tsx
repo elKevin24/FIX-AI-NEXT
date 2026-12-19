@@ -2,11 +2,11 @@
 
 import { useActionState, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import { Input, Select, Button, Alert } from '@/components/ui';
 import type { SelectOption } from '@/components/ui';
 import styles from '@/components/ui/Form.module.css';
-import { createUser } from '@/lib/user-actions';
+import { createUser } from '@/lib/actions/user-actions';
 import { PASSWORD_POLICY } from '@/lib/password-policy';
 import { SPECIALIZATION_VALUES } from '@/lib/schemas';
 import { ROLE_LABELS, ROLE_DESCRIPTIONS, getSelectableRoles } from '@/lib/auth-utils';

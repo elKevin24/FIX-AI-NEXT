@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { updateTicket, deleteTicket, addTicketNote, deleteTicketNote } from '@/lib/actions';
-import { generateInvoiceFromTicket } from '@/lib/invoice-actions';
+import { generateInvoiceFromTicket } from '@/lib/actions/invoice-actions';
 import styles from '../tickets.module.css';
 import PageHeader from '@/components/PageHeader';
 import { Badge, Button, Card, ConfirmDialog } from '@/components/ui';
@@ -10,7 +10,7 @@ import type { BadgeProps } from '@/components/ui';
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import PartsSection from './PartsSection';
 import ServicesSection from './ServicesSection';
 import AttachmentsSection from '@/components/tickets/AttachmentsSection';

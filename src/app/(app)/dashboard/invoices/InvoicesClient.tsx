@@ -8,7 +8,7 @@ import { Badge, Button, PaginationControls } from '@/components/ui';
 import ExportButton from '@/components/ui/ExportButton';
 import PageHeader from '@/components/PageHeader';
 import { useUrlTableState, useDebouncedUrlSearch } from '@/hooks/useUrlTableState';
-import type { InvoiceSummaryStats } from '@/lib/invoice-actions';
+import type { InvoiceSummaryStats } from '@/lib/actions/invoice-actions';
 import styles from './invoices.module.css';
 import { formatCurrency } from '@/lib/utils';
 

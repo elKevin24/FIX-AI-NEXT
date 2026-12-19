@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { updateSLASettings } from '@/lib/settings-actions';
+import { updateSLASettings } from '@/lib/actions/settings-actions';
 import { Button, Input, Alert } from '@/components/ui';
 import formStyles from '@/components/ui/Form.module.css';
 import styles from './SLASettingsForm.module.css';

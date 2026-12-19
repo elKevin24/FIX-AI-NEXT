@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { hasPermission } from '@/lib/auth-utils';
 import type { UserRole } from '@prisma/client';
 import { Card, CardBody, Button } from '@/components/ui';
-import { getOpenCashRegister } from '@/lib/cash-register-actions';
+import { getOpenCashRegister } from '@/lib/actions/cash-register-actions';
 import CashRegisterClient from './CashRegisterClient';
 import { serializeDecimal } from '@/lib/utils';
 

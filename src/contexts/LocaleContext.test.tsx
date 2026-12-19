@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   updateLocalePreference: vi.fn(),
 }));
 
-vi.mock('@/lib/locale-actions', () => ({
+vi.mock('@/lib/actions/locale-actions', () => ({
   updateLocalePreference: mocks.updateLocalePreference,
 }));
 

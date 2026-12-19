@@ -2,7 +2,7 @@ import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { getPurchaseOrdersPaginated } from '@/lib/purchase-order-actions';
+import { getPurchaseOrdersPaginated } from '@/lib/actions/purchase-order-actions';
 import { isAdmin, isManager, isViewer } from '@/lib/auth-utils';
 import { formatCurrency } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';

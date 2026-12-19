@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { toggleTechnicianSpecialization } from '@/lib/technician-actions';
+import { toggleTechnicianSpecialization } from '@/lib/actions/technician-actions';
 import { SPECIALIZATION_VALUES } from '@/lib/schemas';
 import { useLocale } from '@/contexts/LocaleContext';
 import type { Specialization } from '@prisma/client';

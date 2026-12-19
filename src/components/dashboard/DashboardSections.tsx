@@ -1,6 +1,6 @@
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { getFinancialStats } from '@/lib/invoice-actions';
-import { getPOSSalesStats } from '@/lib/pos-actions';
+import { getFinancialStats } from '@/lib/actions/invoice-actions';
+import { getPOSSalesStats } from '@/lib/actions/pos-actions';
 import { StatCard } from '@/components/dashboard/StatCard';
 import UrgentTicketsWidget from '@/components/dashboard/UrgentTicketsWidget';
 import RecentTicketsTable from '@/components/dashboard/RecentTicketsTable';

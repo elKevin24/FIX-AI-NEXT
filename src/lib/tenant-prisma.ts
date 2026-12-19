@@ -70,6 +70,7 @@ interface TenantDelegateClient {
   create(args: QueryArgs): Promise<unknown>;
   createMany(args: QueryArgs): Promise<unknown>;
   update(args: QueryArgs): Promise<unknown>;
+  upsert(args: QueryArgs): Promise<unknown>;
   updateMany(args: QueryArgs): Promise<unknown>;
   delete(args: QueryArgs): Promise<unknown>;
   deleteMany(args?: QueryArgs): Promise<unknown>;
@@ -380,7 +381,7 @@ export function getTenantPrisma(tenantId: string, userId?: string): PrismaClient
         async upsert({ model, args, query }: ModelQueryParams) {
           if (!isTenantModel(model)) {
             return runScopedOperation(
-              (tx) => getDelegateClient(model, tx).update(args ?? { where: {}, data: {} }),
+              (tx) => getDelegateClient(model, tx).upsert(args ?? { where: {}, create: {}, update: {} }),
               () => query(args)
             );
           }

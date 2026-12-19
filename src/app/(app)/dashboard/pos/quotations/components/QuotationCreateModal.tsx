@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { getCustomersForPOS } from '@/lib/pos-actions';
+import { getCustomersForPOS } from '@/lib/actions/pos-actions';
 import { Part, Customer, CartItem } from '../types';
 import styles from '../quotations.module.css';
 

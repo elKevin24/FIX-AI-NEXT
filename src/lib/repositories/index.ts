@@ -16,6 +16,9 @@ export type {
   CreatePurchaseOrderResult,
   UpdatePurchaseOrderStatusResult,
 } from './interfaces/purchase-order.repository.interface';
+export type { IPOSSaleRepository, POSSaleWithRelations } from './interfaces/pos-sale.repository.interface';
+export type { IPOSQuotationRepository, POSQuotationWithItems } from './interfaces/quotation.repository.interface';
+export type { ICreditNoteRepository, CreditNoteWithItems } from './interfaces/credit-note.repository.interface';
 
 export { PrismaCustomerRepository } from './implementations/prisma-customer.repository';
 export { PrismaTicketRepository, PrismaTicketRepository as TicketRepository } from './implementations/prisma-ticket.repository';
@@ -27,6 +30,9 @@ export { PrismaAuditLogRepository } from './implementations/prisma-audit-log.rep
 export { PrismaServiceTemplateRepository } from './implementations/prisma-service-template.repository';
 export { PrismaTenantSettingsRepository } from './implementations/prisma-tenant-settings.repository';
 export { PrismaPurchaseOrderRepository } from './implementations/prisma-purchase-order.repository';
+export { PrismaPOSSaleRepository } from './implementations/prisma-pos-sale.repository';
+export { PrismaPOSQuotationRepository } from './implementations/prisma-quotation.repository';
+export { PrismaCreditNoteRepository } from './implementations/prisma-credit-note.repository';
 
 export { TicketStatus, TicketPriority } from './interfaces/ticket.repository.interface';
 export { UserRole } from './interfaces/user.repository.interface';

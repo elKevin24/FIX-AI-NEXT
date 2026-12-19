@@ -6,7 +6,7 @@ import {
   createPurchaseOrder,
   updatePurchaseOrderStatus,
   type SerializedPurchaseOrder,
-} from '@/lib/purchase-order-actions';
+} from '@/lib/actions/purchase-order-actions';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import PaginationControls from '@/components/ui/PaginationControls';
 import { formatCurrency } from '@/lib/utils';

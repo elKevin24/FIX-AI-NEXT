@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useTransition } from 'react';
-import { revokeUserSession } from '@/lib/audit-actions';
+import { revokeUserSession } from '@/lib/actions/audit-actions';
 import { useLocale } from '@/contexts/LocaleContext';
 import styles from './audit-logs.module.css';
 

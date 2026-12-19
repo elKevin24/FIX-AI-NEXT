@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { updateTenantSettings, TenantSettings } from '@/lib/tenant-settings-actions';
+import { updateTenantSettings, TenantSettings } from '@/lib/actions/tenant-settings-actions';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/contexts/ToastContext';
 import Toast from './Toast';
 
 export default function ToastContainer() {

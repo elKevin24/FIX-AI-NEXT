@@ -1,4 +1,4 @@
-import { QuotationListItem, getQuotationById } from '@/lib/quotation-actions';
+import { QuotationListItem, getQuotationById } from '@/lib/actions/quotation-actions';
 import { QuotationStatus, PaymentMethod } from '@prisma/client';
 
 export type Part = {

@@ -89,11 +89,11 @@ vi.mock('@/components/dashboard/StatCard', () => ({
   StatCard: ({ title }: { title: string }) => <div>{title}</div>,
 }));
 
-vi.mock('@/lib/invoice-actions', () => ({
+vi.mock('@/lib/actions/invoice-actions', () => ({
   getFinancialStats: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@/lib/pos-actions', () => ({
+vi.mock('@/lib/actions/pos-actions', () => ({
   getPOSSalesStats: vi.fn().mockResolvedValue(null),
 }));
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { getActiveServiceTemplates } from '@/lib/service-template-actions';
+import { getActiveServiceTemplates } from '@/lib/actions/service-template-actions';
 import { getPartStockStatus, calculateTemplateCost, formatCurrency } from '@/lib/template-utils';
 import styles from './TemplateSelector.module.css';
 

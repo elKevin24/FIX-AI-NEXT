@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { Download } from 'lucide-react';
-import { getReportData } from '@/lib/report-actions';
+import { getReportData } from '@/lib/actions/report-actions';
 import { formatCurrency } from '@/lib/utils';
 import { ANALYTICS_EVENTS, trackEvent, trackEventOnce } from '@/lib/analytics';
 import { Button } from '@/components/ui';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useActionState, useEffect, useRef } from 'react';
-import { createUnavailability } from '@/lib/technician-actions';
+import { createUnavailability } from '@/lib/actions/technician-actions';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import styles from './AddAvailabilityDialog.module.css';
