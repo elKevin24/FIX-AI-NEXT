@@ -146,6 +146,7 @@
     "deepmerge-ts": "^8.0.0",
     "browserslist": "^4.29.0",
     "effect": "^3.22.6",
+    "glob": "^14.0.9",
     "mysql2": "^3.24.4"
   }
 }
