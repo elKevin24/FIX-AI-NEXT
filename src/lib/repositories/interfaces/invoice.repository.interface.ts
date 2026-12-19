@@ -1,14 +1,26 @@
-import { Invoice, InvoiceStatus, Payment } from '@prisma/client';
+import type { Customer, Invoice, InvoiceStatus, Part, PartUsage, Payment, Prisma, Ticket } from '@prisma/client';
+
+export interface InvoiceFullRelations extends Invoice {
+    customer: Customer;
+    ticket: Ticket;
+    payments: Payment[];
+}
+
+export interface InvoiceDetailRelations extends Invoice {
+    customer?: Customer | null;
+    ticket?: (Ticket & { partsUsed?: Array<PartUsage & { part: Part }> }) | null;
+    payments?: Array<Payment & { receivedBy?: { name: string | null; email: string } | null }>;
+}
 
 export interface IInvoiceRepository {
     findById(id: string): Promise<Invoice | null>;
-    findByIdWithRelations(id: string): Promise<any | null>;
-    findFirst(filter?: any): Promise<Invoice | null>;
-    findMany(filter?: any): Promise<Invoice[]>;
-    create(data: any): Promise<Invoice>;
-    update(id: string, data: any): Promise<Invoice>;
+    findByIdWithRelations(id: string): Promise<InvoiceFullRelations | null>;
+    findFirst(filter?: Prisma.InvoiceFindFirstArgs): Promise<InvoiceDetailRelations | null>;
+    findMany(filter?: Prisma.InvoiceFindManyArgs): Promise<Invoice[]>;
+    create(data: Prisma.InvoiceUncheckedCreateInput): Promise<Invoice>;
+    update(id: string, data: Prisma.InvoiceUncheckedUpdateInput): Promise<Invoice>;
     delete(id: string): Promise<Invoice>;
-    count(filter?: any): Promise<number>;
+    count(filter?: Prisma.InvoiceCountArgs): Promise<number>;
 }
 
 export interface InvoiceFilters {

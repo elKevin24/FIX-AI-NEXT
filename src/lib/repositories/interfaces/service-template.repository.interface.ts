@@ -1,4 +1,10 @@
-import { ServiceCategory, TicketPriority } from '@prisma/client';
+import type {
+    Part,
+    ServiceCategory,
+    ServiceTemplate,
+    TemplateDefaultPart,
+    TicketPriority,
+} from '@prisma/client';
 
 export interface ServiceTemplateFilters {
     category?: ServiceCategory;
@@ -21,12 +27,23 @@ export interface ServiceTemplateCreateInput {
 
 export interface ServiceTemplateUpdateInput extends Partial<ServiceTemplateCreateInput> {}
 
+export type ServiceTemplateWithParts = ServiceTemplate & {
+    defaultParts: Array<TemplateDefaultPart & { part: Part }>;
+};
+
+export type ServiceTemplateWithCounts = ServiceTemplateWithParts & {
+    _count: {
+        tickets: number;
+        usages: number;
+    };
+};
+
 export interface IServiceTemplateRepository {
-    findById(id: string): Promise<any | null>;
-    findByIdWithParts(id: string): Promise<any | null>;
-    findMany(filters?: ServiceTemplateFilters): Promise<any[]>;
-    create(data: ServiceTemplateCreateInput, createdById?: string): Promise<any>;
-    update(id: string, data: ServiceTemplateUpdateInput, updatedById?: string): Promise<any>;
-    delete(id: string): Promise<any>;
+    findById(id: string): Promise<ServiceTemplate | null>;
+    findByIdWithParts(id: string): Promise<ServiceTemplateWithParts | null>;
+    findMany(filters?: ServiceTemplateFilters): Promise<ServiceTemplateWithCounts[]>;
+    create(data: ServiceTemplateCreateInput, createdById?: string): Promise<ServiceTemplate>;
+    update(id: string, data: ServiceTemplateUpdateInput, updatedById?: string): Promise<ServiceTemplate>;
+    delete(id: string): Promise<ServiceTemplate>;
     count(filters?: ServiceTemplateFilters): Promise<number>;
 }

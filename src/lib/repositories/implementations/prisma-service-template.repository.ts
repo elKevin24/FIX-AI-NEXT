@@ -1,31 +1,33 @@
 import 'server-only';
+import { Prisma, type ServiceTemplate } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import {
+import type {
     IServiceTemplateRepository,
     ServiceTemplateFilters,
     ServiceTemplateCreateInput,
     ServiceTemplateUpdateInput,
+    ServiceTemplateWithCounts,
+    ServiceTemplateWithParts,
 } from '../interfaces/service-template.repository.interface';
-import { Prisma } from '@prisma/client';
 
 export class PrismaServiceTemplateRepository implements IServiceTemplateRepository {
     constructor(
         private readonly tenantId: string,
         private readonly userId: string = '',
-        private readonly customDb?: any
+        private readonly customDb?: ReturnType<typeof getTenantPrisma>
     ) {}
 
     private get db() {
         return this.customDb ?? getTenantPrisma(this.tenantId, this.userId);
     }
 
-    async findById(id: string): Promise<any | null> {
+    async findById(id: string): Promise<ServiceTemplate | null> {
         return await this.db.serviceTemplate.findUnique({
             where: { id },
         });
     }
 
-    async findByIdWithParts(id: string): Promise<any | null> {
+    async findByIdWithParts(id: string): Promise<ServiceTemplateWithParts | null> {
         return await this.db.serviceTemplate.findUnique({
             where: { id },
             include: {
@@ -38,8 +40,8 @@ export class PrismaServiceTemplateRepository implements IServiceTemplateReposito
         });
     }
 
-    async findMany(filters?: ServiceTemplateFilters): Promise<any[]> {
-        const where: any = {};
+    async findMany(filters?: ServiceTemplateFilters): Promise<ServiceTemplateWithCounts[]> {
+        const where: Prisma.ServiceTemplateWhereInput = {};
 
         if (filters?.category) {
             where.category = filters.category;
@@ -76,7 +78,7 @@ export class PrismaServiceTemplateRepository implements IServiceTemplateReposito
         });
     }
 
-    async create(data: ServiceTemplateCreateInput, createdById?: string): Promise<any> {
+    async create(data: ServiceTemplateCreateInput, createdById?: string): Promise<ServiceTemplate> {
         return await this.db.serviceTemplate.create({
             data: {
                 name: data.name,
@@ -95,10 +97,11 @@ export class PrismaServiceTemplateRepository implements IServiceTemplateReposito
         });
     }
 
-    async update(id: string, data: ServiceTemplateUpdateInput, updatedById?: string): Promise<any> {
-        const updateData: any = { ...data };
-        if (data.laborCost !== undefined) {
-            updateData.laborCost = data.laborCost !== null ? new Prisma.Decimal(data.laborCost) : null;
+    async update(id: string, data: ServiceTemplateUpdateInput, updatedById?: string): Promise<ServiceTemplate> {
+        const { laborCost, ...rest } = data;
+        const updateData: Prisma.ServiceTemplateUncheckedUpdateInput = { ...rest };
+        if (laborCost !== undefined) {
+            updateData.laborCost = laborCost !== null ? new Prisma.Decimal(laborCost) : null;
         }
         if (updatedById || this.userId) {
             updateData.updatedById = updatedById || this.userId;
@@ -110,14 +113,14 @@ export class PrismaServiceTemplateRepository implements IServiceTemplateReposito
         });
     }
 
-    async delete(id: string): Promise<any> {
+    async delete(id: string): Promise<ServiceTemplate> {
         return await this.db.serviceTemplate.delete({
             where: { id },
         });
     }
 
     async count(filters?: ServiceTemplateFilters): Promise<number> {
-        const where: any = {};
+        const where: Prisma.ServiceTemplateWhereInput = {};
 
         if (filters?.category) {
             where.category = filters.category;

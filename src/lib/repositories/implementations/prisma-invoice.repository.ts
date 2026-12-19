@@ -1,6 +1,11 @@
 import 'server-only';
+import type { Invoice, Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
-import { IInvoiceRepository } from '../interfaces/invoice.repository.interface';
+import type {
+    IInvoiceRepository,
+    InvoiceDetailRelations,
+    InvoiceFullRelations,
+} from '../interfaces/invoice.repository.interface';
 
 export class PrismaInvoiceRepository implements IInvoiceRepository {
     constructor(
@@ -13,11 +18,11 @@ export class PrismaInvoiceRepository implements IInvoiceRepository {
         return this.customDb ?? getTenantPrisma(this.tenantId, this.userId);
     }
 
-    async findById(id: string) {
+    async findById(id: string): Promise<Invoice | null> {
         return this.db.invoice.findUnique({ where: { id } });
     }
 
-    async findByIdWithRelations(id: string) {
+    async findByIdWithRelations(id: string): Promise<InvoiceFullRelations | null> {
         return this.db.invoice.findUnique({
             where: { id },
             include: {
@@ -28,27 +33,27 @@ export class PrismaInvoiceRepository implements IInvoiceRepository {
         });
     }
 
-    async findFirst(filter?: any) {
-        return this.db.invoice.findFirst(filter);
+    async findFirst(filter?: Prisma.InvoiceFindFirstArgs): Promise<InvoiceDetailRelations | null> {
+        return this.db.invoice.findFirst(filter) as Promise<InvoiceDetailRelations | null>;
     }
 
-    async findMany(filter?: any) {
+    async findMany(filter?: Prisma.InvoiceFindManyArgs): Promise<Invoice[]> {
         return this.db.invoice.findMany(filter);
     }
 
-    async create(data: any) {
+    async create(data: Prisma.InvoiceUncheckedCreateInput): Promise<Invoice> {
         return this.db.invoice.create({ data });
     }
 
-    async update(id: string, data: any) {
+    async update(id: string, data: Prisma.InvoiceUncheckedUpdateInput): Promise<Invoice> {
         return this.db.invoice.update({ where: { id }, data });
     }
 
-    async delete(id: string) {
+    async delete(id: string): Promise<Invoice> {
         return this.db.invoice.delete({ where: { id } });
     }
 
-    async count(filter?: any) {
+    async count(filter?: Prisma.InvoiceCountArgs): Promise<number> {
         return this.db.invoice.count(filter);
     }
 }

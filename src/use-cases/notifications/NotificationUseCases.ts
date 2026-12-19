@@ -1,5 +1,9 @@
 import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
+import {
+  type INotificationRepository,
+  PrismaNotificationRepository,
+} from '@/lib/repositories';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
 
@@ -9,22 +13,13 @@ export class GetMyNotificationsPageUseCase {
     tenantId: string,
     page: number,
     limit: number,
-    db?: TenantDb
+    db?: TenantDb,
+    repo?: INotificationRepository
   ) {
-    const tenantDb = db ?? getTenantPrisma(tenantId, userId);
+    const notificationRepo = repo ?? new PrismaNotificationRepository(tenantId, userId, db);
     const skip = (page - 1) * limit;
 
-    const [notifications, total] = await Promise.all([
-      tenantDb.notification.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip,
-      }),
-      tenantDb.notification.count({
-        where: { userId },
-      }),
-    ]);
+    const { notifications, total } = await notificationRepo.findByUserPaginated(userId, skip, limit);
 
     return {
       notifications,
@@ -39,12 +34,11 @@ export class DeleteMyNotificationUseCase {
     id: string,
     userId: string,
     tenantId: string,
-    db?: TenantDb
+    db?: TenantDb,
+    repo?: INotificationRepository
   ) {
-    const tenantDb = db ?? getTenantPrisma(tenantId, userId);
+    const notificationRepo = repo ?? new PrismaNotificationRepository(tenantId, userId, db);
 
-    return await tenantDb.notification.delete({
-      where: { id, userId },
-    });
+    return await notificationRepo.deleteOwned(id, userId);
   }
 }

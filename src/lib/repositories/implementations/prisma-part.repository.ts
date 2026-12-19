@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Part, Prisma } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { IPartRepository, PartFilters, PartCreateInput, PartUpdateInput } from '../interfaces/part.repository.interface';
 
@@ -37,7 +38,7 @@ export class PrismaPartRepository implements IPartRepository {
     async findMany(filters: PartFilters) {
         const { tenantId, search, category, lowStock, page = 1, limit = 20 } = filters;
         
-        const where: any = { tenantId };
+        const where: Prisma.PartWhereInput = { tenantId };
         if (search) {
             where.OR = [
                 { name: { contains: search, mode: 'insensitive' } },
@@ -47,13 +48,13 @@ export class PrismaPartRepository implements IPartRepository {
         if (category) where.category = category;
         if (lowStock) {
             // Use raw SQL for comparing quantity to minStock
-            return this.db.$queryRaw`
+            return this.db.$queryRaw<Part[]>`
                 SELECT * FROM "parts" 
                 WHERE "tenantId" = ${tenantId}::uuid
                 AND "quantity" <= "minStock"
                 ORDER BY "name" ASC
                 LIMIT ${limit} OFFSET ${(page - 1) * limit}
-            ` as Promise<any[]>;
+            `;
         }
 
         return this.db.part.findMany({
@@ -64,13 +65,13 @@ export class PrismaPartRepository implements IPartRepository {
         });
     }
 
-    async findLowStock(tenantId: string) {
-        return this.db.$queryRaw`
+    async findLowStock(tenantId: string): Promise<Part[]> {
+        return this.db.$queryRaw<Part[]>`
             SELECT * FROM "parts" 
             WHERE "tenantId" = ${tenantId}::uuid
             AND "quantity" <= "minStock"
             ORDER BY "name" ASC
-        ` as Promise<any[]>;
+        `;
     }
 
     async create(data: PartCreateInput) {

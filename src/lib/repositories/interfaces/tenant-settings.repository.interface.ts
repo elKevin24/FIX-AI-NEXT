@@ -1,3 +1,5 @@
+import type { TenantSettings } from '@prisma/client';
+
 export interface TenantSettingsUpdateInput {
     businessName?: string | null;
     businessNIT?: string | null;
@@ -16,7 +18,7 @@ export interface TenantSettingsUpdateInput {
 }
 
 export interface ITenantSettingsRepository {
-    getSettings(): Promise<any | null>;
-    updateSettings(data: TenantSettingsUpdateInput): Promise<any>;
+    getSettings(): Promise<TenantSettings | null>;
+    updateSettings(data: TenantSettingsUpdateInput): Promise<TenantSettings>;
     getTaxRate(): Promise<number>;
 }

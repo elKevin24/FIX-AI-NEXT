@@ -4,7 +4,7 @@ import {
   IAuditLogRepository,
   AuditLogData,
 } from '../interfaces/audit-log.repository.interface';
-import { AuditLog } from '@prisma/client';
+import type { AuditAction, AuditLog, AuditModule, Prisma } from '@prisma/client';
 
 export class PrismaAuditLogRepository implements IAuditLogRepository {
   constructor(
@@ -49,18 +49,19 @@ export class PrismaAuditLogRepository implements IAuditLogRepository {
       offset?: number;
     }
   ): Promise<AuditLog[]> {
-    const where: any = { tenantId };
+    const where: Prisma.AuditLogWhereInput = { tenantId };
 
-    if (filters?.module) where.module = filters.module;
-    if (filters?.action) where.action = filters.action;
+    if (filters?.module) where.module = filters.module as AuditModule;
+    if (filters?.action) where.action = filters.action as AuditAction;
     if (filters?.entityType) where.entityType = filters.entityType;
     if (filters?.entityId) where.entityId = filters.entityId;
     if (filters?.userId) where.userId = filters.userId;
 
     if (filters?.startDate || filters?.endDate) {
-      where.createdAt = {};
-      if (filters.startDate) where.createdAt.gte = filters.startDate;
-      if (filters.endDate) where.createdAt.lte = filters.endDate;
+      where.createdAt = {
+        ...(filters.startDate ? { gte: filters.startDate } : {}),
+        ...(filters.endDate ? { lte: filters.endDate } : {}),
+      };
     }
 
     return this.db.auditLog.findMany({

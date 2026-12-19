@@ -19,6 +19,7 @@ export type {
 export type { IPOSSaleRepository, POSSaleWithRelations } from './interfaces/pos-sale.repository.interface';
 export type { IPOSQuotationRepository, POSQuotationWithItems } from './interfaces/quotation.repository.interface';
 export type { ICreditNoteRepository, CreditNoteWithItems } from './interfaces/credit-note.repository.interface';
+export type { INotificationRepository, NotificationPageResult } from './interfaces/notification.repository.interface';
 
 export { PrismaCustomerRepository } from './implementations/prisma-customer.repository';
 export { PrismaTicketRepository, PrismaTicketRepository as TicketRepository } from './implementations/prisma-ticket.repository';
@@ -33,6 +34,7 @@ export { PrismaPurchaseOrderRepository } from './implementations/prisma-purchase
 export { PrismaPOSSaleRepository } from './implementations/prisma-pos-sale.repository';
 export { PrismaPOSQuotationRepository } from './implementations/prisma-quotation.repository';
 export { PrismaCreditNoteRepository } from './implementations/prisma-credit-note.repository';
+export { PrismaNotificationRepository } from './implementations/prisma-notification.repository';
 
 export { TicketStatus, TicketPriority } from './interfaces/ticket.repository.interface';
 export { UserRole } from './interfaces/user.repository.interface';

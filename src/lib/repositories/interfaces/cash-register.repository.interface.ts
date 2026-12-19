@@ -1,14 +1,14 @@
-import { CashRegister, CashTransaction } from '@prisma/client';
+import type { CashRegister, CashTransaction, Prisma } from '@prisma/client';
 
 export interface ICashRegisterRepository {
     findById(id: string): Promise<CashRegister | null>;
     findByIdWithTransactions(id: string): Promise<CashRegisterWithRelations | null>;
-    findFirst(filter?: any): Promise<CashRegisterWithRelations | null>;
-    findMany(filter?: any): Promise<CashRegister[]>;
-    create(data: any): Promise<CashRegister>;
-    update(id: string, data: any): Promise<CashRegister>;
+    findFirst(filter?: Prisma.CashRegisterFindFirstArgs): Promise<CashRegisterWithRelations | null>;
+    findMany(filter?: Prisma.CashRegisterFindManyArgs): Promise<CashRegister[]>;
+    create(data: Prisma.CashRegisterUncheckedCreateInput): Promise<CashRegister>;
+    update(id: string, data: Prisma.CashRegisterUncheckedUpdateInput): Promise<CashRegister>;
     delete(id: string): Promise<CashRegister>;
-    count(filter?: any): Promise<number>;
+    count(filter?: Prisma.CashRegisterCountArgs): Promise<number>;
 }
 
 export interface CashRegisterFilters {

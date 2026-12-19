@@ -45,7 +45,7 @@ Este archivo sirve como contexto principal para entender la arquitectura, conven
 *   `src/lib/`:
     *   `actions/`: Server Actions unificadas (Auth, Clientes, Tickets, Partes, POS, Facturación, Cotizaciones, Notas de Crédito, Plantillas, Usuarios, Configuración, Auditoría, Reportes).
     *   `actions.ts`: Barrel de compatibilidad para actions base.
-    *   `repositories/`: Interfaces e implementaciones Prisma (13 pares).
+    *   `repositories/`: Interfaces e implementaciones Prisma tipadas estrictamente sin `any` (14 pares).
     *   `schemas.ts`: Definiciones Zod.
     *   `tenant-prisma.ts`: Cliente Prisma aislado con RLS físico vía `AsyncLocalStorage`.
 

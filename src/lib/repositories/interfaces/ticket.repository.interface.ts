@@ -1,4 +1,4 @@
-import { Ticket, TicketStatus, TicketPriority } from '@prisma/client';
+import { Prisma, Ticket, TicketStatus, TicketPriority } from '@prisma/client';
 
 export { TicketStatus, TicketPriority };
 
@@ -16,7 +16,7 @@ export interface ITicketRepository {
 export interface TicketWithRelations extends Ticket {
     customer?: { id: string; name: string; email?: string | null } | null;
     assignedTo?: { id: string; name?: string | null; email: string } | null;
-    partsUsed?: Array<{ id: string; quantity: number; approved: boolean; priceAtProposal: any; part: { id: string; name: string } }>;
+    partsUsed?: Array<{ id: string; quantity: number; approved: boolean; priceAtProposal: Prisma.Decimal | number | string; part: { id: string; name: string } }>;
 }
 
 export interface TicketFilters {

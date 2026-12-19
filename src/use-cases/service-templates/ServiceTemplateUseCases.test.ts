@@ -3,6 +3,7 @@ import {
   ToggleServiceTemplateStatusUseCase,
   DeleteServiceTemplateUseCase,
 } from './ServiceTemplateUseCases';
+import type { ServiceTemplate } from '@prisma/client';
 import type { IServiceTemplateRepository } from '@/lib/repositories';
 
 describe('ServiceTemplateUseCases (#114, #116)', () => {
@@ -37,11 +38,11 @@ describe('ServiceTemplateUseCases (#114, #116)', () => {
         id: 'tpl-1',
         tenantId,
         isActive: true,
-      });
+      } as ServiceTemplate);
       vi.mocked(mockRepo.update).mockResolvedValueOnce({
         id: 'tpl-1',
         isActive: false,
-      });
+      } as ServiceTemplate);
 
       const res = await ToggleServiceTemplateStatusUseCase.execute(
         'tpl-1',
@@ -62,7 +63,7 @@ describe('ServiceTemplateUseCases (#114, #116)', () => {
         id: 'tpl-other',
         tenantId: 'tenant-other',
         isActive: true,
-      });
+      } as ServiceTemplate);
 
       await expect(
         ToggleServiceTemplateStatusUseCase.execute('tpl-other', false, tenantId, userId, mockDb, mockRepo)
@@ -104,7 +105,7 @@ describe('ServiceTemplateUseCases (#114, #116)', () => {
         tenantId,
         _count: { tickets: 0, usages: 0 },
       });
-      vi.mocked(mockRepo.delete).mockResolvedValueOnce({ id: 'tpl-1' });
+      vi.mocked(mockRepo.delete).mockResolvedValueOnce({ id: 'tpl-1' } as ServiceTemplate);
 
       const result = await DeleteServiceTemplateUseCase.execute('tpl-1', tenantId, mockDb, mockRepo);
 

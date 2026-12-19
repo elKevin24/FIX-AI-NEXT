@@ -2,7 +2,7 @@ import 'server-only';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 import { runWithSystemContext } from '@/lib/system-prisma';
 import { ITicketRepository, TicketFilters, TicketCreateInput, TicketUpdateInput, TicketWithRelations } from '../interfaces/ticket.repository.interface';
-import { TicketStatus, TicketPriority } from '@prisma/client';
+import { Prisma, TicketStatus, TicketPriority } from '@prisma/client';
 import { SAFE_USER_SELECT, PUBLIC_USER_SELECT } from '@/lib/prisma-selects';
 
 const PUBLIC_TICKET_SELECT = {
@@ -182,7 +182,7 @@ export class PrismaTicketRepository implements ITicketRepository {
     async findMany(filters: TicketFilters): Promise<TicketWithRelations[]> {
         const { tenantId, status, priority, assignedToId, customerId, search, page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc' } = filters;
         
-        const where: any = { tenantId };
+        const where: Prisma.TicketWhereInput = { tenantId };
         if (status) where.status = status;
         if (priority) where.priority = priority;
         if (assignedToId) where.assignedToId = assignedToId;
@@ -253,7 +253,7 @@ export class PrismaTicketRepository implements ITicketRepository {
     async count(filters: TicketFilters): Promise<number> {
         const { tenantId, status, priority, assignedToId, customerId, search } = filters;
         
-        const where: any = { tenantId };
+        const where: Prisma.TicketWhereInput = { tenantId };
         if (status) where.status = status;
         if (priority) where.priority = priority;
         if (assignedToId) where.assignedToId = assignedToId;
