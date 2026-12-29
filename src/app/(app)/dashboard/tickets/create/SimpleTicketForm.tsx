@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createBatchTickets } from '@/lib/actions';
@@ -24,7 +24,9 @@ import {
     Check, 
     Laptop, 
     FileText,
-    Smartphone
+    Smartphone,
+    Camera,
+    X
 } from 'lucide-react';
 import styles from './SimpleTicketForm.module.css';
 
@@ -92,6 +94,49 @@ export default function SimpleTicketForm() {
     }]);
     const [error, setError] = useState<string | null>(null);
     const [isPending, setIsPending] = useState(false);
+    const [photos, setPhotos] = useState<File[]>([]);
+    const photoInputRef = useRef<HTMLInputElement>(null);
+
+    const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+    const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const selected = Array.from(e.target.files ?? []);
+        if (selected.length === 0) return;
+
+        const oversized = selected.find((f) => f.size > MAX_PHOTO_BYTES);
+        if (oversized) {
+            setError(`El archivo "${oversized.name}" excede el límite de 5MB.`);
+            if (photoInputRef.current) photoInputRef.current.value = '';
+            return;
+        }
+
+        setError(null);
+        setPhotos((prev) => [...prev, ...selected]);
+        if (photoInputRef.current) photoInputRef.current.value = '';
+    };
+
+    const removePhoto = (index: number) => {
+        setPhotos((prev) => prev.filter((_, i) => i !== index));
+    };
+
+    const uploadInitialPhotos = async (ticketIds: string[]) => {
+        if (photos.length === 0 || ticketIds.length === 0) return;
+        const targetTicketId = ticketIds[0];
+        if (!targetTicketId) return;
+
+        for (const file of photos) {
+            const uploadData = new FormData();
+            uploadData.append('file', file);
+            const res = await fetch(`/api/tickets/${targetTicketId}/attachments`, {
+                method: 'POST',
+                body: uploadData,
+            });
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                throw new Error(body.error || `No se pudo adjuntar "${file.name}"`);
+            }
+        }
+    };
 
     const handleTemplateChange = (template: ServiceTemplate | null) => {
         setSelectedTemplate(template);
@@ -123,6 +168,7 @@ export default function SimpleTicketForm() {
                 if (devices[0]?.deviceModel) templateFormData.append('deviceModel', devices[0].deviceModel);
 
                 const ticket = await createTicketFromTemplate(templateFormData);
+                await uploadInitialPhotos([ticket.id]);
                 trackEvent(ANALYTICS_EVENTS.ticketCreated, {
                     deviceType: devices[0]?.deviceType,
                     ticketCount: 1,
@@ -137,21 +183,37 @@ export default function SimpleTicketForm() {
                 if (customer.nit) formData.set('customerNit', customer.nit);
                 formData.set('tickets', JSON.stringify(devices));
 
-                // El Server Action redirige en éxito; el flag lo consume la
+                if (photos.length > 0) {
+                    formData.set('skipRedirect', 'true');
+                }
+
+                // El Server Action redirige en éxito (salvo skipRedirect); el flag lo consume la
                 // página de tickets. Si vuelve con error, se descarta.
                 deferAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
                 const result = await createBatchTickets(null, formData);
-                if (result && result.message) {
+                if (result && !result.success && result.message) {
                     cancelDeferredAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
                     setError(result.message);
                     setIsPending(false);
                     return;
                 }
+
+                if (photos.length > 0 && result?.success) {
+                    const createdIds = Array.isArray(result.data?.['ticketIds'])
+                        ? (result.data['ticketIds'] as string[])
+                        : [];
+                    await uploadInitialPhotos(createdIds);
+                    router.push(
+                        createdIds.length === 1
+                            ? `/dashboard/tickets/${createdIds[0]}`
+                            : '/dashboard/tickets'
+                    );
+                }
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             if (isNextRedirectError(err)) return;
             cancelDeferredAnalyticsEvent(ANALYTICS_EVENTS.ticketCreated);
-            setError(err.message || 'Error al crear el ticket');
+            setError(err instanceof Error ? err.message : 'Error al crear el ticket');
             setIsPending(false);
         }
     };
@@ -442,6 +504,70 @@ export default function SimpleTicketForm() {
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+
+                            {/* Optional Reception Photos */}
+                            <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                                    <div>
+                                        <span style={{ fontWeight: 600, fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                                            <Camera size={16} aria-hidden="true" />
+                                            Fotos de Recepción (Opcional)
+                                        </span>
+                                        <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                                            Adjunta imágenes o PDF del estado físico al ingresar el equipo (máx. 5MB c/u).
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => photoInputRef.current?.click()}
+                                        disabled={isPending}
+                                        leftIcon={<Camera size={15} aria-hidden="true" />}
+                                    >
+                                        Agregar fotos
+                                    </Button>
+                                    <input
+                                        ref={photoInputRef}
+                                        type="file"
+                                        multiple
+                                        accept="image/*,application/pdf"
+                                        onChange={handlePhotoSelect}
+                                        className="hidden"
+                                        aria-label="Seleccionar fotos de recepción"
+                                    />
+                                </div>
+
+                                {photos.length > 0 && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+                                        {photos.map((file, idx) => (
+                                            <span
+                                                key={`${file.name}-${idx}`}
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '0.4rem',
+                                                    padding: '0.3rem 0.6rem',
+                                                    borderRadius: '999px',
+                                                    fontSize: '0.8rem',
+                                                    background: 'var(--color-surface-secondary, rgba(59,130,246,0.1))',
+                                                    border: '1px solid var(--color-border)',
+                                                }}
+                                            >
+                                                <span>{file.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removePhoto(idx)}
+                                                    aria-label={`Quitar ${file.name}`}
+                                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex', color: 'inherit' }}
+                                                >
+                                                    <X size={14} aria-hidden="true" />
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Submit and validation helper footer */}

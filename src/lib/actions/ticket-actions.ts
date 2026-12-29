@@ -258,8 +258,9 @@ export async function createBatchTickets(
         return { success: false, message: 'Invalid ticket data format.' };
     }
 
+    let createdTicketIds: string[] = [];
     try {
-        await CreateBatchTicketsUseCase.execute({
+        createdTicketIds = await CreateBatchTicketsUseCase.execute({
             ticketsData,
             customerInfo: customerValidation.data,
             tenantId: session.user.tenantId,
@@ -272,6 +273,14 @@ export async function createBatchTickets(
         return {
             success: false,
             message: 'Error de base de datos: No se pudieron crear los tickets.',
+        };
+    }
+
+    if (formData.get('skipRedirect') === 'true') {
+        return {
+            success: true,
+            message: '',
+            data: { ticketIds: createdTicketIds },
         };
     }
 

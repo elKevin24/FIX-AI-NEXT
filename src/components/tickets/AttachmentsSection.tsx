@@ -60,13 +60,13 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
 
             if (!res.ok) {
                 const err = await res.json();
-                throw new Error(err.error || 'Failed to upload');
+                throw new Error(err.error || 'No se pudo subir el archivo');
             }
 
             addToast('Archivo adjuntado correctamente', 'SUCCESS');
             router.refresh();
-        } catch (error: any) {
-            addToast(error.message, 'ERROR');
+        } catch (error: unknown) {
+            addToast(error instanceof Error ? error.message : 'No se pudo subir el archivo', 'ERROR');
         } finally {
             setIsUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -89,13 +89,13 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
 
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                throw new Error(err.error || 'Failed to delete');
+                throw new Error(err.error || 'No se pudo eliminar el archivo');
             }
 
             addToast('Archivo eliminado', 'SUCCESS');
             router.refresh();
-        } catch (error: any) {
-            addToast(error.message, 'ERROR');
+        } catch (error: unknown) {
+            addToast(error instanceof Error ? error.message : 'No se pudo eliminar el archivo', 'ERROR');
         }
     };
 
@@ -110,7 +110,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
     return (
         <div className={styles['container']}>
             <div className={styles['header']}>
-                <h3 className={styles['title']}>Attachments ({initialAttachments.length})</h3>
+                <h3 className={styles['title']}>Adjuntos ({initialAttachments.length})</h3>
                 <Button 
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
@@ -118,7 +118,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
                     variant="primary"
                     size="sm"
                 >
-                    Add File
+                    Agregar archivo
                 </Button>
                 <input 
                     type="file" 
@@ -153,7 +153,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
                             <div className={styles['filename']} title={att.filename}>{att.filename}</div>
                             <div className={styles['meta']}>
                                 <span>{formatSize(att.size)}</span>
-                                <span title={att.uploadedBy.name || 'Unknown'}>{att.uploadedBy.name?.split(' ')[0] || 'User'}</span>
+                                <span title={att.uploadedBy.name || 'Desconocido'}>{att.uploadedBy.name?.split(' ')[0] || 'Usuario'}</span>
                             </div>
                         </div>
                         <button 
@@ -162,7 +162,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
                                 e.stopPropagation();
                                 handleDelete(att.id);
                             }}
-                            title="Delete"
+                            title="Eliminar"
                             aria-label="Eliminar adjunto"
                         >
                             ×
@@ -173,7 +173,7 @@ export default function AttachmentsSection({ ticketId, initialAttachments }: Pro
 
             {initialAttachments.length === 0 && (
                  <div className={styles['emptyState']}>
-                    No attachments yet. <br/>Upload images or documents related to this ticket.
+                    Aún no hay archivos adjuntos. <br/>Sube imágenes o documentos relacionados con este ticket.
                  </div>
             )}
 

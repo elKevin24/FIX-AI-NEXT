@@ -530,84 +530,6 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                             )}
                         </div>
                     </div>
-
-                    {/* Delete Zone - Only for admins */}
-                    {isAdmin && (
-                        <div className={styles['dangerZone']} style={{ marginTop: 0 }}>
-                            <h3 className={styles['dangerTitle']}>Zona de Peligro</h3>
-
-                            {!showDeleteConfirm ? (
-                                <Button
-                                    type="button"
-                                    onClick={() => setShowDeleteConfirm(true)}
-                                    variant="danger"
-                                    size="sm"
-                                    fullWidth
-                                >
-                                    Eliminar Ticket
-                                </Button>
-                            ) : (
-                                <div className={styles['formGroup']}>
-                                    <p className={styles['textDanger']} style={{ fontSize: '0.875rem', margin: '0 0 0.5rem 0' }}>
-                                        ¿Eliminar este ticket? Esta acción no se puede deshacer.
-                                    </p>
-
-                                    <form action={deleteAction}>
-                                        <input type="hidden" name="ticketId" value={ticket.id} />
-
-                                        <div style={{ margin: '0.75rem 0' }}>
-                                            <label htmlFor="delete-reason" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
-                                                Motivo de eliminación * (mínimo 10 caracteres)
-                                            </label>
-                                            <textarea
-                                                id="delete-reason"
-                                                name="reason"
-                                                value={deleteReason}
-                                                onChange={(e) => setDeleteReason(e.target.value)}
-                                                placeholder="Ej: Registro duplicado / Creado por error..."
-                                                minLength={10}
-                                                required
-                                                rows={2}
-                                                className={styles['textarea']}
-                                            />
-                                            <small style={{ color: isDeleteReasonValid ? 'var(--color-success-600)' : 'var(--color-error-600)', fontSize: '0.75rem', display: 'block', marginTop: '0.25rem' }}>
-                                                {deleteReason.trim().length} / 10 caracteres mínimos
-                                            </small>
-                                        </div>
-
-                                        {deleteState?.message && (
-                                            <p className={styles['errorMessage']}>
-                                                {deleteState.message}
-                                            </p>
-                                        )}
-
-                                        <div className={styles['actions']}>
-                                            <Button
-                                                type="submit"
-                                                variant="danger"
-                                                size="sm"
-                                                isLoading={isDeleting}
-                                                disabled={isDeleting || !isDeleteReasonValid}
-                                            >
-                                                Confirmar
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                onClick={() => {
-                                                    setShowDeleteConfirm(false);
-                                                    setDeleteReason('');
-                                                }}
-                                                variant="ghost"
-                                                size="sm"
-                                            >
-                                                Cancelar
-                                            </Button>
-                                        </div>
-                                    </form>
-                                </div>
-                            )}
-                        </div>
-                    )}
                 </div>
             </div>
 
@@ -742,6 +664,84 @@ export default function TicketDetailView({ ticket, availableUsers, availablePart
                     </p>
                 )}
             </div>
+
+            {/* Delete Zone - Only for admins (placed at the very bottom) */}
+            {isAdmin && (
+                <div className={styles['dangerZone']} style={{ marginTop: '1.5rem' }}>
+                    <h3 className={styles['dangerTitle']}>Zona de Peligro</h3>
+
+                    {!showDeleteConfirm ? (
+                        <Button
+                            type="button"
+                            onClick={() => setShowDeleteConfirm(true)}
+                            variant="danger"
+                            size="sm"
+                            fullWidth
+                        >
+                            Eliminar Ticket
+                        </Button>
+                    ) : (
+                        <div className={styles['formGroup']}>
+                            <p className={styles['textDanger']} style={{ fontSize: '0.875rem', margin: '0 0 0.5rem 0' }}>
+                                ¿Eliminar este ticket? Esta acción no se puede deshacer.
+                            </p>
+
+                            <form action={deleteAction}>
+                                <input type="hidden" name="ticketId" value={ticket.id} />
+
+                                <div style={{ margin: '0.75rem 0' }}>
+                                    <label htmlFor="delete-reason" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
+                                        Motivo de eliminación * (mínimo 10 caracteres)
+                                    </label>
+                                    <textarea
+                                        id="delete-reason"
+                                        name="reason"
+                                        value={deleteReason}
+                                        onChange={(e) => setDeleteReason(e.target.value)}
+                                        placeholder="Ej: Registro duplicado / Creado por error..."
+                                        minLength={10}
+                                        required
+                                        rows={2}
+                                        className={styles['textarea']}
+                                    />
+                                    <small style={{ color: isDeleteReasonValid ? 'var(--color-success-600)' : 'var(--color-error-600)', fontSize: '0.75rem', display: 'block', marginTop: '0.25rem' }}>
+                                        {deleteReason.trim().length} / 10 caracteres mínimos
+                                    </small>
+                                </div>
+
+                                {deleteState?.message && (
+                                    <p className={styles['errorMessage']}>
+                                        {deleteState.message}
+                                    </p>
+                                )}
+
+                                <div className={styles['actions']}>
+                                    <Button
+                                        type="submit"
+                                        variant="danger"
+                                        size="sm"
+                                        isLoading={isDeleting}
+                                        disabled={isDeleting || !isDeleteReasonValid}
+                                    >
+                                        Confirmar
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowDeleteConfirm(false);
+                                            setDeleteReason('');
+                                        }}
+                                        variant="ghost"
+                                        size="sm"
+                                    >
+                                        Cancelar
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+                </div>
+            )}
 
             <ConfirmDialog
                 isOpen={showInvoiceConfirm}
