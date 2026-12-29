@@ -25,6 +25,7 @@ export type ServiceTemplate = {
       name: string;
       sku: string | null;
       quantity: number;
+      minStock?: number | null;
       price: number;
     };
   }>;
@@ -106,7 +107,7 @@ export default function TemplateSelector({
       costBreakdown,
       requiredParts: requiredParts.map(dp => ({
         ...dp,
-        stockStatus: getPartStockStatus(dp.part.quantity, dp.quantity)
+        stockStatus: getPartStockStatus(dp.part.quantity, dp.quantity, dp.part.minStock ?? 5)
       })),
       optionalParts: selectedTemplate.defaultParts.filter(p => !p.required)
     };

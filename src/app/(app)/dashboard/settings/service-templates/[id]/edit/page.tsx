@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardBody, Alert } from '@/components/ui';
 import styles from '../../service-templates.module.css';
 import { hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import type { UserRole } from '@prisma/client';
 
 export const metadata = {
@@ -50,7 +51,7 @@ export default async function EditServiceTemplatePage({ params }: { params: Prom
     );
   }
 
-  const template = await getServiceTemplate(id);
+  const template = serializeDecimal(await getServiceTemplate(id));
 
   return (
     <div className={styles['container']} style={{ maxWidth: '64rem' }}>

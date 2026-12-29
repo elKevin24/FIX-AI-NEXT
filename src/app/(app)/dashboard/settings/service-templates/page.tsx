@@ -7,6 +7,7 @@ import { ServiceTemplateList } from './ServiceTemplateList';
 import PageHeader from '@/components/PageHeader';
 import styles from './service-templates.module.css';
 import { hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import type { UserRole } from '@prisma/client';
 
 export const metadata = {
@@ -42,7 +43,7 @@ export default async function ServiceTemplatesPage() {
     );
   }
 
-  const templates = await getServiceTemplates();
+  const templates = serializeDecimal(await getServiceTemplates());
 
   return (
     <div className={styles['container']}>

@@ -7,6 +7,7 @@
 
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { InvoiceStatus, PaymentMethod } from '@prisma/client';
@@ -95,7 +96,7 @@ export async function generateInvoiceFromTicket(rawData: InvoiceData) {
   revalidatePath('/dashboard/invoices');
   revalidatePath(`/dashboard/tickets/${invoice.ticketId}`);
 
-  return invoice;
+  return serializeDecimal(invoice);
 }
 
 /**
@@ -168,7 +169,7 @@ export async function registerPayment(rawData: PaymentData) {
     revalidatePath('/dashboard/cash-register');
   }
 
-  return result;
+  return serializeDecimal(result);
 }
 
 /**
@@ -197,7 +198,7 @@ export async function cancelInvoice(invoiceId: string, reason: string) {
   revalidatePath('/dashboard/invoices');
   revalidatePath(`/dashboard/invoices/${validatedFields.data.invoiceId}`);
 
-  return updated;
+  return serializeDecimal(updated);
 }
 
 // ============================================================================

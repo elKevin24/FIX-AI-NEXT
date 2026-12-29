@@ -62,7 +62,7 @@ export class CreateTicketFromTemplateUseCase {
         const requiredParts = template.defaultParts.filter(
           (part: TemplateWithParts['defaultParts'][number]) => part.required,
         );
-        await this.consumePartsAtomically(tx, newTicket.id, requiredParts);
+        await this.consumePartsAtomically(tx, newTicket.id, requiredParts, userId);
 
         const optionalTemplateParts = template.defaultParts.filter(
           (part: TemplateWithParts['defaultParts'][number]) => !part.required,
@@ -70,7 +70,23 @@ export class CreateTicketFromTemplateUseCase {
         const selectedParts = optionalTemplateParts.filter(
           (part: TemplateWithParts['defaultParts'][number]) => selectedOptionalPartIds?.includes(part.partId),
         );
-        await this.consumePartsAtomically(tx, newTicket.id, selectedParts);
+        await this.consumePartsAtomically(tx, newTicket.id, selectedParts, userId);
+
+        if (
+          template.laborCost &&
+          Number(template.laborCost) > 0 &&
+          tx.ticketService &&
+          typeof tx.ticketService.create === 'function'
+        ) {
+          await tx.ticketService.create({
+            data: {
+              ticketId: newTicket.id,
+              serviceId: template.id,
+              name: template.name,
+              laborCost: template.laborCost,
+            },
+          });
+        }
 
         return newTicket;
       },
@@ -144,6 +160,7 @@ export class CreateTicketFromTemplateUseCase {
     tx: Prisma.TransactionClient,
     ticketId: string,
     parts: Array<{ partId: string; quantity: number; part: { name: string } }>,
+    userId: string,
   ): Promise<void> {
     for (const templatePart of parts) {
       const stock = await tx.part.findUnique({ where: { id: templatePart.partId } });
@@ -156,7 +173,15 @@ export class CreateTicketFromTemplateUseCase {
       }
 
       await tx.partUsage.create({
-        data: { ticketId, partId: templatePart.partId, quantity: templatePart.quantity },
+        data: {
+          ticketId,
+          partId: templatePart.partId,
+          quantity: templatePart.quantity,
+          approved: true,
+          approvedAt: new Date(),
+          approvedById: userId,
+          priceAtProposal: stock.price ?? 0,
+        },
       });
 
       const updatedStock = await tx.part.findUnique({
