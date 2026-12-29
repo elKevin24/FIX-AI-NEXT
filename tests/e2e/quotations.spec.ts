@@ -90,29 +90,29 @@ test.describe('Cotizaciones POS: crear, aceptar y convertir a venta', () => {
       await expect(quotationRow.getByText('Aceptada', { exact: true })).toBeVisible({ timeout: 15000 });
 
       // 5. ACCEPTED -> venta POS (pago en efectivo precargado por el total).
-      await quotationRow.getByRole('button', { name: /Convertir cotización/ }).click();
+      await quotationRow.getByRole('button', { name: /Pasar cotización/ }).click();
       await expect(detailDialog).toBeVisible({ timeout: 15000 });
-      await detailDialog.getByRole('button', { name: 'Convertir a Venta' }).click();
+      await detailDialog.getByRole('button', { name: 'Pasar a Venta' }).click();
 
-      const convertDialog = page.getByRole('dialog').filter({ hasText: 'Convertir a Venta' });
+      const convertDialog = page.getByRole('dialog').filter({ hasText: 'Pasar a Venta' });
       await expect(convertDialog).toBeVisible({ timeout: 15000 });
       await expect(convertDialog.getByText('Efectivo').first()).toBeVisible();
       await convertDialog.getByRole('button', { name: 'Confirmar Venta' }).click();
 
-      await expect(page.getByText('Cotización convertida a venta exitosamente').first()).toBeVisible({
+      await expect(page.getByText('Venta registrada desde la cotización exitosamente').first()).toBeVisible({
         timeout: 20000,
       });
       saleCreated = true;
 
       // 6. La cotización queda CONVERTED (verificado con filtros de servidor).
-      await expect(quotationRow.getByText('Convertida', { exact: true })).toBeVisible({
+      await expect(quotationRow.getByText('Vendida', { exact: true })).toBeVisible({
         timeout: 15000,
       });
       await page.goto(
         `/dashboard/pos/quotations?status=CONVERTED&search=${encodeURIComponent(customerName)}`
       );
       const convertedRow = page.locator('tbody tr').filter({ hasText: customerName }).first();
-      await expect(convertedRow).toContainText('Convertida', { timeout: 15000 });
+      await expect(convertedRow).toContainText('Vendida', { timeout: 15000 });
 
       // 7. La venta aparece en el historial POS con pago en efectivo.
       await page.goto(`/dashboard/pos/history?search=${encodeURIComponent(customerName)}`);

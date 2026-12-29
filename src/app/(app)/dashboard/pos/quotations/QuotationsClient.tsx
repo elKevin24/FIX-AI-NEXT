@@ -365,14 +365,14 @@ export function QuotationsClient({
                 })),
             });
 
-            addToast('Cotización convertida a venta exitosamente', 'SUCCESS');
+            addToast('Venta registrada desde la cotización exitosamente', 'SUCCESS');
             setShowConvertModal(false);
             setSelectedQuotation(null);
             router.refresh();
-            announce('Cotización convertida a venta exitosamente');
+            announce('Venta registrada desde la cotización exitosamente');
         } catch (error) {
             addToast(
-                error instanceof Error ? error.message : 'Error al convertir',
+                error instanceof Error ? error.message : 'Error al registrar la venta',
                 'ERROR'
             );
         } finally {
@@ -391,7 +391,7 @@ export function QuotationsClient({
             ACCEPTED: { variant: 'success', label: 'Aceptada' },
             REJECTED: { variant: 'error', label: 'Rechazada' },
             EXPIRED: { variant: 'warning', label: 'Expirada' },
-            CONVERTED: { variant: 'success', label: 'Convertida' },
+            CONVERTED: { variant: 'success', label: 'Vendida' },
             CANCELLED: { variant: 'error', label: 'Cancelada' },
         };
         const { variant, label } = config[status];
@@ -439,11 +439,11 @@ export function QuotationsClient({
                     <div className={styles['value']}>{stats.pendingQuotations}</div>
                 </div>
                 <div className={`${styles['statCard']} ${styles['success']}`}>
-                    <h2>Convertidas (mes)</h2>
+                    <h2>Vendidas (mes)</h2>
                     <div className={styles['value']}>{stats.convertedThisMonth}</div>
                 </div>
                 <div className={`${styles['statCard']} ${styles['info']}`}>
-                    <h2>Tasa Conversión</h2>
+                    <h2>Tasa de Venta</h2>
                     <div className={styles['value']}>{stats.conversionRate}%</div>
                 </div>
             </div>
@@ -470,7 +470,7 @@ export function QuotationsClient({
                     <option value="ACCEPTED">Aceptada</option>
                     <option value="REJECTED">Rechazada</option>
                     <option value="EXPIRED">Expirada</option>
-                    <option value="CONVERTED">Convertida</option>
+                    <option value="CONVERTED">Vendida</option>
                     <option value="CANCELLED">Cancelada</option>
                 </select>
             </div>
@@ -616,9 +616,9 @@ export function QuotationsClient({
                                                     <button
                                                         className={`${styles['actionBtn']} ${styles['success']}`}
                                                         onClick={() => handleViewDetail(q)}
-                                                        aria-label={`Convertir cotización ${q.quotationNumber} a venta`}
+                                                        aria-label={`Pasar cotización ${q.quotationNumber} a venta`}
                                                     >
-                                                        Convertir
+                                                        Vender
                                                     </button>
                                                 )}
                                             </div>

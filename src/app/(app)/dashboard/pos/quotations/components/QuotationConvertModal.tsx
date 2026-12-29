@@ -48,7 +48,7 @@ export function QuotationConvertModal({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title="Convertir a Venta"
+            title="Pasar a Venta"
             size="lg"
             footer={
                 <>

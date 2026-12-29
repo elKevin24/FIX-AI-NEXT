@@ -87,7 +87,7 @@ export function QuotationDetailModal({
                             onClick={() => onOpenConvert(selectedQuotation)}
                             disabled={loading}
                         >
-                            Convertir a Venta
+                            Pasar a Venta
                         </Button>
                     )}
                     <Button
