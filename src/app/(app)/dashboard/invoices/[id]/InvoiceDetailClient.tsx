@@ -43,8 +43,15 @@ export default function InvoiceDetailClient({ invoice, tenantSettings }: Invoice
 
 
   const totalPaid = invoice.payments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-  const remaining = Number(invoice.total) - totalPaid;
+  const remaining = Math.max(0, Number(invoice.total) - totalPaid);
   const isFullyPaid = invoice.status === 'PAID';
+
+  const openPaymentModal = () => {
+    setError(null);
+    setReference('');
+    setAmount(remaining > 0 ? remaining.toFixed(2) : '');
+    setIsModalOpen(true);
+  };
 
   const handleRegisterPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,7 +200,7 @@ export default function InvoiceDetailClient({ invoice, tenantSettings }: Invoice
         <div className={styles['paymentHeader']}>
           <h2>Historial de Pagos</h2>
           {!isFullyPaid && (
-            <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
+            <Button variant="primary" size="sm" onClick={openPaymentModal}>
               Registrar Pago
             </Button>
           )}

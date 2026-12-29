@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import InvoiceDetailClient from './InvoiceDetailClient';
 
@@ -72,5 +72,14 @@ describe('InvoiceDetailClient', () => {
     expect(partRow).not.toBeNull();
     expect(within(partRow as HTMLElement).getByText('Q100.00')).toBeDefined();
     expect(screen.queryByText('Q1998.00')).toBeNull();
+  });
+
+  it('prellena el monto a pagar con el saldo pendiente al abrir el modal de pago', () => {
+    render(<InvoiceDetailClient invoice={baseInvoice} tenantSettings={null} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar Pago' }));
+
+    const amountInput = screen.getByLabelText('Monto a Pagar') as HTMLInputElement;
+    expect(amountInput.value).toBe('112.00');
   });
 });
