@@ -67,10 +67,10 @@ test.describe('Ticket Main Flow with Photos (E2E from scratch)', () => {
     await expect(page.locator('button:has-text("Marcar Resuelto")')).toBeVisible({ timeout: 15000 });
 
     // 4. Subir y validar evidencia fotográfica (si BLOB_READ_WRITE_TOKEN está configurado)
-    await expect(page.getByRole('heading', { name: /Attachments \(\d+\)/ })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /Adjuntos \(\d+\)/ })).toBeVisible({
       timeout: 10000,
     });
-    const addFileBtn = page.getByRole('button', { name: 'Add File' });
+    const addFileBtn = page.getByRole('button', { name: 'Agregar archivo' });
     await expect(addFileBtn).toBeVisible();
 
     let attachmentId: string | null = null;

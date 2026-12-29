@@ -25,10 +25,10 @@ test.describe('Adjuntos de ticket (Vercel Blob + proxy autenticado)', () => {
 
     await page.goto(`/dashboard/tickets/${ticketId}`);
 
-    await expect(page.getByRole('heading', { name: /Attachments \(\d+\)/ })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /Adjuntos \(\d+\)/ })).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByRole('button', { name: 'Add File' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agregar archivo' })).toBeVisible();
 
     expect(monitors.pageErrors).toEqual([]);
     expect(monitors.http5xx).toEqual([]);
@@ -49,7 +49,7 @@ test.describe('Adjuntos de ticket (Vercel Blob + proxy autenticado)', () => {
     const filename = `qa-e2e-${runId}.png`;
 
     await page.goto(`/dashboard/tickets/${ticketId}`);
-    await expect(page.getByRole('heading', { name: /Attachments \(\d+\)/ })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /Adjuntos \(\d+\)/ })).toBeVisible({
       timeout: 15000,
     });
 
