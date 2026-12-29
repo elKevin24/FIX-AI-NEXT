@@ -1,6 +1,6 @@
 import { Plus_Jakarta_Sans, DM_Sans } from "next/font/google";
 import "../globals.css";
-import { THEME_SCRIPT } from "@/components/ThemeInit";
+import ThemeInit from "@/components/ThemeInit";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import { sharedMetadata, sharedViewport, siteUrl } from "@/lib/root-layout-metadata";
@@ -34,7 +34,7 @@ export default function MarketingRootLayout({
             suppressHydrationWarning
         >
             <head>
-                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+                <ThemeInit />
             </head>
             <body>
                 <a href="#main-content" className="skip-link">
@@ -42,6 +42,7 @@ export default function MarketingRootLayout({
                 </a>
                 <script
                     type="application/ld+json"
+                    suppressHydrationWarning
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
@@ -66,7 +67,7 @@ export default function MarketingRootLayout({
                                     "description": "Sistema de gestión integral para talleres electrónicos multi-tenant con gestión de tickets, inventario y facturación."
                                 },
                             ],
-                        }),
+                        }).replace(/</g, '\\u003c'),
                     }}
                 />
                 {children}

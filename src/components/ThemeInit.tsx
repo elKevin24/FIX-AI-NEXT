@@ -1,3 +1,8 @@
+'use client';
+
+import { useRef } from 'react';
+import { useServerInsertedHTML } from 'next/navigation';
+
 export const THEME_SCRIPT = `
 (function() {
   try {
@@ -19,6 +24,20 @@ export const THEME_SCRIPT = `
 })();
 `;
 
-export default function ThemeInit() {
+export default function ThemeInit({ nonce }: { nonce?: string }) {
+  const insertedRef = useRef(false);
+
+  useServerInsertedHTML(() => {
+    if (insertedRef.current) return null;
+    insertedRef.current = true;
+    return (
+      <script
+        nonce={nonce}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+      />
+    );
+  });
+
   return null;
 }

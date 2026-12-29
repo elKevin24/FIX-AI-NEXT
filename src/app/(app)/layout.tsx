@@ -1,10 +1,10 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "../globals.css";
-import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ThemeProvider, type Theme } from "@/contexts/ThemeContext";
 import { LocaleProvider } from "@/contexts/LocaleContext";
 import { getResolvedLocale } from "@/lib/locale";
-import { THEME_SCRIPT } from "@/components/ThemeInit";
+import ThemeInit from "@/components/ThemeInit";
 import { CSP_NONCE_HEADER } from "@/lib/csp";
 import { PWAProvider } from "@/components/PWAProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -35,6 +35,8 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata = sharedMetadata;
 export const viewport = sharedViewport;
 
+const VALID_THEMES: Theme[] = ['light', 'light-colorblind', 'dark', 'dark-colorblind', 'auto'];
+
 export default async function AppRootLayout({
     children,
 }: Readonly<{
@@ -44,6 +46,9 @@ export default async function AppRootLayout({
     const nonce = (await headers()).get(CSP_NONCE_HEADER) ?? undefined;
     // i18n (#87): cookie → usuario → taller → 'es'.
     const locale = await getResolvedLocale();
+    // Tema inicial desde cookie para que SSR y cliente hidraten con el mismo ícono/etiqueta
+    const rawTheme = (await cookies()).get('theme')?.value;
+    const initialTheme: Theme = rawTheme && VALID_THEMES.includes(rawTheme as Theme) ? (rawTheme as Theme) : 'auto';
     return (
         <html
             lang={locale}
@@ -51,7 +56,7 @@ export default async function AppRootLayout({
             suppressHydrationWarning
         >
             <head>
-                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+                <ThemeInit nonce={nonce} />
             </head>
             <body>
                 <a href="#main-content" className="skip-link">
@@ -60,6 +65,7 @@ export default async function AppRootLayout({
                 <script
                     type="application/ld+json"
                     nonce={nonce}
+                    suppressHydrationWarning
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
@@ -84,10 +90,10 @@ export default async function AppRootLayout({
                                     "description": "Sistema de gestión integral para talleres electrónicos multi-tenant con gestión de tickets, inventario y facturación."
                                 },
                             ],
-                        }),
+                        }).replace(/</g, '\\u003c'),
                     }}
                 />
-                <ThemeProvider>
+                <ThemeProvider initialTheme={initialTheme}>
                     <LocaleProvider initialLocale={locale}>
                         <PWAProvider>
                             {children}

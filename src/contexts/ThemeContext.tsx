@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'light-colorblind' | 'dark' | 'dark-colorblind' | 'auto';
 type ResolvedTheme = 'light' | 'light-colorblind' | 'dark' | 'dark-colorblind';
@@ -23,36 +23,15 @@ const getSystemTheme = (): 'light' | 'dark' => {
     return 'light';
 };
 
-function readCookieTheme(): Theme | null {
-    if (typeof document === 'undefined') return null;
-    try {
-        const match = document.cookie.match(/(?:^|;\s*)theme=([^;]+)/);
-        if (!match?.[1]) return null;
-        const decoded = decodeURIComponent(match[1]);
-        if (VALID_THEMES.includes(decoded as Theme)) {
-            return decoded as Theme;
-        }
-    } catch {
-        // Ignorar errores de acceso a cookies
-    }
-    return null;
-}
+const getServerSystemTheme = (): 'light' | 'dark' => 'light';
 
-function readInitialTheme(): Theme {
-    const cookieTheme = readCookieTheme();
-    if (cookieTheme) return cookieTheme;
-
-    if (typeof window !== 'undefined') {
-        try {
-            const savedTheme = localStorage.getItem('theme');
-            if (savedTheme && VALID_THEMES.includes(savedTheme as Theme)) {
-                return savedTheme as Theme;
-            }
-        } catch {
-            // localStorage no disponible
-        }
+function subscribeSystemTheme(onStoreChange: () => void): () => void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return () => {};
     }
-    return 'auto';
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    mediaQuery.addEventListener('change', onStoreChange);
+    return () => mediaQuery.removeEventListener('change', onStoreChange);
 }
 
 function persistThemeCookie(newTheme: Theme) {
@@ -67,27 +46,25 @@ function applyThemeToDom(resolved: ResolvedTheme) {
         resolved === 'light' || resolved === 'light-colorblind' ? 'light' : 'dark';
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setThemeState] = useState<Theme>(readInitialTheme);
-    const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(getSystemTheme);
+export function ThemeProvider({
+    children,
+    initialTheme = 'auto',
+}: {
+    children: React.ReactNode;
+    initialTheme?: Theme;
+}) {
+    const [theme, setThemeState] = useState<Theme>(initialTheme);
+    const systemTheme = useSyncExternalStore(
+        subscribeSystemTheme,
+        getSystemTheme,
+        getServerSystemTheme
+    );
 
     const resolvedTheme: ResolvedTheme = theme === 'auto' ? systemTheme : theme;
 
     useEffect(() => {
         applyThemeToDom(resolvedTheme);
     }, [resolvedTheme]);
-
-    useEffect(() => {
-        if (theme !== 'auto' || typeof window.matchMedia !== 'function') return;
-
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const handleChange = () => {
-            setSystemTheme(mediaQuery.matches ? 'dark' : 'light');
-        };
-
-        mediaQuery.addEventListener('change', handleChange);
-        return () => mediaQuery.removeEventListener('change', handleChange);
-    }, [theme]);
 
     useEffect(() => {
         const handleStorageChange = (e: StorageEvent) => {
