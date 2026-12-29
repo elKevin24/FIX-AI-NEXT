@@ -142,9 +142,9 @@ export default function TicketWizard() {
           setError(result?.message || 'Error al crear el ticket');
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'Error inesperado al crear el ticket');
-      console.error('Error creating ticket:', err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Error inesperado al crear el ticket';
+      setError(message || 'Error inesperado al crear el ticket');
     } finally {
       setLoading(false);
     }

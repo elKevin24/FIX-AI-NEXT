@@ -73,11 +73,11 @@ export class GetPOSSaleForReturnUseCase {
         }
 
         // Calculate already returned quantities
-        const returnedQuantities: Record<string, number> = {};
+        const returnedQuantities = new Map<string, number>();
         for (const creditNote of sale.creditNotes) {
             if (creditNote.status !== 'CANCELLED') {
                 for (const item of creditNote.items) {
-                    returnedQuantities[item.partId] = (returnedQuantities[item.partId] || 0) + item.quantity;
+                    returnedQuantities.set(item.partId, (returnedQuantities.get(item.partId) ?? 0) + item.quantity);
                 }
             }
         }
@@ -89,17 +89,20 @@ export class GetPOSSaleForReturnUseCase {
             taxRate: Number(sale.taxRate),
             taxAmount: Number(sale.taxAmount),
             total: Number(sale.total),
-            items: sale.items.map((item: typeof sale.items[number]) => ({
-                ...item,
-                unitPrice: Number(item.unitPrice),
-                discount: Number(item.discount),
-                returnedQuantity: returnedQuantities[item.partId] || 0,
-                availableForReturn: item.quantity - (returnedQuantities[item.partId] || 0),
-                part: {
-                    ...item.part,
-                    price: Number(item.part.price),
-                },
-            })),
+            items: sale.items.map((item: typeof sale.items[number]) => {
+                const returnedQty = returnedQuantities.get(item.partId) ?? 0;
+                return {
+                    ...item,
+                    unitPrice: Number(item.unitPrice),
+                    discount: Number(item.discount),
+                    returnedQuantity: returnedQty,
+                    availableForReturn: item.quantity - returnedQty,
+                    part: {
+                        ...item.part,
+                        price: Number(item.part.price),
+                    },
+                };
+            }),
             payments: sale.payments.map((p: typeof sale.payments[number]) => ({
                 ...p,
                 amount: Number(p.amount),
@@ -142,10 +145,10 @@ export class CreateCreditNoteUseCase {
                 }
 
                 // Calculate already returned quantities
-                const returnedQuantities: Record<string, number> = {};
+                const returnedQuantities = new Map<string, number>();
                 for (const creditNote of sale.creditNotes) {
                     for (const item of creditNote.items) {
-                        returnedQuantities[item.partId] = (returnedQuantities[item.partId] || 0) + item.quantity;
+                        returnedQuantities.set(item.partId, (returnedQuantities.get(item.partId) ?? 0) + item.quantity);
                     }
                 }
 
@@ -166,14 +169,14 @@ export class CreateCreditNoteUseCase {
                         throw new Error(`El producto ${item.partId} no está en la venta original`);
                     }
 
-                    const alreadyReturned = returnedQuantities[item.partId] || 0;
+                    const alreadyReturned = returnedQuantities.get(item.partId) ?? 0;
                     const availableForReturn = saleItem.quantity - alreadyReturned;
 
                     if (item.quantity > availableForReturn) {
                         throw new Error(`Cantidad a devolver excede lo disponible. Disponible: ${availableForReturn}`);
                     }
 
-                    returnedQuantities[item.partId] = alreadyReturned + item.quantity;
+                    returnedQuantities.set(item.partId, alreadyReturned + item.quantity);
 
                     const dbUnitPrice = Number(saleItem.unitPrice);
                     const itemSubtotal = dbUnitPrice * item.quantity;
@@ -207,7 +210,7 @@ export class CreateCreditNoteUseCase {
                 const saleTotal = Number(sale.total);
                 const remainingRefundable = round2(Math.max(0, saleTotal - alreadyRefundedTotal));
                 const allItemsReturned = sale.items.every(
-                    (si: typeof sale.items[number]) => (returnedQuantities[si.partId] || 0) >= si.quantity,
+                    (si: typeof sale.items[number]) => (returnedQuantities.get(si.partId) ?? 0) >= si.quantity,
                 );
 
                 if (allItemsReturned && remainingRefundable > 0) {
