@@ -1,5 +1,5 @@
 import 'server-only';
-import { InvoiceStatus, POSSaleStatus } from '@prisma/client';
+import { CreditNoteStatus, InvoiceStatus, POSSaleStatus } from '@prisma/client';
 import { getTenantPrisma } from '@/lib/tenant-prisma';
 
 type TenantDb = ReturnType<typeof getTenantPrisma>;
@@ -33,8 +33,10 @@ export class GetReportDataUseCase {
       technicianStats,
       invoiceAgg,
       posAgg,
+      processedRefundAgg,
       invoiceHistory,
       posHistory,
+      processedRefundHistory,
       inventoryStats,
       inventoryParts,
       topParts
@@ -77,15 +79,27 @@ export class GetReportDataUseCase {
         }
       }),
 
-      // 4. Financials: POS Sales Aggregation
+      // 4. Financials: POS Sales Aggregation (COMPLETED + PARTIALLY_REFUNDED)
       db.pOSSale.aggregate({
         _sum: { total: true },
         where: {
           tenantId,
-          status: POSSaleStatus.COMPLETED,
+          status: { in: [POSSaleStatus.COMPLETED, POSSaleStatus.PARTIALLY_REFUNDED] },
           createdAt: dateFilter
         }
       }),
+
+      // 4b. Processed Credit Notes to compute net POS revenue
+      db.creditNote && typeof db.creditNote.aggregate === 'function'
+        ? db.creditNote.aggregate({
+            _sum: { total: true },
+            where: {
+              tenantId,
+              status: CreditNoteStatus.PROCESSED,
+              processedAt: dateFilter,
+            },
+          })
+        : Promise.resolve({ _sum: { total: 0 } }),
 
       // 5. Invoice History (Optimized)
       db.invoice.findMany({
@@ -97,15 +111,27 @@ export class GetReportDataUseCase {
         select: { total: true, issuedAt: true }
       }),
 
-      // 6. POS History (Optimized)
+      // 6. POS History (Optimized, includes partially refunded sales)
       db.pOSSale.findMany({
         where: {
           tenantId,
-          status: POSSaleStatus.COMPLETED,
+          status: { in: [POSSaleStatus.COMPLETED, POSSaleStatus.PARTIALLY_REFUNDED] },
           createdAt: dateFilter
         },
         select: { total: true, createdAt: true }
       }),
+
+      // 6b. Processed Credit Notes History (to subtract daily refunds)
+      db.creditNote && typeof db.creditNote.findMany === 'function'
+        ? db.creditNote.findMany({
+            where: {
+              tenantId,
+              status: CreditNoteStatus.PROCESSED,
+              processedAt: dateFilter,
+            },
+            select: { total: true, processedAt: true },
+          })
+        : Promise.resolve([]),
 
       // 7. Inventory Stats
       db.part.aggregate({
@@ -127,7 +153,7 @@ export class GetReportDataUseCase {
         where: {
           sale: {
             tenantId,
-            status: POSSaleStatus.COMPLETED,
+            status: { in: [POSSaleStatus.COMPLETED, POSSaleStatus.PARTIALLY_REFUNDED] },
             createdAt: dateFilter
           }
         },
@@ -153,9 +179,11 @@ export class GetReportDataUseCase {
       };
     });
 
-    // Calculate Revenue from Aggregations
+    // Calculate Revenue from Aggregations (net of processed credit notes)
     const totalInvoiceRevenue = Number(invoiceAgg._sum.total || 0);
-    const totalPOSRevenue = Number(posAgg._sum.total || 0);
+    const grossPOSRevenue = Number(posAgg._sum.total || 0);
+    const totalProcessedRefunds = Number(processedRefundAgg._sum.total || 0);
+    const totalPOSRevenue = Math.max(0, grossPOSRevenue - totalProcessedRefunds);
     const totalLaborRevenue = Number(invoiceAgg._sum.laborCost || 0);
     const totalPartsRevenue = Number(invoiceAgg._sum.partsCost || 0) + totalPOSRevenue; 
     
@@ -173,6 +201,11 @@ export class GetReportDataUseCase {
 
     invoiceHistory.forEach((inv) => addToHistory(inv.issuedAt, 'invoice', Number(inv.total)));
     posHistory.forEach((sale) => addToHistory(sale.createdAt, 'pos', Number(sale.total)));
+    processedRefundHistory.forEach((cn) => {
+      if (cn.processedAt) {
+        addToHistory(cn.processedAt, 'pos', -Number(cn.total));
+      }
+    });
 
     const revenueHistory = Array.from(historyMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 

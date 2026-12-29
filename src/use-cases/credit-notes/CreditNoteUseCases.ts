@@ -486,29 +486,72 @@ export class ProcessRefundUseCase {
         userId: string,
         db: TenantDb
     ) {
-        const creditNote = await db.creditNote.findUnique({
-            where: { id: validated.creditNoteId },
-            select: { status: true },
-        });
+        const run = async (tx: Prisma.TransactionClient | TenantDb) => {
+            const creditNote = await tx.creditNote.findUnique({
+                where: { id: validated.creditNoteId },
+                select: {
+                    id: true,
+                    creditNoteNumber: true,
+                    status: true,
+                    total: true,
+                    tenantId: true,
+                },
+            });
 
-        if (!creditNote) {
-            throw new Error('Nota de crédito no encontrada');
+            if (!creditNote) {
+                throw new Error('Nota de crédito no encontrada');
+            }
+
+            if (creditNote.status !== 'PENDING') {
+                throw new Error('Solo se pueden procesar notas de crédito pendientes');
+            }
+
+            const updated = await tx.creditNote.update({
+                where: { id: validated.creditNoteId },
+                data: {
+                    status: 'PROCESSED',
+                    refundMethod: validated.refundMethod,
+                    refundReference: validated.refundReference || null,
+                    processedAt: new Date(),
+                    processedById: userId,
+                },
+            });
+
+            // Si el reembolso es en efectivo y hay una caja abierta, registrar el egreso en caja
+            if (
+                validated.refundMethod === 'CASH' &&
+                tx.cashRegister &&
+                typeof tx.cashRegister.findFirst === 'function' &&
+                tx.cashTransaction &&
+                typeof tx.cashTransaction.create === 'function'
+            ) {
+                const openRegister = await tx.cashRegister.findFirst({
+                    where: { tenantId: creditNote.tenantId, isOpen: true },
+                    select: { id: true },
+                });
+
+                if (openRegister) {
+                    await tx.cashTransaction.create({
+                        data: {
+                            type: 'EXPENSE',
+                            amount: creditNote.total,
+                            description: `Reembolso Nota de Crédito ${creditNote.creditNoteNumber}`,
+                            reference: creditNote.creditNoteNumber,
+                            cashRegisterId: openRegister.id,
+                            tenantId: creditNote.tenantId,
+                            createdById: userId,
+                        },
+                    });
+                }
+            }
+
+            return updated;
+        };
+
+        if (typeof db.$transaction === 'function') {
+            return await db.$transaction(async (tx: Prisma.TransactionClient) => run(tx));
         }
-
-        if (creditNote.status !== 'PENDING') {
-            throw new Error('Solo se pueden procesar notas de crédito pendientes');
-        }
-
-        return await db.creditNote.update({
-            where: { id: validated.creditNoteId },
-            data: {
-                status: 'PROCESSED',
-                refundMethod: validated.refundMethod,
-                refundReference: validated.refundReference || null,
-                processedAt: new Date(),
-                processedById: userId,
-            },
-        });
+        return await run(db);
     }
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useId, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { Download } from 'lucide-react';
 import { getReportData } from '@/lib/actions/report-actions';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, TICKET_STATUS_LABELS } from '@/lib/utils';
 import { ANALYTICS_EVENTS, trackEvent, trackEventOnce } from '@/lib/analytics';
 import { Button } from '@/components/ui';
 import PageHeader from '@/components/PageHeader';
@@ -97,7 +97,7 @@ export default function ReportsClient({ initialData }: Props) {
       [],
       ['ESTADO DE TICKETS'],
       ['Estado', 'Cantidad'],
-      ...data.ticketsByStatus.map((s) => [s.status, s.count]),
+      ...data.ticketsByStatus.map((s) => [TICKET_STATUS_LABELS[s.status] || s.status, s.count]),
       [],
       ['PRODUCTIVIDAD DE TÉCNICOS'],
       ['Técnico', 'Resueltos', 'Activos', 'Total Asignados'],
@@ -121,7 +121,7 @@ export default function ReportsClient({ initialData }: Props) {
   };
 
   const statusData = data.ticketsByStatus.map((s) => ({
-    name: s.status,
+    name: TICKET_STATUS_LABELS[s.status] || s.status,
     value: s.count
   }));
 

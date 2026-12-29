@@ -7,6 +7,7 @@
 
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getTaxRate } from './tenant-settings-actions';
@@ -83,7 +84,8 @@ export async function createPOSSale(rawData: CreatePOSSaleData) {
   );
 
   revalidatePOSPaths();
-  return sale;
+  revalidatePath('/dashboard/cash-register');
+  return serializeDecimal(sale);
 }
 
 /**
@@ -108,7 +110,8 @@ export async function voidPOSSale(saleId: string, reason: string) {
   );
 
   revalidatePOSPaths();
-  return result;
+  revalidatePath('/dashboard/cash-register');
+  return serializeDecimal(result);
 }
 
 /**
@@ -117,7 +120,7 @@ export async function voidPOSSale(saleId: string, reason: string) {
 export async function getPOSSales(filters?: POSSaleFilters) {
   const { tenantId, userRole, db } = await requireTenantSession();
   assertPOSReadAccess(userRole);
-  return await GetPOSSalesUseCase.execute(filters, tenantId, db);
+  return serializeDecimal(await GetPOSSalesUseCase.execute(filters, tenantId, db));
 }
 
 /**
@@ -126,7 +129,7 @@ export async function getPOSSales(filters?: POSSaleFilters) {
 export async function getPOSSalesPaginated(filters?: POSSalePaginatedFilters) {
   const { tenantId, userRole, db } = await requireTenantSession();
   assertPOSReadAccess(userRole);
-  return await GetPOSSalesPaginatedUseCase.execute(filters, tenantId, db);
+  return serializeDecimal(await GetPOSSalesPaginatedUseCase.execute(filters, tenantId, db));
 }
 
 /**

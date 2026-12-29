@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { getTenantPrisma } from '@/lib/tenant-prisma';
 import {
   GetPOSSaleForReturnUseCase,
+  ProcessRefundUseCase,
   generateCreditNoteNumber,
 } from './CreditNoteUseCases';
 
@@ -75,5 +76,54 @@ describe('CreditNoteUseCases', () => {
     expect(sale.items[0]?.availableForReturn).toBe(3);
     expect(sale.items[0]?.part.price).toBe(40);
     expect(sale.payments[0]?.amount).toBe(201.6);
+  });
+
+  it('ProcessRefundUseCase records an EXPENSE cash transaction when refunding in CASH with an open register (#159)', async () => {
+    const createCashTx = vi.fn().mockResolvedValueOnce({ id: 'tx-1' });
+    const updateCn = vi.fn().mockResolvedValueOnce({ id: 'cn-1', status: 'PROCESSED', refundMethod: 'CASH' });
+    const tx = {
+      creditNote: {
+        findUnique: vi.fn().mockResolvedValueOnce({
+          id: 'cn-1',
+          creditNoteNumber: 'NC-2026-00001',
+          status: 'PENDING',
+          total: new Prisma.Decimal(84),
+          tenantId: 'tenant-1',
+        }),
+        update: updateCn,
+      },
+      cashRegister: {
+        findFirst: vi.fn().mockResolvedValueOnce({ id: 'cr-open-1' }),
+      },
+      cashTransaction: {
+        create: createCashTx,
+      },
+    };
+    const db = {
+      $transaction: vi.fn(async (cb: (client: typeof tx) => Promise<unknown>) => cb(tx)),
+    } as unknown as TenantDb;
+
+    await ProcessRefundUseCase.execute(
+      { creditNoteId: 'cn-1', refundMethod: 'CASH', refundReference: 'REF-1' },
+      'user-1',
+      db
+    );
+
+    expect(updateCn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'cn-1' },
+        data: expect.objectContaining({ status: 'PROCESSED', refundMethod: 'CASH' }),
+      })
+    );
+    expect(createCashTx).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: 'EXPENSE',
+        amount: new Prisma.Decimal(84),
+        reference: 'NC-2026-00001',
+        cashRegisterId: 'cr-open-1',
+        tenantId: 'tenant-1',
+        createdById: 'user-1',
+      }),
+    });
   });
 });

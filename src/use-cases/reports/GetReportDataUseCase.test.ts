@@ -120,4 +120,42 @@ describe('GetReportDataUseCase', () => {
       ],
     });
   });
+
+  it('subtracts PROCESSED credit notes from POS revenue so partially refunded sales reflect net income (#162)', async () => {
+    const db = {
+      ticket: { groupBy: vi.fn().mockResolvedValueOnce([]) },
+      user: { findMany: vi.fn().mockResolvedValueOnce([]) },
+      invoice: {
+        aggregate: vi.fn().mockResolvedValueOnce({ _sum: { total: 0, laborCost: 0, partsCost: 0 } }),
+        findMany: vi.fn().mockResolvedValueOnce([]),
+      },
+      pOSSale: {
+        aggregate: vi.fn().mockResolvedValueOnce({ _sum: { total: new Prisma.Decimal(672) } }),
+        findMany: vi.fn().mockResolvedValueOnce([
+          { total: new Prisma.Decimal(168), createdAt: new Date('2026-12-29T10:00:00Z') },
+          { total: new Prisma.Decimal(504), createdAt: new Date('2026-12-29T11:00:00Z') },
+        ]),
+      },
+      creditNote: {
+        aggregate: vi.fn().mockResolvedValueOnce({ _sum: { total: new Prisma.Decimal(84) } }),
+        findMany: vi.fn().mockResolvedValueOnce([
+          { total: new Prisma.Decimal(84), processedAt: new Date('2026-12-29T10:30:00Z') },
+        ]),
+      },
+      part: {
+        aggregate: vi.fn().mockResolvedValueOnce({ _count: { id: 0 }, _sum: { quantity: 0 } }),
+        findMany: vi.fn().mockResolvedValueOnce([]),
+      },
+      pOSSaleItem: { findMany: vi.fn().mockResolvedValueOnce([]) },
+    } as unknown as TenantDb;
+
+    const report = await GetReportDataUseCase.execute(
+      { startDate: new Date('2026-12-29T00:00:00Z'), endDate: new Date('2026-12-29T23:59:59Z') },
+      tenantId,
+      db
+    );
+
+    expect(report.finances.posRevenue).toBe(588);
+    expect(report.finances.history).toEqual([{ date: '2026-12-29', invoice: 0, pos: 588 }]);
+  });
 });

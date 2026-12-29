@@ -11,6 +11,7 @@ import { CreditNoteStatus } from '@prisma/client';
 
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import { getTenantSettingsForDocuments } from './tenant-settings-actions';
 import {
     CreateCreditNoteSchema,
@@ -55,7 +56,7 @@ export async function getPOSSaleForReturn(saleId: string) {
     if (!validated.success) {
         throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
     }
-    return await GetPOSSaleForReturnUseCase.execute(validated.data.saleId, db);
+    return serializeDecimal(await GetPOSSaleForReturnUseCase.execute(validated.data.saleId, db));
 }
 
 /**
@@ -80,7 +81,8 @@ export async function createCreditNote(data: z.infer<typeof CreateCreditNoteSche
 
     revalidatePath('/dashboard/pos/returns');
     revalidatePath('/dashboard/pos/history');
-    return { success: true, data: creditNote };
+    revalidatePath('/dashboard/parts');
+    return { success: true, data: serializeDecimal(creditNote) };
 }
 
 /**
@@ -124,7 +126,7 @@ export async function getCreditNoteById(id: string) {
     if (!validated.success) {
         throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
     }
-    return await GetCreditNoteByIdUseCase.execute(validated.data.id, db);
+    return serializeDecimal(await GetCreditNoteByIdUseCase.execute(validated.data.id, db));
 }
 
 /**
@@ -143,7 +145,10 @@ export async function processRefund(data: z.infer<typeof ProcessRefundSchema>) {
     const updated = await ProcessRefundUseCase.execute(validated.data, userId, db);
 
     revalidatePath('/dashboard/pos/returns');
-    return { success: true, data: updated };
+    if (validated.data.refundMethod === 'CASH') {
+        revalidatePath('/dashboard/cash-register');
+    }
+    return { success: true, data: serializeDecimal(updated) };
 }
 
 /**

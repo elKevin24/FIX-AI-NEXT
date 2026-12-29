@@ -258,6 +258,9 @@ export function QuotationsClient({
         setLoading(true);
         try {
             await updateQuotationStatus(id, newStatus);
+            setSelectedQuotation((prev: QuotationDetail | null) =>
+                prev && prev.id === id ? { ...prev, status: newStatus } : prev
+            );
             addToast('Estado actualizado', 'SUCCESS');
             announce('Estado actualizado');
             router.refresh();

@@ -7,6 +7,7 @@
 
 import { requireTenantSession, assertPermission } from '@/lib/auth-context';
 import { AuthorizationError, hasPermission } from '@/lib/auth-utils';
+import { serializeDecimal } from '@/lib/utils';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { QuotationStatus } from '@prisma/client';
@@ -73,7 +74,7 @@ export async function createQuotation(data: z.infer<typeof CreateQuotationSchema
     );
 
     revalidatePath('/dashboard/pos/quotations');
-    return { success: true, data: quotation };
+    return { success: true, data: serializeDecimal(quotation) };
 }
 
 /**
@@ -105,7 +106,7 @@ export async function getQuotationById(id: string) {
     if (!validated.success) {
         throw new Error(`Datos inválidos: ${validated.error.issues[0]?.message ?? 'Datos inválidos'}`);
     }
-    return await GetQuotationByIdUseCase.execute(validated.data.id, db);
+    return serializeDecimal(await GetQuotationByIdUseCase.execute(validated.data.id, db));
 }
 
 /**
@@ -127,7 +128,7 @@ export async function updateQuotationStatus(id: string, status: QuotationStatus)
     );
 
     revalidatePath('/dashboard/pos/quotations');
-    return { success: true, data: updated };
+    return { success: true, data: serializeDecimal(updated) };
 }
 
 /**
@@ -151,7 +152,9 @@ export async function convertQuotationToSale(data: z.infer<typeof ConvertToSaleS
 
     revalidatePath('/dashboard/pos/quotations');
     revalidatePath('/dashboard/pos/history');
-    return { success: true, data: sale };
+    revalidatePath('/dashboard/parts');
+    revalidatePath('/dashboard/cash-register');
+    return { success: true, data: serializeDecimal(sale) };
 }
 
 /**
@@ -174,7 +177,7 @@ export async function duplicateQuotation(id: string) {
     );
 
     revalidatePath('/dashboard/pos/quotations');
-    return { success: true, data: duplicate };
+    return { success: true, data: serializeDecimal(duplicate) };
 }
 
 /**
